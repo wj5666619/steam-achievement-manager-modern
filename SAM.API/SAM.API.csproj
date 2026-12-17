@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM.API：Steam 原生接口封装。逻辑代码保持原样，仅升级目标框架。 -->
+  <PropertyGroup>
+    <AssemblyName>SAM.API</AssemblyName>
+    <RootNamespace>SAM.API</RootNamespace>
+    <Description>Steam API interop used by Steam Achievement Manager.</Description>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

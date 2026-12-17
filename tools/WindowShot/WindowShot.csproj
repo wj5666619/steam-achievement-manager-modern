@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 只用于验证：启动一个 exe，把它的真实窗口（含标题栏）截成 PNG。不参与发布。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>WindowShot</AssemblyName>
+    <RootNamespace>WindowShot</RootNamespace>
+  </PropertyGroup>
+</Project>

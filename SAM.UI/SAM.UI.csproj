@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM.UI：新增的界面皮肤层（配色、自绘控件、窗口框架）。不包含任何业务逻辑。
+       纯托管库，保持 AnyCPU，供 x86 主程序与工具共同引用。 -->
+  <PropertyGroup>
+    <AssemblyName>SAM.UI</AssemblyName>
+    <RootNamespace>SAM.UI</RootNamespace>
+    <Description>Modern dark theme UI layer for Steam Achievement Manager.</Description>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\sam.ico" LogicalName="SAM.UI.sam.ico" />
+    <EmbeddedResource Include="Assets\picker.ico" LogicalName="SAM.UI.picker.ico" />
+    <EmbeddedResource Include="Assets\launcher.ico" LogicalName="SAM.UI.launcher.ico" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project>
+  <!-- tools/ 下的辅助工具：沿用主工程的通用设置，但按 AnyCPU 构建，方便直接在本机运行 -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+</Project>

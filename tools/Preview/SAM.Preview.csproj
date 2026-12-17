@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SAM.Preview</AssemblyName>
+    <RootNamespace>SAM.Preview</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SAM.UI\SAM.UI.csproj" />
+  </ItemGroup>
+</Project>

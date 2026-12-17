@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM.Game：成就/统计管理主程序（WinForms）。逻辑代码保持原样，界面皮肤重写。 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SAM.Game</AssemblyName>
+    <RootNamespace>SAM.Game</RootNamespace>
+    <AssemblyTitle>Steam Achievement Manager</AssemblyTitle>
+    <Description>A manager for game achievements in Steam.</Description>
+    <ApplicationIcon>..\SAM.UI\Assets\sam.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM.Launcher：统一入口。检测 Steam 状态，一键进入选择器 / 直达指定 AppID。纯界面，无业务逻辑。 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SAM.Launcher</AssemblyName>
+    <RootNamespace>SAM.Launcher</RootNamespace>
+    <AssemblyTitle>Steam Achievement Manager Launcher</AssemblyTitle>
+    <Description>Launcher for Steam Achievement Manager.</Description>
+    <ApplicationIcon>..\SAM.UI\Assets\launcher.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+  </ItemGroup>
+</Project>
