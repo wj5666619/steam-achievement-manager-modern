@@ -57,6 +57,8 @@ namespace SAM.Picker
         private readonly ConcurrentDictionary<uint, byte> _CoverQueued;
         private CancellationTokenSource _CoverCancellation;
         private int _CoverRunning;
+
+        private string _SteamPath;
         private string _CoverLanguage;
 
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
@@ -180,44 +182,38 @@ namespace SAM.Picker
                 // Steam 路径读不到就走远端回落
             }
 
+            this._SteamPath = steamPath;
+
             if (string.IsNullOrEmpty(steamPath) == false)
             {
-                string statsDirectory = Path.Combine(steamPath, "appcache", "stats");
-                if (Directory.Exists(statsDirectory) == true)
+                // 真实库名单：appcache\librarycache + localconfig + 已安装 + 有成就定义的
+                var ids = SAM.UI.SteamLibrary.GetCandidateAppIds(steamPath);
+
+                if (ids.Count > 0)
                 {
-                    var ids = new SortedSet<uint>();
-                    foreach (string file in Directory.EnumerateFiles(statsDirectory, "UserGameStatsSchema_*.bin"))
-                    {
-                        string name = Path.GetFileNameWithoutExtension(file);
-                        string idText = name.Substring("UserGameStatsSchema_".Length);
-                        if (uint.TryParse(idText, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == true &&
-                            appId > 0)
-                        {
-                            ids.Add(appId);
-                        }
-                    }
+                    this.SetStatus(SAM.UI.Lang.T("picker.statusChecking"));
+                }
 
-                    if (ids.Count > 0)
+                foreach (uint appId in ids)
+                {
+                    try
                     {
-                        this.SetStatus(SAM.UI.Lang.T("picker.statusChecking"));
-                    }
-
-                    foreach (uint appId in ids)
-                    {
-                        try
-                        {
-                            if (this.OwnsGame(appId) == false)
-                            {
-                                continue;
-                            }
-                        }
-                        catch (Exception)
+                        if (this.OwnsGame(appId) == false)
                         {
                             continue;
                         }
-
-                        pairs.Add(new(appId, "normal"));
                     }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+
+                    if (this.IsGameType(appId) == false)
+                    {
+                        continue;
+                    }
+
+                    pairs.Add(new(appId, "normal"));
                 }
             }
 
@@ -429,6 +425,7 @@ namespace SAM.Picker
 
                 var token = this._CoverCancellation.Token;
                 var urls = this.GetGameImageUrls(info.Id);
+                var localArt = SAM.UI.SteamLibrary.FindLocalArt(this._SteamPath, info.Id);
 
                 SAM.UI.Perf.Mark("cover:start-task");
 
@@ -440,7 +437,7 @@ namespace SAM.Picker
                     System.Drawing.Image image = null;
                     try
                     {
-                        image = SAM.UI.ImageCache.GetCover(info.Id, urls, token);
+                        image = SAM.UI.ImageCache.GetCover(info.Id, localArt, urls, token);
                     }
                     catch (OperationCanceledException)
                     {
@@ -609,6 +606,33 @@ namespace SAM.Picker
             urls.Add(_($"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg"));
 
             return urls.ToArray();
+        }
+
+        /// <summary>
+        /// 只要游戏本体（含 beta 分支、应用程序），过滤掉 DLC / 原声集 / 工具 / 试玩等内容，
+        /// 让列表口径贴近 Steam 客户端的「所有游戏」。
+        /// </summary>
+        private bool IsGameType(uint appId)
+        {
+            string type;
+
+            try
+            {
+                type = this._SteamClient.SteamApps001.GetAppData(appId, "type");
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(type) == true)
+            {
+                return true;
+            }
+
+            return type.Equals("game", StringComparison.OrdinalIgnoreCase) == true ||
+                   type.Equals("beta", StringComparison.OrdinalIgnoreCase) == true ||
+                   type.Equals("application", StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private bool OwnsGame(uint id)

@@ -123,7 +123,7 @@
   "batch.title": "全库一键解锁",
   "batch.subtitle": "逐个游戏解锁 Steam 允许修改的全部成就；受保护或禁止写入的游戏自动跳过，继续下一款。",
   "batch.scanning": "正在扫描本地成就数据…",
-  "batch.found": "找到 {0} 款有成就数据的已拥有游戏。",
+  "batch.found": "找到 {0} 款已拥有的游戏。",
   "batch.start": "开始解锁",
   "batch.stop": "停止",
   "batch.close": "关闭",
@@ -144,5 +144,6 @@
   "batch.language": "语言",
   "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "正在扫描本地成就缓存…",
-  "picker.statusNoGames": "本地没有可用的成就缓存，可在“添加游戏”里直接填 AppID。"
+  "picker.statusNoGames": "本地没有可用的成就缓存，可在“添加游戏”里直接填 AppID。",
+  "batch.quickOnly": "仅扫有成就数据的（快）"
 }

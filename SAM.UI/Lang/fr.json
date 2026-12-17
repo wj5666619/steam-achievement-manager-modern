@@ -123,7 +123,7 @@
   "batch.title": "Tout débloquer",
   "batch.subtitle": "Débloque tout ce que Steam autorise, jeu par jeu. Les jeux protégés ou bloqués en écriture sont ignorés et le suivant continue.",
   "batch.scanning": "Analyse des données d'achievements locales…",
-  "batch.found": "{0} jeux possédés avec des données d'achievements.",
+  "batch.found": "{0} jeux possédés trouvés.",
   "batch.start": "Lancer le déblocage",
   "batch.stop": "Arrêter",
   "batch.close": "Fermer",
@@ -144,5 +144,6 @@
   "batch.language": "Langue",
   "app.badCommand": "Argument inconnu : {0}\n\nUtilisation : SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Analyse du cache local des succès…",
-  "picker.statusNoGames": "Aucun cache de succès en local. Saisissez un AppID dans « Ajouter un jeu »."
+  "picker.statusNoGames": "Aucun cache de succès en local. Saisissez un AppID dans « Ajouter un jeu ».",
+  "batch.quickOnly": "Seulement données locales"
 }

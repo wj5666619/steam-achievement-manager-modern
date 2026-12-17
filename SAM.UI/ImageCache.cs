@@ -88,11 +88,21 @@ namespace SAM.UI
             return bytes == null ? null : DecodeIcon(bytes);
         }
 
-        /// <summary>游戏封面：按 AppID 缓存；多候选地址依次尝试，第一个成功即返回。</summary>
-        public static Image GetCover(uint appId, string[] urls, CancellationToken ct)
+        /// <summary>游戏封面：本地库素材 → 磁盘缓存 → 网络候选地址，第一个成功即返回。</summary>
+        public static Image GetCover(uint appId, string localPath, string[] urls, CancellationToken ct)
         {
             string cachePath = CoverPath(appId);
             var bytes = ReadFile(cachePath);
+
+            if (bytes == null && string.IsNullOrEmpty(localPath) == false)
+            {
+                bytes = ReadFile(localPath);
+                if (bytes != null)
+                {
+                    Trace("local " + localPath);
+                    return DecodeCover(bytes);
+                }
+            }
             if (bytes != null)
             {
                 Trace("hit " + appId);

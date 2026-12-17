@@ -32,6 +32,11 @@ namespace SAM.Batch
         private bool _running;
         private readonly bool _dryRun;
         private readonly bool _autoStart;
+
+        // 只扫「本机已有成就数据」的游戏（快）；默认扫整个库
+        private bool _quickOnly;
+
+        private CheckBox _quickOnlyBox;
         private string _lastReport;
         private string _lastStatus;
 
@@ -113,9 +118,19 @@ namespace SAM.Batch
                 Bounds = new Rectangle(24, 396, 672, 8),
             };
 
+            _quickOnlyBox = new CheckBox
+            {
+                Bounds = new Rectangle(428, 410, 268, 22),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleRight,
+            };
+
             _statusLabel = new Label
             {
-                Bounds = new Rectangle(24, 412, 672, 20),
+                Bounds = new Rectangle(24, 412, 396, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
@@ -162,6 +177,7 @@ namespace SAM.Batch
             Controls.Add(_grid);
             Controls.Add(_progress);
             Controls.Add(_statusLabel);
+            Controls.Add(_quickOnlyBox);
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_reportButton);
@@ -172,6 +188,7 @@ namespace SAM.Batch
             _reportButton.Click += OnOpenReport;
             _closeButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
+            _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
 
             Theme.UseDarkScrollBars(this);
 
@@ -199,7 +216,7 @@ namespace SAM.Batch
             SetStatus(Lang.T("batch.scanning"));
             _startButton.Enabled = false;
 
-            _entries = await Task.Run(() => GameScanner.Scan(_client));
+            _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly));
             BuildRows();
             SetStatus(Lang.T("batch.found", _entries.Count));
         }
@@ -235,6 +252,7 @@ namespace SAM.Batch
             _startButton.Text = Lang.T("batch.start");
             _stopButton.Text = Lang.T("batch.stop");
             _reportButton.Text = Lang.T("batch.openReport");
+            _quickOnlyBox.Text = Lang.T("batch.quickOnly");
             _closeButton.Text = Lang.T("batch.close");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
@@ -307,7 +325,7 @@ namespace SAM.Batch
                 if (_entries == null)
                 {
                     SetStatus(Lang.T("batch.scanning"));
-                    _entries = await Task.Run(() => GameScanner.Scan(_client));
+                    _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly));
                     BuildRows();
 
                     if (_entries.Count == 0)

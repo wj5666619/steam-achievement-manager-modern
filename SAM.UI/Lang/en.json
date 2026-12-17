@@ -123,7 +123,7 @@
   "batch.title": "Unlock every game",
   "batch.subtitle": "Unlocks everything Steam allows, game by game. Protected or write-blocked games are skipped and the next one continues.",
   "batch.scanning": "Scanning local achievement data…",
-  "batch.found": "Found {0} owned games with achievement data.",
+  "batch.found": "Found {0} owned games.",
   "batch.start": "Start unlocking",
   "batch.stop": "Stop",
   "batch.close": "Close",
@@ -144,5 +144,6 @@
   "batch.language": "Language",
   "app.badCommand": "Unknown argument: {0}\n\nUsage: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Scanning local achievement cache...",
-  "picker.statusNoGames": "No local achievement cache found. Try typing an AppID under \"Add game\"."
+  "picker.statusNoGames": "No local achievement cache found. Try typing an AppID under \"Add game\".",
+  "batch.quickOnly": "Only with local data (fast)"
 }
