@@ -145,5 +145,9 @@
   "app.badCommand": "Unknown argument: {0}\n\nUsage: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Scanning local achievement cache...",
   "picker.statusNoGames": "No local achievement cache found. Try typing an AppID under \"Add game\".",
-  "batch.quickOnly": "Only with local data (fast)"
+  "batch.quickOnly": "Only with local data (fast)",
+  "announcement.title": "📢 Notice",
+  "announcement.star": "★ If this project helps you, please give it a Star on GitHub (click to open)",
+  "announcement.group": "🐧 Bug reports / community: QQ group {0} (click to copy)",
+  "announcement.copied": "✓ Copied group number {0}"
 }

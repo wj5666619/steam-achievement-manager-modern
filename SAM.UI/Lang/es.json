@@ -145,5 +145,9 @@
   "app.badCommand": "Argumento desconocido: {0}\n\nUso: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Analizando la caché local de logros…",
   "picker.statusNoGames": "No hay caché de logros en local. Escribe un AppID en «Añadir juego».",
-  "batch.quickOnly": "Solo con datos locales"
+  "batch.quickOnly": "Solo con datos locales",
+  "announcement.title": "📢 Aviso",
+  "announcement.star": "★ Si el proyecto te resulta útil, dale una Star en GitHub (clic para abrir)",
+  "announcement.group": "🐧 Errores / comunidad: grupo QQ {0} (clic para copiar)",
+  "announcement.copied": "✓ Número copiado {0}"
 }

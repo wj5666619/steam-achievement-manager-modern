@@ -46,7 +46,13 @@
 
   .wrap{width:min(1120px,92vw);margin:0 auto}
 
-  /* ===== 吸顶导航 ===== */
+  /* 公告条 */
+.notice{background:linear-gradient(90deg,rgba(102,192,244,.10),rgba(102,192,244,0));border-bottom:1px solid var(--line)}
+.notice-inner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:11px 0;font-size:13.5px}
+.notice-tag{color:#06121b;background:var(--accent);font-weight:800;border-radius:6px;padding:3px 9px;letter-spacing:.02em}
+.notice-inner b{color:var(--text)}
+.notice-sep{color:rgba(255,255,255,.2)}
+/* ===== 吸顶导航 ===== */
   header.nav{
     position:sticky;top:0;z-index:50;
     backdrop-filter:blur(14px);
@@ -67,7 +73,8 @@
   .nav-cta:hover{text-decoration:none;filter:brightness(1.08)}
   @media (max-width:760px){ .nav-links{display:none} .nav-inner{height:56px} }
 
-  /* ===== Hero ===== */
+  
+/* ===== Hero ===== */
   .hero{padding:74px 0 54px;position:relative}
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:46px;align-items:center}
   .chip{
@@ -116,7 +123,8 @@
     .stats{grid-template-columns:repeat(2,1fr)}
   }
 
-  /* ===== 通用分节 ===== */
+  
+/* ===== 通用分节 ===== */
   section{padding:56px 0;border-top:1px solid var(--line)}
   .eyebrow{font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:700}
   h2{font-size:clamp(22px,2.6vw,30px);margin:10px 0 8px;color:#eef6fc;font-weight:800;letter-spacing:-.2px}
@@ -138,7 +146,8 @@
   .ico svg{width:19px;height:19px}
   @media (max-width:900px){ .cards{grid-template-columns:1fr} }
 
-  /* ===== 射击场（截图） ===== */
+  
+/* ===== 射击场（截图） ===== */
   .shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--field)}
   .shot img{width:100%}
   .shot figcaption{padding:10px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
@@ -146,7 +155,8 @@
   .gallery .wide{grid-column:1/-1}
   @media (max-width:760px){ .gallery{grid-template-columns:1fr} }
 
-  /* ===== 表格 ===== */
+  
+/* ===== 表格 ===== */
   .tablewrap{border:1px solid var(--line);border-radius:12px;overflow:hidden}
   table{width:100%;border-collapse:collapse;font-size:13.8px}
   th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -154,7 +164,8 @@
   tr:last-child td{border-bottom:none}
   td code{background:rgba(102,192,244,.1);color:#9fd8f7;padding:2px 6px;border-radius:5px;font-size:12.5px}
 
-  /* ===== 语言 ===== */
+  
+/* ===== 语言 ===== */
   .langs{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
   .lang{
     border:1px solid var(--line-strong);border-radius:999px;padding:7px 15px;font-size:13.5px;
@@ -162,7 +173,8 @@
   }
   .lang b{color:var(--accent);font-weight:700;margin-right:6px;font-size:12px}
 
-  /* ===== 步骤 ===== */
+  
+/* ===== 步骤 ===== */
   .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .step{border:1px solid var(--line);border-radius:12px;padding:20px;background:rgba(21,28,37,.5)}
   .step::before{
@@ -204,15 +216,24 @@
       <a href="#cli">命令行</a>
       <a href="#start">上手</a>
     </nav>
-    <a class="nav-cta" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">下载 v8.4.0</a>
+    <a class="nav-cta" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">下载 v8.4.1</a>
   </div>
 </header>
 
+<!-- ===== 公告 ===== -->
+<div class="notice">
+  <div class="wrap notice-inner">
+    <span class="notice-tag">📢 公告</span>
+    <span>如果觉得这个项目有用，请在 <a href="https://github.com/wj5666619/steam-achievement-manager-modern">GitHub 点个 Star</a> 支持一下</span>
+    <span class="notice-sep">·</span>
+    <span>Bug 反馈 / 交流群：🐧 QQ <b>1090095824</b></span>
+  </div>
+</div>
 <!-- ===== Hero ===== -->
 <div class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="chip"><span class="dot"></span>v8.4.0 · 真实库 2776 款 · 封面秒开</span>
+      <span class="chip"><span class="dot"></span>v8.4.1 · 真实库 2776 款 · 封面秒开</span>
       <h1>把整个 Steam 库<br><em>一次解锁完</em></h1>
       <p class="lede">
         基于 gibbed/SteamAchievementManager（zlib）的翻新版：.NET 10、全套 Steam 深色界面。
@@ -411,7 +432,7 @@ SAM.exe batch --auto-start</pre>
 <footer>
   <div class="wrap foot">
     <div>
-      <div style="color:#a9bccb;font-weight:700;margin-bottom:4px">Steam Achievement Manager · 现代翻新版 8.4.0</div>
+      <div style="color:#a9bccb;font-weight:700;margin-bottom:4px">Steam Achievement Manager · 现代翻新版 8.4.1</div>
       <span class="tag">zlib license</span>
       <span class="tag">built passing</span>
       <span class="tag">基于 gibbed 翻新</span>

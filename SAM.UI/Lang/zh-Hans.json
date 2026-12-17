@@ -145,5 +145,9 @@
   "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "正在扫描本地成就缓存…",
   "picker.statusNoGames": "本地没有可用的成就缓存，可在“添加游戏”里直接填 AppID。",
-  "batch.quickOnly": "仅扫有成就数据的（快）"
+  "batch.quickOnly": "仅扫有成就数据的（快）",
+  "announcement.title": "📢 公告",
+  "announcement.star": "★ 觉得这个项目有用，请在 GitHub 点个 Star 支持一下（点击前往项目）",
+  "announcement.group": "🐧 Bug 反馈 / 交流群：QQ {0}（点击复制群号）",
+  "announcement.copied": "✓ 已复制群号 {0}"
 }

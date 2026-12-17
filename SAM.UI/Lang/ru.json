@@ -145,5 +145,9 @@
   "app.badCommand": "Неизвестный аргумент: {0}\n\nИспользование: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Сканирование локального кэша достижений…",
   "picker.statusNoGames": "Локальный кэш достижений не найден. Введите AppID в «Добавить игру».",
-  "batch.quickOnly": "Только с локальными данными"
+  "batch.quickOnly": "Только с локальными данными",
+  "announcement.title": "📢 Объявление",
+  "announcement.star": "★ Если проект полезен, поставьте Star на GitHub (нажмите, чтобы открыть)",
+  "announcement.group": "🐧 Ошибки / сообщество: группа QQ {0} (нажмите, чтобы скопировать)",
+  "announcement.copied": "✓ Номер скопирован {0}"
 }

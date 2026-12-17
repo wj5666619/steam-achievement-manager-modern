@@ -15,6 +15,8 @@ namespace SAM.Launcher
     {
         private const string ProjectUrl = "https://github.com/wj5666619/steam-achievement-manager-modern";
 
+        private const string QqGroup = "1090095824";
+
         private readonly Label _titleLabel;
         private readonly Label _subtitleLabel;
         private readonly StatusCard _statusCard;
@@ -30,6 +32,11 @@ namespace SAM.Launcher
         private readonly RoundedButton _githubButton;
         private readonly RoundedButton _exitButton;
         private readonly Label _footerLabel;
+        private readonly Panel _announceCard;
+        private readonly Label _announceTitle;
+        private readonly LinkLabel _starLink;
+        private readonly LinkLabel _groupLink;
+        private readonly Timer _groupTimer;
         private readonly Label _appIdLabel;
         private readonly Label _appIdPlaceholder;
         private readonly Timer _statusTimer;
@@ -231,6 +238,52 @@ namespace SAM.Launcher
                 BackColor = Color.Transparent,
             };
 
+            _announceCard = new StatusCard
+            {
+                Bounds = new Rectangle(24, 302, 600, 72),
+            };
+
+            _announceTitle = new Label
+            {
+                Bounds = new Rectangle(16, 8, 220, 18),
+                Font = Theme.FontStrong,
+                ForeColor = Theme.Accent,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+            };
+
+            _starLink = new LinkLabel
+            {
+                Bounds = new Rectangle(16, 28, 560, 18),
+                Font = Theme.FontSmall,
+                LinkColor = Theme.Text,
+                ActiveLinkColor = Theme.Accent,
+                VisitedLinkColor = Theme.Text,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                UseMnemonic = false,
+            };
+
+            _groupLink = new LinkLabel
+            {
+                Bounds = new Rectangle(16, 47, 560, 18),
+                Font = Theme.FontSmall,
+                LinkColor = Theme.Text,
+                ActiveLinkColor = Theme.Accent,
+                VisitedLinkColor = Theme.Text,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                UseMnemonic = false,
+            };
+
+            _groupTimer = new Timer { Interval = 2600 };
+
+            _announceCard.Controls.Add(_announceTitle);
+            _announceCard.Controls.Add(_starLink);
+            _announceCard.Controls.Add(_groupLink);
+
             _statusCard.Controls.Add(_statusDot);
             _statusCard.Controls.Add(_statusLabel);
             _statusCard.Controls.Add(_statusHint);
@@ -249,12 +302,20 @@ namespace SAM.Launcher
             Controls.Add(_githubButton);
             Controls.Add(_exitButton);
             Controls.Add(_footerLabel);
+            Controls.Add(_announceCard);
 
             _startButton.Click += OnStart;
             _batchButton.Click += OnBatch;
             _appIdButton.Click += OnOpenAppId;
             _rescanButton.Click += (sender, e) => RefreshSteamStatus();
             _githubButton.Click += (sender, e) => OpenUrl(ProjectUrl);
+            _starLink.LinkClicked += (sender, e) => OpenUrl(ProjectUrl);
+            _groupLink.LinkClicked += OnCopyGroup;
+            _groupTimer.Tick += (sender, e) =>
+            {
+                _groupTimer.Stop();
+                _groupLink.Text = Lang.T("announcement.group", QqGroup);
+            };
             _exitButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
 
@@ -309,6 +370,9 @@ namespace SAM.Launcher
             _githubButton.Text = Lang.T("launcher.github");
             _exitButton.Text = Lang.T("launcher.exit");
             _footerLabel.Text = Lang.T("launcher.footer");
+            _announceTitle.Text = Lang.T("announcement.title");
+            _starLink.Text = Lang.T("announcement.star");
+            _groupLink.Text = Lang.T("announcement.group", QqGroup);
 
             _statusLabel.Text = Lang.T("launcher.checking");
         }
@@ -518,6 +582,22 @@ namespace SAM.Launcher
             {
                 MessageBox.Show(this, error.Message, Lang.T("launcher.msgLaunchFailedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Show();
+            }
+        }
+
+        /// <summary>点公告里的群号：复制到剪贴板，短暂提示一下。</summary>
+        private void OnCopyGroup(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(QqGroup);
+                _groupLink.Text = Lang.T("announcement.copied", QqGroup);
+                _groupTimer.Stop();
+                _groupTimer.Start();
+            }
+            catch (Exception)
+            {
+                // 剪贴板被别的程序占着就算了
             }
         }
 
