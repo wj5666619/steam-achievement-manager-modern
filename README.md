@@ -1,6 +1,6 @@
 # Steam Achievement Manager · 现代翻新版
 
-Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计数据的轻量工具。**本项目是 [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) 的翻新版本**：运行框架升级到现代 .NET，两个窗口的界面全部重做为 Steam 风格深色主题，**业务代码与功能保持与原版完全一致**。
+Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计数据的轻量工具。**本项目是 [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) 的翻新版本**：运行框架升级到现代 .NET，三个窗口（启动器 / 游戏选择器 / 成就管理器）全部重做为 Steam 风格深色主题，**业务代码与原版保持一致**，并在此基础上追加了让“一键解锁”更顺手的批量操作。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
 
