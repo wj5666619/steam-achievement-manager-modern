@@ -133,9 +133,10 @@ SAM-Modern/
 ├─ SAM.UI/                      # 新增：深色主题皮肤库（Assets 下三枚 ico、Glyphs.cs 矢量图标、RoundedButton.cs）
 ├─ docs/preview/                # README 用的界面截图
 ├─ tools/
-│  ├─ IconBuilder/              # 由 PNG 生成多尺寸 ICO；--extract / --verify 可导出图标做校验
+│  ├─ IconBuilder/              # 由 PNG 生成多尺寸 ICO；verify / extract 可校验 ico 与 exe 图标
 │  ├─ WindowShot/               # 启动 exe 并用 PrintWindow 抓真实窗口（含标题栏），用于验证
-│  └─ Preview/                  # 用 mock 数据渲染界面预览图 + icons.png 图标一览（不参与发布）
+│  ├─ Preview/                  # 用 mock 数据渲染界面预览图 + icons.png 图标一览（不参与发布）
+│  └─ run-tools-test.ps1        # 三个工具的端到端自测（12 项，PASS/FAIL 汇总）
 └─ dist/                        # 自包含发布产物（x86，可直接双击运行）
 ```
 
@@ -199,16 +200,32 @@ dotnet publish SAM.Picker\SAM.Picker.csproj -c Release -r win-x86 --self-contain
 
 - `dist/` 为 x86 自包含产物（约 100 MB，其中绝大部分是 .NET 运行时）。若目标机器已装 x86 版 .NET 10 桌面运行时，可改为 `--self-contained false` 得到几百 KB 的产物。
 - 启动器靠进程名 `steam` 与注册表 `ActiveProcess\ActiveUser` 判断状态，属于只读检测；即使判断失误也不影响手动启动另外两个 exe。
-- `tools/Preview` 只用 mock 数据渲染界面外观，不连接 Steam，产出预览图用于检查配色与排版。`tools/WindowShot` 则是启动真实 exe 后用 `PrintWindow` 抓窗口（含标题栏，可用来确认标题版本号与窗口图标）。
-- `tools/make-icon.ps1` 是早期 PowerShell 版图标脚本，PowerShell 7 缺少 `System.Drawing.Common` 已不可用，实际使用 `tools/IconBuilder`：
+- `tools/Preview` 只用 mock 数据渲染界面外观，不连接 Steam，产出预览图用于检查配色与排版。`tools/WindowShot` 则是启动真实 exe 后用 `PrintWindow` 抓窗口（含标题栏，可用来确认标题版本号与窗口图标），`PrintWindow` 拿不到内容时会自动退回 `BitBlt`。
+- `tools/IconBuilder` 是唯一还在用的图标工具（早期 `tools/make-icon.ps1` 依赖 `System.Drawing.Common`，PowerShell 7 下已不可用）：
 
   ```powershell
-  # 由方形 PNG 生成多尺寸 ICO（第 3 参 = 四周裁掉的比例%，第 4 参 = 导出各尺寸帧的目录）
-  dotnet run --project tools\IconBuilder -- source.png sam.ico 6 preview\icon-sam 26
+  # 由方形 PNG 生成多尺寸 ICO：--inset 四周裁掉的比例%，--radius 圆角半径%，--frames 导出各尺寸帧
+  dotnet run --project tools\IconBuilder -- build source.png sam.ico --inset 6 --radius 26 --frames preview\icon-sam
 
-  # 验证发布产物真的带上了新图标（导出 32×32）
-  dotnet run --project tools\IconBuilder -- --extract dist\SAM.Game.exe preview\exe-icon-manager.png
+  # 校验 ico 是否可解析，并把最大帧导出成 PNG 看效果
+  dotnet run --project tools\IconBuilder -- verify sam.ico --png preview\ico-256.png --size 256
+
+  # 校验发布产物真的带上了图标
+  dotnet run --project tools\IconBuilder -- extract dist\SAM.Game.exe preview\exe-icon-manager.png
   ```
+
+  退出码固定：`0` 成功 / `1` 参数错误 / `2` 文件缺失 / `3` 产物自检或解析失败 / `4` 运行异常，方便脚本判断。
+
+### 工具自测
+
+三个工具都带端到端自测，改完工具直接跑一遍即可确认没坏：
+
+```powershell
+.\tools\run-tools-test.ps1          # 12 项用例，逐项 PASS/FAIL，全通过退出码 0
+.\tools\run-tools-test.ps1 -SkipWindow   # 无人值守/没有桌面时跳过截图用例
+```
+
+覆盖：`IconBuilder` 的 help / build（7 帧 + 帧导出）/ verify / extract / 坏文件 / 缺源图，`Preview` 的全量出图 / `--only icons` / 非法参数，`WindowShot` 的真实窗口抓取（含标题版本号校验）/ 缺 exe，以及"截图后不留残留进程"。
 
 ## 六、许可
 

@@ -15,32 +15,91 @@ namespace SAM.Preview
     internal static class Program
     {
         [STAThread]
-        private static void Main(string[] args)
+        private static int Main(string[] args)
         {
+            // 用法: Preview [输出目录] [--only all|manager|statistics|picker|icons]
+            string output = Directory.GetCurrentDirectory();
+            string only = "all";
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--only" && i + 1 < args.Length)
+                {
+                    only = args[++i].ToLowerInvariant();
+                }
+                else if (args[i].StartsWith("--", StringComparison.Ordinal) == false)
+                {
+                    output = Path.GetFullPath(args[i]);
+                }
+                else
+                {
+                    Console.Error.WriteLine("未知参数: " + args[i]);
+                    return 1;
+                }
+            }
+
+            if (only != "all" && only != "manager" && only != "statistics" && only != "picker" && only != "icons")
+            {
+                Console.Error.WriteLine("--only 只能是 all / manager / statistics / picker / icons");
+                return 1;
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            string output = args.Length > 0 ? Path.GetFullPath(args[0]) : Directory.GetCurrentDirectory();
             Directory.CreateDirectory(output);
 
-            using (var form = new ManagerPreview(false))
+            var written = new System.Collections.Generic.List<string>();
+
+            if (only == "all" || only == "manager")
             {
-                Capture(form, Path.Combine(output, "manager-achievements.png"));
+                using (var form = new ManagerPreview(false))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "manager-achievements.png")));
+                }
             }
 
-            using (var form = new ManagerPreview(true))
+            if (only == "all" || only == "statistics")
             {
-                Capture(form, Path.Combine(output, "manager-statistics.png"));
+                using (var form = new ManagerPreview(true))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "manager-statistics.png")));
+                }
             }
 
-            using (var form = new PickerPreview())
+            if (only == "all" || only == "picker")
             {
-                Capture(form, Path.Combine(output, "picker.png"));
+                using (var form = new PickerPreview())
+                {
+                    written.Add(Capture(form, Path.Combine(output, "picker.png")));
+                }
             }
 
-            WriteIconSheet(Path.Combine(output, "icons.png"));
+            if (only == "all" || only == "icons")
+            {
+                string sheet = Path.Combine(output, "icons.png");
+                WriteIconSheet(sheet);
+                written.Add(sheet);
+            }
 
-            Console.WriteLine("preview written to " + output);
+            // 逐个核对产物，任何一张缺失或为 0 字节都算失败
+            bool ok = true;
+            foreach (string path in written)
+            {
+                long length = File.Exists(path) ? new FileInfo(path).Length : 0;
+                if (length <= 0)
+                {
+                    ok = false;
+                    Console.Error.WriteLine("失败: " + path + " 未生成");
+                }
+                else
+                {
+                    Console.WriteLine($"  {Path.GetFileName(path),-26} {length,9:N0} bytes");
+                }
+            }
+
+            Console.WriteLine("预览已输出到 " + output);
+            return ok == true ? 0 : 3;
         }
 
         /// <summary>输出一张图标一览表，方便检查各尺寸下的观感。</summary>
@@ -125,7 +184,7 @@ namespace SAM.Preview
             }
         }
 
-        private static void Capture(Form form, string path)
+        private static string Capture(Form form, string path)
         {
             form.FormBorderStyle = FormBorderStyle.None;
             form.StartPosition = FormStartPosition.Manual;
@@ -138,7 +197,7 @@ namespace SAM.Preview
                 System.Threading.Thread.Sleep(60);
             }
 
-            var size = form.ClientSize;
+            Size size = form.ClientSize;
             using (var bitmap = new Bitmap(size.Width, size.Height))
             {
                 form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, size));
@@ -146,6 +205,7 @@ namespace SAM.Preview
             }
 
             form.Hide();
+            return path;
         }
 
         internal static Image CreateBadgeIcon(Color accent, bool locked)
