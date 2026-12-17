@@ -14,5 +14,10 @@
     <EmbeddedResource Include="Assets\sam.ico" LogicalName="SAM.UI.sam.ico" />
     <EmbeddedResource Include="Assets\picker.ico" LogicalName="SAM.UI.picker.ico" />
     <EmbeddedResource Include="Assets\launcher.ico" LogicalName="SAM.UI.launcher.ico" />
+    <EmbeddedResource Include="Lang\zh-Hans.json" LogicalName="SAM.UI.Lang.zh-Hans.json" />
+    <EmbeddedResource Include="Lang\en.json" LogicalName="SAM.UI.Lang.en.json" />
+    <EmbeddedResource Include="Lang\fr.json" LogicalName="SAM.UI.Lang.fr.json" />
+    <EmbeddedResource Include="Lang\ru.json" LogicalName="SAM.UI.Lang.ru.json" />
+    <EmbeddedResource Include="Lang\es.json" LogicalName="SAM.UI.Lang.es.json" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+﻿﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -22,6 +22,7 @@
 
 using System;
 using System.Windows.Forms;
+using SAM.UI;
 
 namespace SAM.Picker
 {
@@ -30,11 +31,13 @@ namespace SAM.Picker
         [STAThread]
         private static void Main()
         {
+            Lang.Initialize();
+
             if (API.Steam.GetInstallPath() == Application.StartupPath)
             {
                 MessageBox.Show(
-                    "This tool declines to being run from the Steam directory.",
-                    "Error",
+                    Lang.T("app.steamDirectory"),
+                    Lang.T("common.error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -51,27 +54,27 @@ namespace SAM.Picker
                     if (string.IsNullOrEmpty(e.Message) == false)
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.\n\n" +
-                            "(" + e.Message + ")",
-                            "Error",
+                            Lang.T("app.noSteam") + "\n\n(" + e.Message + ")",
+                            Lang.T("common.error"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
                     else
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.",
-                            "Error",
+                            Lang.T("app.noSteam"),
+                            Lang.T("common.error"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
+
                     return;
                 }
                 catch (DllNotFoundException)
                 {
                     MessageBox.Show(
-                        "You've caused an exceptional error!",
-                        "Error",
+                        Lang.T("app.unexpected"),
+                        Lang.T("common.error"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return;

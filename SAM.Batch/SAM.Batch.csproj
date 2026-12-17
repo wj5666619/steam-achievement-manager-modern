@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM.Batch：全库一键解锁。扫描本地成就数据 → 逐个调用 SAM.Game 无人值守解锁 → 汇总报告。
+       受保护 / 无法写入的游戏直接跳过并继续下一款。 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SAM.Batch</AssemblyName>
+    <RootNamespace>SAM.Batch</RootNamespace>
+    <AssemblyTitle>Steam Achievement Manager Batch</AssemblyTitle>
+    <Description>Unlock achievements for every owned game, skipping protected ones.</Description>
+    <ApplicationIcon>..\SAM.UI\Assets\sam.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+  </ItemGroup>
+</Project>

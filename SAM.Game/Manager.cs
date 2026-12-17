@@ -29,6 +29,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Windows.Forms;
+using SAM.UI;
 using static SAM.Game.InvariantShorthand;
 using APITypes = SAM.API.Types;
 
@@ -52,9 +53,19 @@ namespace SAM.Game
 
         //private API.Callback<APITypes.UserStatsStored> UserStatsStoredCallback;
 
-        public Manager(long gameId, API.Client client)
+        // 无人值守模式（SAM.Batch 用）：读到数据后自动解锁、提交、写报告、退出
+        private readonly bool _AutoUnlock;
+        private readonly string _ReportPath;
+        private string _GameName;
+        private string _GameSuffix;
+        private ToolStripDropDownButton _LanguageButton;
+
+        public Manager(long gameId, API.Client client, bool autoUnlock = false, string reportPath = null)
         {
             this.InitializeComponent();
+
+            this._AutoUnlock = autoUnlock;
+            this._ReportPath = reportPath;
 
             this._MainTabControl.SelectedTab = this._AchievementsTabPage;
             //this.statisticsList.Enabled = this.checkBox1.Checked;
@@ -63,17 +74,17 @@ namespace SAM.Game
 
             this._StatisticsDataGridView.AutoGenerateColumns = false;
 
-            this._StatisticsDataGridView.Columns.Add("name", "Name");
+            this._StatisticsDataGridView.Columns.Add("name", Lang.T("manager.col.statName"));
             this._StatisticsDataGridView.Columns[0].ReadOnly = true;
             this._StatisticsDataGridView.Columns[0].Width = 200;
             this._StatisticsDataGridView.Columns[0].DataPropertyName = "DisplayName";
 
-            this._StatisticsDataGridView.Columns.Add("value", "Value");
+            this._StatisticsDataGridView.Columns.Add("value", Lang.T("manager.col.statValue"));
             this._StatisticsDataGridView.Columns[1].ReadOnly = this._EnableStatsEditingCheckBox.Checked == false;
             this._StatisticsDataGridView.Columns[1].Width = 90;
             this._StatisticsDataGridView.Columns[1].DataPropertyName = "Value";
 
-            this._StatisticsDataGridView.Columns.Add("extra", "Extra");
+            this._StatisticsDataGridView.Columns.Add("extra", Lang.T("manager.col.statExtra"));
             this._StatisticsDataGridView.Columns[2].ReadOnly = true;
             this._StatisticsDataGridView.Columns[2].Width = 200;
             this._StatisticsDataGridView.Columns[2].DataPropertyName = "Extra";
@@ -88,14 +99,22 @@ namespace SAM.Game
 
             this._IconDownloader.DownloadDataCompleted += this.OnIconDownload;
 
-            string name = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
-            if (name != null)
+            this._GameName = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
+            this._GameSuffix = " | " + (this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture));
+
+            // 语言切换：工具条右侧的地球按钮，五个工作语言随手切
+            this._LanguageButton = LanguageMenu.CreateToolStripButton();
+            this._LanguageButton.Alignment = ToolStripItemAlignment.Right;
+            this._MainToolStrip.Items.Add(this._LanguageButton);
+
+            Lang.Changed += this.OnLanguageChanged;
+            this.ApplyLanguage();
+
+            if (autoUnlock == true)
             {
-                base.Text += " | " + name;
-            }
-            else
-            {
-                base.Text += " | " + this._GameId.ToString(CultureInfo.InvariantCulture);
+                // 批量模式不显示窗口，只跑流程
+                this.Opacity = 0;
+                this.ShowInTaskbar = false;
             }
 
             this._UserStatsReceivedCallback = client.CreateAndRegisterCallback<API.Callbacks.UserStatsReceived>();
@@ -104,6 +123,56 @@ namespace SAM.Game
             //this.UserStatsStoredCallback = new API.Callback(1102, new API.Callback.CallbackFunction(this.OnUserStatsStored));
 
             this.RefreshStats();
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            this.ApplyLanguage();
+        }
+
+        /// <summary>把所有可见文案按当前语言重写一遍（切换语言时也会再调一次）。</summary>
+        private void ApplyLanguage()
+        {
+            this.Text = Lang.T("app.managerTitle", Theme.TitleVersion) + this._GameSuffix;
+
+            this._ReloadButton.Text = Lang.T("manager.refresh");
+            this._ReloadButton.ToolTipText = Lang.T("manager.tipRefresh");
+            this._ResetButton.Text = Lang.T("manager.reset");
+            this._ResetButton.ToolTipText = Lang.T("manager.tipReset");
+            this._StoreButton.Text = Lang.T("manager.commit");
+            this._StoreButton.ToolTipText = Lang.T("manager.tipCommit");
+
+            this._LockAllButton.Text = Lang.T("manager.lock");
+            this._LockAllButton.ToolTipText = Lang.T("manager.tipLock");
+            this._InvertAllButton.Text = Lang.T("manager.invert");
+            this._InvertAllButton.ToolTipText = Lang.T("manager.tipInvert");
+            this._UnlockAllButton.Text = Lang.T("manager.unlock");
+            this._UnlockAllButton.ToolTipText = Lang.T("manager.tipUnlock");
+            this._UnlockAllAndStoreButton.Text = Lang.T("manager.unlockSave");
+            this._UnlockAllAndStoreButton.ToolTipText = Lang.T("manager.tipUnlockSave");
+
+            this._DisplayLabel.Text = Lang.T("manager.show");
+            this._DisplayLockedOnlyButton.Text = Lang.T("manager.locked");
+            this._DisplayUnlockedOnlyButton.Text = Lang.T("manager.unlocked");
+            this._MatchingStringLabel.Text = Lang.T("manager.filter");
+            this._MatchingStringTextBox.ToolTipText = Lang.T("manager.tipFilter");
+
+            this._AchievementsTabPage.Text = Lang.T("manager.tab.achievements");
+            this._StatisticsTabPage.Text = Lang.T("manager.tab.statistics");
+            this._AchievementNameColumnHeader.Text = Lang.T("manager.col.name");
+            this._AchievementDescriptionColumnHeader.Text = Lang.T("manager.col.description");
+            this._AchievementUnlockTimeColumnHeader.Text = Lang.T("manager.col.unlockTime");
+
+            this._EnableStatsEditingCheckBox.Text = Lang.T("manager.statsAgreement");
+
+            if (this._StatisticsDataGridView.Columns.Count >= 3)
+            {
+                this._StatisticsDataGridView.Columns[0].HeaderText = Lang.T("manager.col.statName");
+                this._StatisticsDataGridView.Columns[1].HeaderText = Lang.T("manager.col.statValue");
+                this._StatisticsDataGridView.Columns[2].HeaderText = Lang.T("manager.col.statExtra");
+            }
+
+            LanguageMenu.Refresh(this._LanguageButton);
         }
 
         private void AddAchievementIcon(Stats.AchievementInfo info, Image icon)
@@ -159,7 +228,7 @@ namespace SAM.Game
                 return;
             }
 
-            this._DownloadStatusLabel.Text = $"Downloading {this._IconQueue.Count} icons...";
+            this._DownloadStatusLabel.Text = Lang.T("manager.statusDownloadingIcons", this._IconQueue.Count);
             this._DownloadStatusLabel.Visible = true;
 
             var info = this._IconQueue[0];
@@ -173,7 +242,7 @@ namespace SAM.Game
 
         private static string TranslateError(int id) => id switch
         {
-            2 => "generic error -- this usually means you don't own the game",
+            2 => Lang.T("manager.genericNotOwned"),
             _ => _($"{id}"),
         };
 
@@ -368,15 +437,18 @@ namespace SAM.Game
         {
             if (param.Result != 1)
             {
-                this._GameStatusLabel.Text = $"Error while retrieving stats: {TranslateError(param.Result)}";
+                string reason = TranslateError(param.Result);
+                this._GameStatusLabel.Text = Lang.T("manager.statusStatsError", reason);
                 this.EnableInput();
+                this.CompleteAutoRun("failed", 0, 0, param.Result == 2 ? "not-owned" : reason);
                 return;
             }
 
             if (this.LoadUserGameStatsSchema() == false)
             {
-                this._GameStatusLabel.Text = "Failed to load schema.";
+                this._GameStatusLabel.Text = Lang.T("manager.statusSchemaFailed");
                 this.EnableInput();
+                this.CompleteAutoRun("failed", 0, 0, "schema");
                 return;
             }
 
@@ -386,13 +458,10 @@ namespace SAM.Game
             }
             catch (Exception e)
             {
-                this._GameStatusLabel.Text = "Error when handling achievements retrieval.";
+                this._GameStatusLabel.Text = Lang.T("manager.statusAchievementsError");
                 this.EnableInput();
-                MessageBox.Show(
-                    "Error when handling achievements retrieval:\n" + e,
-                    "Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                this.ShowError(Lang.T("manager.msgAchievementsError", e));
+                this.CompleteAutoRun("failed", 0, 0, "achievements");
                 return;
             }
 
@@ -402,21 +471,121 @@ namespace SAM.Game
             }
             catch (Exception e)
             {
-                this._GameStatusLabel.Text = "Error when handling stats retrieval.";
+                this._GameStatusLabel.Text = Lang.T("manager.statusStatsHandleError");
                 this.EnableInput();
-                MessageBox.Show(
-                    "Error when handling stats retrieval:\n" + e,
-                    "Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                this.ShowError(Lang.T("manager.msgStatsError", e));
+                this.CompleteAutoRun("failed", 0, 0, "statistics");
                 return;
             }
 
             int protectedCount = this.CountProtectedAchievements();
             this._GameStatusLabel.Text = protectedCount > 0
-                ? $"Retrieved {this._AchievementListView.Items.Count} achievements ({protectedCount} protected, will be skipped) and {this._StatisticsDataGridView.Rows.Count} statistics."
-                : $"Retrieved {this._AchievementListView.Items.Count} achievements and {this._StatisticsDataGridView.Rows.Count} statistics.";
+                ? Lang.T(
+                    "manager.statusRetrievedProtected",
+                    this._AchievementListView.Items.Count,
+                    protectedCount,
+                    this._StatisticsDataGridView.Rows.Count)
+                : Lang.T(
+                    "manager.statusRetrieved",
+                    this._AchievementListView.Items.Count,
+                    this._StatisticsDataGridView.Rows.Count);
             this.EnableInput();
+
+            if (this._AutoUnlock == true)
+            {
+                this.RunAutoUnlock();
+            }
+        }
+
+        /// <summary>批量模式下弹窗会卡死流程，这里统一静音。</summary>
+        private void ShowError(string message)
+        {
+            if (this._AutoUnlock == true)
+            {
+                return;
+            }
+
+            MessageBox.Show(this, message, Lang.T("common.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        // ---------------------------------------------------------------- 无人值守解锁（SAM.Batch 调用）
+
+        /// <summary>
+        /// 解锁当前游戏里 Steam 允许修改的全部成就并提交；受保护的成就跳过并计入报告。
+        /// 写一份 JSON 报告给 SAM.Batch，然后自己退出。
+        /// </summary>
+        private void RunAutoUnlock()
+        {
+            int changed = this.ApplyBulkCheck(BulkAction.Unlock);
+            int protectedSkipped = this._SkippedProtectedCount;
+
+            if (changed == 0)
+            {
+                string result = this._AchievementListView.Items.Count > 0 && protectedSkipped > 0
+                    ? "protected"
+                    : "empty";
+
+                this.CompleteAutoRun(result, 0, protectedSkipped, null);
+                return;
+            }
+
+            int stored = this.StoreAchievements();
+            if (stored < 0)
+            {
+                this.CompleteAutoRun("failed", 0, protectedSkipped, "set-achievement");
+                return;
+            }
+
+            if (this.Store() == false)
+            {
+                this.CompleteAutoRun("failed", 0, protectedSkipped, "store");
+                return;
+            }
+
+            this._PendingAchievementChecks.Clear();
+            this.CompleteAutoRun("ok", changed, protectedSkipped, null);
+        }
+
+        /// <summary>写报告（可选）并关闭窗口；批量模式靠它把结果交回 SAM.Batch。</summary>
+        private void CompleteAutoRun(string result, int unlocked, int protectedSkipped, string message)
+        {
+            if (string.IsNullOrEmpty(this._ReportPath) == false)
+            {
+                try
+                {
+                    var report = new Dictionary<string, object>()
+                    {
+                        { "appId", this._GameId },
+                        { "name", this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture) },
+                        { "result", result },
+                        { "unlocked", unlocked },
+                        { "protectedSkipped", protectedSkipped },
+                        { "total", this._AchievementDefinitions.Count },
+                        { "message", message },
+                    };
+
+                    var json = System.Text.Json.JsonSerializer.Serialize(
+                        report,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            WriteIndented = true,
+                            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                        });
+
+                    File.WriteAllText(this._ReportPath, json, new System.Text.UTF8Encoding(false));
+                }
+                catch (Exception)
+                {
+                    // 报告写不出来不影响已经提交的成绩，忽略。
+                }
+            }
+
+            if (this._AutoUnlock == false)
+            {
+                return;
+            }
+
+            this.Close();
         }
 
         private void RefreshStats()
@@ -432,11 +601,11 @@ namespace SAM.Game
             var callHandle = this._SteamClient.SteamUserStats.RequestUserStats(steamId);
             if (callHandle == API.CallHandle.Invalid)
             {
-                MessageBox.Show(this, "Failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                this.ShowError(Lang.T("manager.msgFailed"));
                 return;
             }
 
-            this._GameStatusLabel.Text = "Retrieving stat information...";
+            this._GameStatusLabel.Text = Lang.T("manager.statusRetrieving");
             this.DisableInput();
         }
 
@@ -647,12 +816,7 @@ namespace SAM.Game
             {
                 if (this._SteamClient.SteamUserStats.SetAchievement(info.Id, info.IsAchieved) == false)
                 {
-                    MessageBox.Show(
-                        this,
-                        $"An error occurred while setting the state for {info.Id}, aborting store.",
-                        "Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    this.ShowError(Lang.T("manager.msgSetAchievement", info.Id));
                     return -1;
                 }
             }
@@ -681,12 +845,7 @@ namespace SAM.Game
                         intStat.Id,
                         intStat.IntValue) == false)
                     {
-                        MessageBox.Show(
-                            this,
-                            $"An error occurred while setting the value for {stat.Id}, aborting store.",
-                            "Error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
+                        this.ShowError(Lang.T("manager.msgSetValue", stat.Id));
                         return -1;
                     }
                 }
@@ -696,12 +855,7 @@ namespace SAM.Game
                         floatStat.Id,
                         floatStat.FloatValue) == false)
                     {
-                        MessageBox.Show(
-                            this,
-                            $"An error occurred while setting the value for {stat.Id}, aborting store.",
-                            "Error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
+                        this.ShowError(Lang.T("manager.msgSetValue", stat.Id));
                         return -1;
                     }
                 }
@@ -770,7 +924,7 @@ namespace SAM.Game
                 return;
             }
 
-            this._BulkStatusLabel.Text = "Nothing to unlock in the current view.";
+            this._BulkStatusLabel.Text = Lang.T("manager.bulkNothing");
             this._BulkStatusLabel.Visible = true;
         }
 
@@ -834,14 +988,14 @@ namespace SAM.Game
             int checkedCount = this.CountCheckedAchievements();
             string title = action switch
             {
-                BulkAction.Unlock => "Unlocked",
-                BulkAction.Lock => "Locked",
-                _ => "Inverted",
+                BulkAction.Unlock => Lang.T("manager.bulkUnlocked"),
+                BulkAction.Lock => Lang.T("manager.bulkLocked"),
+                _ => Lang.T("manager.bulkInverted"),
             };
 
             this._BulkStatusLabel.Text = this._SkippedProtectedCount > 0
-                ? $"{title}: {checkedCount} checked, {this._SkippedProtectedCount} protected skipped"
-                : $"{title}: {checkedCount} checked";
+                ? Lang.T("manager.bulkSummary", title, checkedCount, this._SkippedProtectedCount)
+                : Lang.T("manager.bulkSummaryPlain", title, checkedCount);
             this._BulkStatusLabel.Visible = true;
 
             return changed;
@@ -911,12 +1065,7 @@ namespace SAM.Game
         {
             if (this._SteamClient.SteamUserStats.StoreStats() == false)
             {
-                MessageBox.Show(
-                    this,
-                    "An error occurred while storing, aborting.",
-                    "Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                this.ShowError(Lang.T("manager.msgStoreFailed"));
                 return false;
             }
 
@@ -950,8 +1099,8 @@ namespace SAM.Game
 
             MessageBox.Show(
                 this,
-                $"Stored {achievements} achievements and {stats} statistics.",
-                "Information",
+                Lang.T("manager.msgStored", achievements, stats),
+                Lang.T("common.information"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
             this.RefreshStats();
@@ -969,13 +1118,13 @@ namespace SAM.Game
             {
                 e.ThrowException = false;
                 e.Cancel = true;
-                view.Rows[e.RowIndex].ErrorText = "Stat is protected! -- you can't modify it";
+                view.Rows[e.RowIndex].ErrorText = Lang.T("manager.protectedStat");
             }
             else
             {
                 e.ThrowException = false;
                 e.Cancel = true;
-                view.Rows[e.RowIndex].ErrorText = "Invalid value";
+                view.Rows[e.RowIndex].ErrorText = Lang.T("manager.invalidValue");
             }
         }
 
@@ -993,8 +1142,8 @@ namespace SAM.Game
         private void OnResetAllStats(object sender, EventArgs e)
         {
             if (MessageBox.Show(
-                "Are you absolutely sure you want to reset stats?",
-                "Warning",
+                Lang.T("manager.resetConfirm"),
+                Lang.T("common.warning"),
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning) == DialogResult.No)
             {
@@ -1002,14 +1151,14 @@ namespace SAM.Game
             }
 
             bool achievementsToo = DialogResult.Yes == MessageBox.Show(
-                "Do you want to reset achievements too?",
-                "Question",
+                Lang.T("manager.resetAchievementsToo"),
+                Lang.T("common.warning"),
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
             if (MessageBox.Show(
-                "Really really sure?",
-                "Warning",
+                Lang.T("manager.resetReally"),
+                Lang.T("common.warning"),
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Error) == DialogResult.No)
             {
@@ -1018,7 +1167,7 @@ namespace SAM.Game
 
             if (this._SteamClient.SteamUserStats.ResetAllStats(achievementsToo) == false)
             {
-                MessageBox.Show(this, "Failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                this.ShowError(Lang.T("manager.msgFailed"));
                 return;
             }
 
@@ -1052,8 +1201,8 @@ namespace SAM.Game
             {
                 MessageBox.Show(
                     this,
-                    "Sorry, but this is a protected achievement and cannot be managed with Steam Achievement Manager.",
-                    "Error",
+                    Lang.T("manager.protectedAchievement"),
+                    Lang.T("common.error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 e.NewValue = e.CurrentValue;
@@ -1094,7 +1243,7 @@ namespace SAM.Game
 
             if (item.Tag is Stats.AchievementInfo info && (info.Permission & 3) != 0)
             {
-                this._BulkStatusLabel.Text = "Protected achievement -- Steam does not allow modifying it.";
+                this._BulkStatusLabel.Text = Lang.T("manager.protectedHint");
                 this._BulkStatusLabel.Visible = true;
                 return;
             }

@@ -9,7 +9,7 @@ using SAM.UI;
 
 namespace SAM.Launcher
 {
-    /// <summary>统一入口窗口：检测 Steam → 选游戏 → 进管理器；也可直接输入 AppID。</summary>
+    /// <summary>统一入口窗口：检测 Steam → 选游戏 → 进管理器；也可直接输入 AppID 或一键跑全库。</summary>
     internal sealed class LauncherForm : Form
     {
         private const string ProjectUrl = "https://github.com/wj5666619/steam-achievement-manager-modern";
@@ -22,11 +22,15 @@ namespace SAM.Launcher
         private readonly Label _statusHint;
         private readonly RoundedButton _rescanButton;
         private readonly RoundedButton _startButton;
+        private readonly RoundedButton _batchButton;
         private readonly RoundedButton _appIdButton;
+        private readonly RoundedButton _languageButton;
         private readonly TextBox _appIdBox;
         private readonly RoundedButton _githubButton;
         private readonly RoundedButton _exitButton;
         private readonly Label _footerLabel;
+        private readonly Label _appIdLabel;
+        private readonly Label _appIdPlaceholder;
         private readonly Timer _statusTimer;
 
         private readonly PictureBox _logoBox;
@@ -35,11 +39,10 @@ namespace SAM.Launcher
         {
             SuspendLayout();
 
-            Text = "Steam Achievement Manager " + Theme.TitleVersion + " · Launcher";
             Font = Theme.FontBase;
             BackColor = Theme.Window;
             ForeColor = Theme.Text;
-            ClientSize = new Size(648, 404);
+            ClientSize = new Size(648, 440);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -65,22 +68,30 @@ namespace SAM.Launcher
 
             _titleLabel = new Label
             {
-                Bounds = new Rectangle(84, 22, 420, 26),
+                Bounds = new Rectangle(84, 22, 440, 26),
                 Font = Theme.FontTitle,
                 ForeColor = Theme.Text,
-                Text = "Steam Achievement Manager",
                 AutoSize = false,
                 BackColor = Color.Transparent,
             };
 
             _subtitleLabel = new Label
             {
-                Bounds = new Rectangle(84, 48, 460, 20),
+                Bounds = new Rectangle(84, 48, 470, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
-                Text = "版本 " + Theme.TitleVersion + " · 一键解锁成就 / 修改统计数据",
                 AutoSize = false,
                 BackColor = Color.Transparent,
+            };
+
+            _languageButton = new RoundedButton
+            {
+                Bounds = new Rectangle(536, 22, 88, 28),
+                CornerRadius = 6,
+                Ghost = true,
+                Font = Theme.FontSmall,
+                Glyph = Glyphs.Create(Glyphs.Globe, 14, Theme.TextDim),
+                GlyphSize = 14,
             };
 
             _statusCard = new StatusCard
@@ -96,17 +107,16 @@ namespace SAM.Launcher
 
             _statusLabel = new Label
             {
-                Bounds = new Rectangle(38, 13, 360, 20),
+                Bounds = new Rectangle(38, 13, 380, 20),
                 Font = Theme.FontStrong,
                 ForeColor = Theme.Text,
-                Text = "正在检测 Steam…",
                 AutoSize = false,
                 BackColor = Color.Transparent,
             };
 
             _statusHint = new Label
             {
-                Bounds = new Rectangle(38, 33, 400, 18),
+                Bounds = new Rectangle(38, 33, 440, 18),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 Text = string.Empty,
@@ -117,7 +127,6 @@ namespace SAM.Launcher
             _rescanButton = new RoundedButton
             {
                 Bounds = new Rectangle(496, 17, 88, 28),
-                Text = "重新检测",
                 CornerRadius = 6,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -126,7 +135,6 @@ namespace SAM.Launcher
             _startButton = new RoundedButton
             {
                 Bounds = new Rectangle(24, 166, 248, 46),
-                Text = "选择游戏并开始",
                 Accent = true,
                 CornerRadius = 9,
                 Font = Theme.FontStrong,
@@ -134,12 +142,21 @@ namespace SAM.Launcher
                 GlyphSize = 18,
             };
 
-            var appIdLabel = new Label
+            _batchButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 234, 200, 18),
+                Bounds = new Rectangle(288, 166, 336, 46),
+                CornerRadius = 9,
+                Ghost = true,
+                Font = Theme.FontStrong,
+                Glyph = Glyphs.Create(Glyphs.Layers, 18, Theme.Accent),
+                GlyphSize = 18,
+            };
+
+            _appIdLabel = new Label
+            {
+                Bounds = new Rectangle(24, 234, 260, 18),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
-                Text = "已知 AppID 时可直接进入：",
                 AutoSize = false,
                 BackColor = Color.Transparent,
             };
@@ -161,38 +178,35 @@ namespace SAM.Launcher
                 Radius = 8,
             };
 
-            var appIdPlaceholder = new Label
+            _appIdPlaceholder = new Label
             {
                 Bounds = new Rectangle(14, 12, 176, 18),
                 Font = Theme.FontBase,
                 ForeColor = Theme.TextMuted,
-                Text = "例如 440",
                 AutoSize = false,
                 BackColor = Color.Transparent,
                 Cursor = Cursors.IBeam,
             };
 
-            appIdPlaceholder.Click += (sender, e) => _appIdBox.Focus();
-            _appIdBox.TextChanged += (sender, e) => appIdPlaceholder.Visible = _appIdBox.Text.Length == 0 && _appIdBox.Focused == false;
-            _appIdBox.GotFocus += (sender, e) => appIdPlaceholder.Visible = false;
-            _appIdBox.LostFocus += (sender, e) => appIdPlaceholder.Visible = _appIdBox.Text.Length == 0;
+            _appIdPlaceholder.Click += (sender, e) => _appIdBox.Focus();
+            _appIdBox.TextChanged += (sender, e) => _appIdPlaceholder.Visible = _appIdBox.Text.Length == 0 && _appIdBox.Focused == false;
+            _appIdBox.GotFocus += (sender, e) => _appIdPlaceholder.Visible = false;
+            _appIdBox.LostFocus += (sender, e) => _appIdPlaceholder.Visible = _appIdBox.Text.Length == 0;
 
             appIdFrame.Controls.Add(_appIdBox);
-            appIdFrame.Controls.Add(appIdPlaceholder);
-            appIdPlaceholder.BringToFront();
+            appIdFrame.Controls.Add(_appIdPlaceholder);
+            _appIdPlaceholder.BringToFront();
 
             _appIdButton = new RoundedButton
             {
                 Bounds = new Rectangle(236, 256, 120, 42),
-                Text = "直接打开",
                 CornerRadius = 8,
                 Ghost = true,
             };
 
             _githubButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 322, 140, 36),
-                Text = "项目主页",
+                Bounds = new Rectangle(24, 382, 140, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -200,8 +214,7 @@ namespace SAM.Launcher
 
             _exitButton = new RoundedButton
             {
-                Bounds = new Rectangle(504, 322, 120, 36),
-                Text = "退出",
+                Bounds = new Rectangle(504, 382, 120, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -209,10 +222,9 @@ namespace SAM.Launcher
 
             _footerLabel = new Label
             {
-                Bounds = new Rectangle(176, 330, 320, 20),
+                Bounds = new Rectangle(176, 390, 320, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextMuted,
-                Text = "zlib 许可 · 基于 gibbed/SteamAchievementManager 翻新",
                 TextAlign = ContentAlignment.MiddleCenter,
                 AutoSize = false,
                 BackColor = Color.Transparent,
@@ -226,9 +238,11 @@ namespace SAM.Launcher
             Controls.Add(_logoBox);
             Controls.Add(_titleLabel);
             Controls.Add(_subtitleLabel);
+            Controls.Add(_languageButton);
             Controls.Add(_statusCard);
             Controls.Add(_startButton);
-            Controls.Add(appIdLabel);
+            Controls.Add(_batchButton);
+            Controls.Add(_appIdLabel);
             Controls.Add(appIdFrame);
             Controls.Add(_appIdButton);
             Controls.Add(_githubButton);
@@ -236,10 +250,12 @@ namespace SAM.Launcher
             Controls.Add(_footerLabel);
 
             _startButton.Click += OnStart;
+            _batchButton.Click += OnBatch;
             _appIdButton.Click += OnOpenAppId;
             _rescanButton.Click += (sender, e) => RefreshSteamStatus();
             _githubButton.Click += (sender, e) => OpenUrl(ProjectUrl);
             _exitButton.Click += (sender, e) => Close();
+            _languageButton.Click += OnPickLanguage;
 
             _appIdBox.KeyPress += OnAppIdKeyPress;
 
@@ -247,6 +263,9 @@ namespace SAM.Launcher
             _statusTimer.Tick += (sender, e) => RefreshSteamStatus();
 
             Theme.UseDarkScrollBars(this);
+
+            Lang.Changed += OnLanguageChanged;
+            ApplyLanguage();
 
             ResumeLayout(false);
 
@@ -258,11 +277,45 @@ namespace SAM.Launcher
         {
             if (disposing == true)
             {
+                Lang.Changed -= OnLanguageChanged;
                 _statusTimer?.Stop();
                 _statusTimer?.Dispose();
             }
 
             base.Dispose(disposing);
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            ApplyLanguage();
+            RefreshSteamStatus();
+        }
+
+        /// <summary>按当前语言重写全部文案（切换语言时也会再调一次）。</summary>
+        private void ApplyLanguage()
+        {
+            Text = Lang.T("app.launcherTitle", Theme.TitleVersion);
+            _titleLabel.Text = "Steam Achievement Manager";
+            _subtitleLabel.Text = Lang.T("app.subtitle", Theme.TitleVersion);
+
+            _rescanButton.Text = Lang.T("launcher.rescan");
+            _startButton.Text = Lang.T("launcher.start");
+            _batchButton.Text = Lang.T("launcher.batch");
+            _languageButton.Text = Lang.NativeName(Lang.Current);
+            _appIdLabel.Text = Lang.T("launcher.appIdLabel");
+            _appIdPlaceholder.Text = Lang.T("launcher.appIdPlaceholder");
+            _appIdButton.Text = Lang.T("launcher.open");
+            _githubButton.Text = Lang.T("launcher.github");
+            _exitButton.Text = Lang.T("launcher.exit");
+            _footerLabel.Text = Lang.T("launcher.footer");
+
+            _statusLabel.Text = Lang.T("launcher.checking");
+        }
+
+        private void OnPickLanguage(object sender, EventArgs e)
+        {
+            var menu = LanguageMenu.CreateContextMenu();
+            menu.Show(_languageButton, new Point(0, _languageButton.Height + 4));
         }
 
         private static bool IsSteamRunning()
@@ -315,46 +368,75 @@ namespace SAM.Launcher
             if (string.IsNullOrEmpty(steamPath) == true)
             {
                 _statusDot.DotColor = Theme.Danger;
-                _statusLabel.Text = "没有找到 Steam 安装";
-                _statusHint.Text = "请先安装并登录 Steam 客户端，SAM 依赖它读取成就数据。";
+                _statusLabel.Text = Lang.T("launcher.steamMissing");
+                _statusHint.Text = Lang.T("launcher.steamMissingHint");
                 return;
             }
 
             if (running == false)
             {
                 _statusDot.DotColor = Theme.Warning;
-                _statusLabel.Text = "Steam 未运行";
-                _statusHint.Text = "启动 Steam 并登录后点“重新检测”，或直接点下面按钮（会提示）。";
+                _statusLabel.Text = Lang.T("launcher.steamStopped");
+                _statusHint.Text = Lang.T("launcher.steamStoppedHint");
                 return;
             }
 
             bool loggedIn = IsSteamLoggedIn();
             _statusDot.DotColor = loggedIn == true ? Theme.Success : Theme.Warning;
-            _statusLabel.Text = loggedIn == true ? "Steam 正在运行 · 已登录" : "Steam 正在运行 · 尚未登录";
-            _statusHint.Text = loggedIn == true
-                ? "一切就绪，点“选择游戏并开始”即可。"
-                : "请在 Steam 客户端里完成登录，否则读不到游戏库。";
+            _statusLabel.Text = loggedIn == true ? Lang.T("launcher.steamReady") : Lang.T("launcher.steamNoLogin");
+            _statusHint.Text = loggedIn == true ? Lang.T("launcher.steamReadyHint") : Lang.T("launcher.steamNoLoginHint");
+        }
+
+        /// <summary>Steam 没跑时问一句，返回是否继续。</summary>
+        private bool ConfirmSteamRunning()
+        {
+            if (IsSteamRunning() == true)
+            {
+                return true;
+            }
+
+            DialogResult answer = MessageBox.Show(
+                this,
+                Lang.T("launcher.msgSteamStopped"),
+                Lang.T("launcher.msgSteamStoppedTitle"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+
+            return answer == DialogResult.Yes;
         }
 
         private void OnStart(object sender, EventArgs e)
         {
-            if (IsSteamRunning() == false)
+            if (ConfirmSteamRunning() == false)
             {
-                DialogResult answer = MessageBox.Show(
-                    this,
-                    "没有检测到 Steam 正在运行。\n\nSAM 需要 Steam 处于登录状态才能读写成就。\n仍然要启动选择器吗？",
-                    "Steam 未运行",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2);
-
-                if (answer != DialogResult.Yes)
-                {
-                    return;
-                }
+                return;
             }
 
             Launch("SAM.Picker.exe", null);
+        }
+
+        private void OnBatch(object sender, EventArgs e)
+        {
+            if (ConfirmSteamRunning() == false)
+            {
+                return;
+            }
+
+            DialogResult answer = MessageBox.Show(
+                this,
+                Lang.T("launcher.msgBatch"),
+                Lang.T("launcher.msgBatchTitle"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information,
+                MessageBoxDefaultButton.Button2);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            Launch("SAM.Batch.exe", null);
         }
 
         private void OnAppIdKeyPress(object sender, KeyPressEventArgs e)
@@ -381,14 +463,14 @@ namespace SAM.Launcher
             string text = _appIdBox.Text.Trim();
             if (text.Length == 0)
             {
-                MessageBox.Show(this, "请先填写游戏 AppID（纯数字，例如 440）。", "缺少 AppID", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Lang.T("launcher.msgNeedAppId"), Lang.T("launcher.msgNeedAppIdTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 _appIdBox.Focus();
                 return;
             }
 
             if (uint.TryParse(text, out uint appId) == false || appId == 0)
             {
-                MessageBox.Show(this, "AppID 只能是数字。", "AppID 格式不对", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, Lang.T("launcher.msgBadAppId"), Lang.T("launcher.msgBadAppIdTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _appIdBox.Focus();
                 _appIdBox.SelectAll();
                 return;
@@ -404,8 +486,8 @@ namespace SAM.Launcher
             {
                 MessageBox.Show(
                     this,
-                    "找不到 " + fileName + "。\n\n启动器需要和 SAM.Game.exe / SAM.Picker.exe 放在同一个目录里。",
-                    "缺少文件",
+                    Lang.T("launcher.msgMissingFile", fileName),
+                    Lang.T("launcher.msgMissingFileTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
 
@@ -448,7 +530,7 @@ namespace SAM.Launcher
             }
             catch (Exception error)
             {
-                MessageBox.Show(this, error.Message, "启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, error.Message, Lang.T("launcher.msgLaunchFailedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Show();
             }
         }

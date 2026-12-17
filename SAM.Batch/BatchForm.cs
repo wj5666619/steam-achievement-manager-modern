@@ -1,0 +1,526 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using SAM.UI;
+
+namespace SAM.Batch
+{
+    /// <summary>全库一键解锁：逐款处理，受保护 / 无法写入的游戏跳过并继续。</summary>
+    internal sealed class BatchForm : Form
+    {
+        private readonly API.Client _client;
+
+        private readonly Label _titleLabel;
+        private readonly Label _subtitleLabel;
+        private readonly RoundedButton _languageButton;
+        private readonly ThemedDataGridView _grid;
+        private readonly ThinProgress _progress;
+        private readonly Label _statusLabel;
+        private readonly RoundedButton _startButton;
+        private readonly RoundedButton _stopButton;
+        private readonly RoundedButton _reportButton;
+        private readonly RoundedButton _closeButton;
+
+        private List<GameEntry> _entries;
+        private CancellationTokenSource _cts;
+        private bool _running;
+        private readonly bool _dryRun;
+        private readonly bool _autoStart;
+        private string _lastReport;
+        private string _lastStatus;
+
+        public BatchForm(API.Client client, bool dryRun = false, bool autoStart = false)
+        {
+            _client = client;
+            _dryRun = dryRun;
+            _autoStart = autoStart;
+
+            SuspendLayout();
+
+            Font = Theme.FontBase;
+            BackColor = Theme.Window;
+            ForeColor = Theme.Text;
+            ClientSize = new Size(720, 512);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            DoubleBuffered = true;
+            Icon = Theme.AppIcon;
+
+            _titleLabel = new Label
+            {
+                Bounds = new Rectangle(24, 18, 440, 26),
+                Font = Theme.FontTitle,
+                ForeColor = Theme.Text,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+            };
+
+            _subtitleLabel = new Label
+            {
+                Bounds = new Rectangle(24, 46, 560, 34),
+                Font = Theme.FontSmall,
+                ForeColor = Theme.TextDim,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+            };
+
+            _languageButton = new RoundedButton
+            {
+                Bounds = new Rectangle(600, 20, 96, 28),
+                CornerRadius = 6,
+                Ghost = true,
+                Font = Theme.FontSmall,
+                Glyph = Glyphs.Create(Glyphs.Globe, 14, Theme.TextDim),
+                GlyphSize = 14,
+            };
+
+            _grid = new ThemedDataGridView
+            {
+                Bounds = new Rectangle(24, 88, 672, 300),
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                ReadOnly = true,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                ColumnHeadersHeight = 32,
+                BackgroundColor = Theme.ListBackground,
+            };
+
+            _grid.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "game",
+                FillWeight = 55,
+            });
+
+            _grid.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "result",
+                FillWeight = 45,
+            });
+
+            _progress = new ThinProgress
+            {
+                Bounds = new Rectangle(24, 396, 672, 8),
+            };
+
+            _statusLabel = new Label
+            {
+                Bounds = new Rectangle(24, 412, 672, 20),
+                Font = Theme.FontSmall,
+                ForeColor = Theme.TextDim,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+            };
+
+            _startButton = new RoundedButton
+            {
+                Bounds = new Rectangle(24, 446, 180, 42),
+                Accent = true,
+                CornerRadius = 9,
+                Font = Theme.FontStrong,
+                Glyph = Glyphs.Create(Glyphs.Flash, 18, Theme.AccentText),
+                GlyphSize = 18,
+            };
+
+            _stopButton = new RoundedButton
+            {
+                Bounds = new Rectangle(216, 446, 120, 42),
+                CornerRadius = 9,
+                Ghost = true,
+                Enabled = false,
+            };
+
+            _reportButton = new RoundedButton
+            {
+                Bounds = new Rectangle(348, 446, 160, 42),
+                CornerRadius = 9,
+                Ghost = true,
+                Enabled = false,
+                Font = Theme.FontSmall,
+            };
+
+            _closeButton = new RoundedButton
+            {
+                Bounds = new Rectangle(560, 446, 136, 42),
+                CornerRadius = 9,
+                Ghost = true,
+            };
+
+            Controls.Add(_titleLabel);
+            Controls.Add(_subtitleLabel);
+            Controls.Add(_languageButton);
+            Controls.Add(_grid);
+            Controls.Add(_progress);
+            Controls.Add(_statusLabel);
+            Controls.Add(_startButton);
+            Controls.Add(_stopButton);
+            Controls.Add(_reportButton);
+            Controls.Add(_closeButton);
+
+            _startButton.Click += OnStart;
+            _stopButton.Click += (sender, e) => _cts?.Cancel();
+            _reportButton.Click += OnOpenReport;
+            _closeButton.Click += (sender, e) => Close();
+            _languageButton.Click += OnPickLanguage;
+
+            Theme.UseDarkScrollBars(this);
+
+            Lang.Changed += OnLanguageChanged;
+            ApplyLanguage();
+
+            ResumeLayout(false);
+            Theme.EnableDarkFrame(this);
+
+            if (_dryRun == true)
+            {
+                // 预演模式：只列出会被处理的游戏，不做任何写入
+                Shown += async (sender, e) => await ScanOnlyAsync();
+            }
+            else if (_autoStart == true)
+            {
+                // 自动化用：窗口一出现就直接开跑
+                Shown += (sender, e) => OnStart(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>--dry-run：扫描并列出游戏清单，不启动任何子进程。</summary>
+        private async Task ScanOnlyAsync()
+        {
+            SetStatus(Lang.T("batch.scanning"));
+            _startButton.Enabled = false;
+
+            _entries = await Task.Run(() => GameScanner.Scan(_client));
+            BuildRows();
+            SetStatus(Lang.T("batch.found", _entries.Count));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing == true)
+            {
+                Lang.Changed -= OnLanguageChanged;
+                _cts?.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            ApplyLanguage();
+        }
+
+        private void ApplyLanguage()
+        {
+            Text = Lang.T("app.batchTitle", Theme.TitleVersion);
+            _titleLabel.Text = Lang.T("batch.title");
+            _subtitleLabel.Text = Lang.T("batch.subtitle");
+
+            if (_grid.Columns.Count >= 2)
+            {
+                _grid.Columns[0].HeaderText = Lang.T("batch.colGame");
+                _grid.Columns[1].HeaderText = Lang.T("batch.colResult");
+            }
+
+            _startButton.Text = Lang.T("batch.start");
+            _stopButton.Text = Lang.T("batch.stop");
+            _reportButton.Text = Lang.T("batch.openReport");
+            _closeButton.Text = Lang.T("batch.close");
+            _languageButton.Text = Lang.NativeName(Lang.Current);
+            _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
+            _languageButton.Glyph = Glyphs.Create(Glyphs.Globe, 14, Theme.TextDim);
+            _languageButton.Invalidate();
+        }
+
+        private void OnPickLanguage(object sender, EventArgs e)
+        {
+            var menu = LanguageMenu.CreateContextMenu();
+            menu.Show(_languageButton, new Point(0, _languageButton.Height + 4));
+        }
+
+        private static bool IsSteamRunning()
+        {
+            try
+            {
+                return Process.GetProcessesByName("steam").Length > 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private string GameExePath => Path.Combine(AppContext.BaseDirectory, "SAM.Game.exe");
+
+        private async void OnStart(object sender, EventArgs e)
+        {
+            if (_running == true)
+            {
+                return;
+            }
+
+            if (IsSteamRunning() == false)
+            {
+                MessageBox.Show(this, Lang.T("batch.msgSteam"), Lang.T("common.warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (File.Exists(GameExePath) == false)
+            {
+                MessageBox.Show(
+                    this,
+                    Lang.T("launcher.msgMissingFile", "SAM.Game.exe"),
+                    Lang.T("launcher.msgMissingFileTitle"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            _running = true;
+            UpdateButtons();
+
+            try
+            {
+                if (_entries == null)
+                {
+                    SetStatus(Lang.T("batch.scanning"));
+                    _entries = await Task.Run(() => GameScanner.Scan(_client));
+                    BuildRows();
+
+                    if (_entries.Count == 0)
+                    {
+                        SetStatus(Lang.T("batch.found", 0));
+                        return;
+                    }
+                }
+
+                _cts = new CancellationTokenSource();
+                _progress.Maximum = _entries.Count;
+                _progress.Value = 0;
+
+                int ok = 0;
+                int skipped = 0;
+                int failed = 0;
+                int unlockedTotal = 0;
+                var lines = new List<string>();
+
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    if (_cts.IsCancellationRequested == true)
+                    {
+                        break;
+                    }
+
+                    GameEntry entry = _entries[i];
+                    SetResult(entry, Lang.T("batch.resultRunning"));
+                    SetStatus(Lang.T("batch.progress", i + 1, _entries.Count) + " · " + entry.Name);
+
+                    BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token).ConfigureAwait(true);
+
+                    string text;
+                    switch (result.Kind)
+                    {
+                        case "ok":
+                            ok++;
+                            unlockedTotal += result.Unlocked;
+                            text = Lang.T("batch.resultUnlocked", result.Unlocked, result.ProtectedSkipped);
+                            break;
+
+                        case "protected":
+                            skipped++;
+                            text = Lang.T("batch.resultProtected");
+                            break;
+
+                        case "empty":
+                            skipped++;
+                            text = Lang.T("batch.resultEmpty");
+                            break;
+
+                        case "not-owned":
+                            skipped++;
+                            text = Lang.T("batch.resultNotOwned");
+                            break;
+
+                        default:
+                            failed++;
+                            text = Lang.T("batch.resultFailed", result.Message ?? "?");
+                            break;
+                    }
+
+                    SetResult(entry, text);
+                    lines.Add($"{entry.Name}\t{entry.AppId}\t{result.Kind}\t{result.Unlocked}\t{result.ProtectedSkipped}\t{text}");
+                    _progress.Value = Math.Min(i + 1, _progress.Maximum);
+                }
+
+                string summary = Lang.T("batch.summary", ok, skipped, failed, unlockedTotal);
+                SetStatus(summary);
+
+                _lastReport = WriteReport(lines, summary);
+                _reportButton.Enabled = _lastReport != null;
+            }
+            finally
+            {
+                _running = false;
+                _cts?.Dispose();
+                _cts = null;
+                UpdateButtons();
+            }
+        }
+
+        private void BuildRows()
+        {
+            _grid.Rows.Clear();
+            if (_entries == null)
+            {
+                return;
+            }
+
+            foreach (GameEntry entry in _entries)
+            {
+                int index = _grid.Rows.Add(entry.Name, "");
+                entry.RowIndex = index;
+            }
+        }
+
+        private void SetResult(GameEntry entry, string text)
+        {
+            if (entry.RowIndex < 0 || entry.RowIndex >= _grid.Rows.Count)
+            {
+                return;
+            }
+
+            _grid.Rows[entry.RowIndex].Cells[1].Value = text;
+        }
+
+        private void SetStatus(string text)
+        {
+            _lastStatus = text;
+            _statusLabel.Text = text;
+        }
+
+        private void UpdateButtons()
+        {
+            _startButton.Enabled = _running == false;
+            _stopButton.Enabled = _running == true;
+            _closeButton.Text = Lang.T("batch.close");
+        }
+
+        private string WriteReport(List<string> lines, string summary)
+        {
+            try
+            {
+                string path = Path.Combine(
+                    AppContext.BaseDirectory,
+                    "batch-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
+
+                var builder = new System.Text.StringBuilder();
+                builder.AppendLine("Steam Achievement Manager " + Theme.TitleVersion + " · batch report");
+                builder.AppendLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                builder.AppendLine(summary);
+                builder.AppendLine();
+                builder.AppendLine("game\tappid\tresult\tunlocked\tprotectedSkipped\ttext");
+                foreach (string line in lines)
+                {
+                    builder.AppendLine(line);
+                }
+
+                File.WriteAllText(path, builder.ToString(), new System.Text.UTF8Encoding(true));
+                return path;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private void OnOpenReport(object sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(_lastReport) == true || File.Exists(_lastReport) == false)
+            {
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(_lastReport) { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                // 打不开就算了，路径已经在状态栏里
+            }
+        }
+
+        /// <summary>细进度条：轨道 + 强调色进度。</summary>
+        private sealed class ThinProgress : Control
+        {
+            private int _maximum = 1;
+            private int _value;
+
+            public ThinProgress()
+            {
+                SetStyle(
+                    ControlStyles.UserPaint
+                    | ControlStyles.AllPaintingInWmPaint
+                    | ControlStyles.OptimizedDoubleBuffer
+                    | ControlStyles.ResizeRedraw
+                    | ControlStyles.SupportsTransparentBackColor,
+                    true);
+
+                BackColor = Color.Transparent;
+            }
+
+            public int Maximum
+            {
+                get => _maximum;
+                set
+                {
+                    _maximum = Math.Max(1, value);
+                    Invalidate();
+                }
+            }
+
+            public int Value
+            {
+                get => _value;
+                set
+                {
+                    _value = Math.Max(0, Math.Min(_maximum, value));
+                    Invalidate();
+                }
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                var track = new Rectangle(0, 0, Width, Height);
+                using (GraphicsPath trackPath = Theme.RoundedPath(track, Height / 2))
+                using (var trackBrush = new SolidBrush(Theme.SurfaceAlt))
+                {
+                    e.Graphics.FillPath(trackBrush, trackPath);
+                }
+
+                int width = (int)Math.Round(Width * (_value / (double)_maximum));
+                if (width <= 0)
+                {
+                    return;
+                }
+
+                var fill = new Rectangle(0, 0, Math.Max(Height, width), Height);
+                using GraphicsPath fillPath = Theme.RoundedPath(fill, Height / 2);
+                using var fillBrush = new SolidBrush(Theme.Accent);
+                e.Graphics.FillPath(fillBrush, fillPath);
+            }
+        }
+    }
+}

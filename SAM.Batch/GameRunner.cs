@@ -1,0 +1,127 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SAM.Batch
+{
+    /// <summary>单个游戏的处理结果。</summary>
+    internal sealed class BatchResult
+    {
+        public string Kind { get; init; }    // ok / protected / empty / not-owned / failed
+        public int Unlocked { get; init; }
+        public int ProtectedSkipped { get; init; }
+        public string Message { get; init; }
+
+        public static BatchResult Failed(string message) => new() { Kind = "failed", Message = message };
+    }
+
+    /// <summary>
+    /// 真正干活的地方：为每款游戏拉起一个 SAM.Game.exe 子进程（Steam 的 AppID 是进程级的，
+    /// 一个进程只能处理一款游戏），等它写完报告再继续下一款。
+    /// </summary>
+    internal static class GameRunner
+    {
+        private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
+
+        public static async Task<BatchResult> RunAsync(uint appId, string gameExePath, CancellationToken token)
+        {
+            string reportPath = Path.Combine(
+                Path.GetTempPath(),
+                string.Format("sam-batch-{0}-{1}.json", appId, Guid.NewGuid().ToString("N")));
+
+            try
+            {
+                var startInfo = new ProcessStartInfo(gameExePath, $"{appId} --auto-unlock --report \"{reportPath}\"")
+                {
+                    WorkingDirectory = Path.GetDirectoryName(gameExePath),
+                    UseShellExecute = false,
+                };
+
+                using Process process = Process.Start(startInfo);
+                if (process == null)
+                {
+                    return BatchResult.Failed("start");
+                }
+
+                Task exitTask = process.WaitForExitAsync(token);
+                Task finished = await Task.WhenAny(exitTask, Task.Delay(Timeout, token)).ConfigureAwait(false);
+
+                if (finished != exitTask)
+                {
+                    try
+                    {
+                        process.Kill(true);
+                    }
+                    catch (Exception)
+                    {
+                        // 进程可能已经自己退了，忽略
+                    }
+
+                    return BatchResult.Failed(token.IsCancellationRequested == true ? "cancelled" : "timeout");
+                }
+
+                await exitTask.ConfigureAwait(false);
+
+                if (File.Exists(reportPath) == false)
+                {
+                    return BatchResult.Failed("exit " + process.ExitCode);
+                }
+
+                using JsonDocument document = JsonDocument.Parse(File.ReadAllText(reportPath));
+                JsonElement root = document.RootElement;
+
+                string kind = root.TryGetProperty("result", out JsonElement resultElement) == true
+                    ? resultElement.GetString()
+                    : "failed";
+
+                int unlocked = root.TryGetProperty("unlocked", out JsonElement unlockedElement) == true
+                    ? unlockedElement.GetInt32()
+                    : 0;
+
+                int protectedSkipped = root.TryGetProperty("protectedSkipped", out JsonElement protectedElement) == true
+                    ? protectedElement.GetInt32()
+                    : 0;
+
+                string message = null;
+                if (root.TryGetProperty("message", out JsonElement messageElement) == true &&
+                    messageElement.ValueKind == JsonValueKind.String)
+                {
+                    message = messageElement.GetString();
+                }
+
+                return new BatchResult
+                {
+                    Kind = kind,
+                    Unlocked = unlocked,
+                    ProtectedSkipped = protectedSkipped,
+                    Message = message,
+                };
+            }
+            catch (OperationCanceledException)
+            {
+                return BatchResult.Failed("cancelled");
+            }
+            catch (Exception error)
+            {
+                return BatchResult.Failed(error.GetType().Name);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(reportPath) == true)
+                    {
+                        File.Delete(reportPath);
+                    }
+                }
+                catch (Exception)
+                {
+                    // 临时文件删不掉无所谓，系统会清
+                }
+            }
+        }
+    }
+}

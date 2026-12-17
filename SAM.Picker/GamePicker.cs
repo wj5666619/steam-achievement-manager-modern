@@ -72,10 +72,44 @@ namespace SAM.Picker
 
             this._SteamClient = client;
 
+            this._LanguageButton = SAM.UI.LanguageMenu.CreateToolStripButton();
+            this._LanguageButton.Alignment = ToolStripItemAlignment.Right;
+            this._PickerToolStrip.Items.Add(this._LanguageButton);
+
+            SAM.UI.Lang.Changed += this.OnLanguageChanged;
+            this.ApplyLanguage();
+
             this._AppDataChangedCallback = client.CreateAndRegisterCallback<API.Callbacks.AppDataChanged>();
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
 
             this.AddGames();
+        }
+
+        private ToolStripDropDownButton _LanguageButton;
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            this.ApplyLanguage();
+        }
+
+        /// <summary>按当前语言重写全部可见文案。</summary>
+        private void ApplyLanguage()
+        {
+            this.Text = SAM.UI.Lang.T("app.pickerTitle", SAM.UI.Theme.TitleVersion);
+
+            this._RefreshGamesButton.Text = SAM.UI.Lang.T("picker.refresh");
+            this._AddGameButton.Text = SAM.UI.Lang.T("picker.add");
+            this._AddGameTextBox.ToolTipText = SAM.UI.Lang.T("picker.tipAdd");
+            this._SearchGameTextBox.ToolTipText = SAM.UI.Lang.T("picker.tipSearch");
+            this._FindGamesLabel.Text = SAM.UI.Lang.T("picker.find");
+            this._FilterDropDownButton.ToolTipText = SAM.UI.Lang.T("picker.gameFiltering");
+
+            this._FilterGamesMenuItem.Text = SAM.UI.Lang.T("picker.menuGames");
+            this._FilterDemosMenuItem.Text = SAM.UI.Lang.T("picker.menuDemos");
+            this._FilterModsMenuItem.Text = SAM.UI.Lang.T("picker.menuMods");
+            this._FilterJunkMenuItem.Text = SAM.UI.Lang.T("picker.menuJunk");
+
+            SAM.UI.LanguageMenu.Refresh(this._LanguageButton);
         }
 
         private void OnAppDataChanged(APITypes.AppDataChanged param)
@@ -98,7 +132,7 @@ namespace SAM.Picker
 
         private void DoDownloadList(object sender, DoWorkEventArgs e)
         {
-            this._PickerStatusLabel.Text = "Downloading game list...";
+            this._PickerStatusLabel.Text = SAM.UI.Lang.T("picker.statusDownloading");
 
             byte[] bytes;
             using (WebClient downloader = new())
@@ -123,7 +157,7 @@ namespace SAM.Picker
                 }
             }
 
-            this._PickerStatusLabel.Text = "Checking game ownership...";
+            this._PickerStatusLabel.Text = SAM.UI.Lang.T("picker.statusChecking");
             foreach (var kv in pairs)
             {
                 this.AddGame(kv.Key, kv.Value);
@@ -135,7 +169,7 @@ namespace SAM.Picker
             if (e.Error != null || e.Cancelled == true)
             {
                 this.AddDefaultGames();
-                MessageBox.Show(e.Error.ToString(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(e.Error.ToString(), SAM.UI.Lang.T("common.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
             this.RefreshGames();
@@ -181,7 +215,7 @@ namespace SAM.Picker
 
             this._GameListView.VirtualListSize = this._FilteredGames.Count;
             this._PickerStatusLabel.Text =
-                $"Displaying {this._GameListView.Items.Count} games. Total {this._Games.Count} games.";
+                SAM.UI.Lang.T("picker.statusDisplaying", this._GameListView.Items.Count, this._Games.Count);
 
             if (this._GameListView.Items.Count > 0)
             {
@@ -328,7 +362,7 @@ namespace SAM.Picker
                     break;
                 }
 
-                this._DownloadStatusLabel.Text = $"Downloading {1 + this._LogoQueue.Count} game icons...";
+                this._DownloadStatusLabel.Text = SAM.UI.Lang.T("picker.statusDownloadingIcons", 1 + this._LogoQueue.Count);
                 this._DownloadStatusLabel.Visible = true;
 
                 this._LogoWorker.RunWorkerAsync(info);
@@ -458,8 +492,8 @@ namespace SAM.Picker
             {
                 MessageBox.Show(
                     this,
-                    "Failed to start SAM.Game.exe.",
-                    "Error",
+                    SAM.UI.Lang.T("picker.msgFailedStart"),
+                    SAM.UI.Lang.T("common.error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -479,8 +513,8 @@ namespace SAM.Picker
             {
                 MessageBox.Show(
                     this,
-                    "Please enter a valid game ID.",
-                    "Error",
+                    SAM.UI.Lang.T("picker.msgBadId"),
+                    SAM.UI.Lang.T("common.error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -488,7 +522,7 @@ namespace SAM.Picker
 
             if (this.OwnsGame(id) == false)
             {
-                MessageBox.Show(this, "You don't own that game.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, SAM.UI.Lang.T("picker.msgNotOwned"), SAM.UI.Lang.T("common.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 

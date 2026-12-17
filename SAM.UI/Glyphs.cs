@@ -26,6 +26,10 @@ namespace SAM.UI
         public const int Add = 0xE710;
         public const int Check = 0xE73E;
         public const int Flash = 0xE945;
+        public const int Globe = 0xE774;
+        public const int Play = 0xE768;
+        public const int Skip = 0xE893;
+        public const int Layers = 0xE8FD;
 
         private const float Grid = 24f;
         private const float Stroke = 2.15f;
@@ -124,6 +128,57 @@ namespace SAM.UI
                         new PointF(10.4f, 21.4f),
                         new PointF(18.2f, 10.6f),
                         new PointF(12.8f, 10.6f),
+                    });
+                    break;
+
+                case Globe:
+                    // 语言：地球 —— 外圆 + 经线 + 赤道
+                    graphics.DrawEllipse(pen, 3.6f, 3.6f, 16.8f, 16.8f);
+                    graphics.DrawEllipse(pen, 9.1f, 3.6f, 5.8f, 16.8f);
+                    graphics.DrawLine(pen, 3.6f, 12f, 20.4f, 12f);
+                    break;
+
+                case Play:
+                    graphics.FillPolygon(brush, new[]
+                    {
+                        new PointF(8.2f, 4.8f),
+                        new PointF(18.6f, 12f),
+                        new PointF(8.2f, 19.2f),
+                    });
+                    break;
+
+                case Skip:
+                    // 跳过：实心三角 + 竖线
+                    graphics.FillPolygon(brush, new[]
+                    {
+                        new PointF(5.2f, 5.4f),
+                        new PointF(14.2f, 12f),
+                        new PointF(5.2f, 18.6f),
+                    });
+                    graphics.DrawLine(pen, 17.6f, 5.2f, 17.6f, 18.8f);
+                    break;
+
+                case Layers:
+                    // 全部游戏：三层叠放的卡片
+                    graphics.DrawLines(pen, new[]
+                    {
+                        new PointF(12f, 3.6f),
+                        new PointF(20.4f, 8.2f),
+                        new PointF(12f, 12.8f),
+                        new PointF(3.6f, 8.2f),
+                        new PointF(12f, 3.6f),
+                    });
+                    graphics.DrawLines(pen, new[]
+                    {
+                        new PointF(3.6f, 12.2f),
+                        new PointF(12f, 16.8f),
+                        new PointF(20.4f, 12.2f),
+                    });
+                    graphics.DrawLines(pen, new[]
+                    {
+                        new PointF(3.6f, 16.2f),
+                        new PointF(12f, 20.8f),
+                        new PointF(20.4f, 16.2f),
                     });
                     break;
             }
