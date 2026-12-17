@@ -1,4 +1,4 @@
-﻿﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -28,20 +28,18 @@ using SAM.UI;
 
 namespace SAM.Game
 {
-    internal static class Program
+    public static class Program
     {
-        [STAThread]
-        public static void Main(string[] args)
+        /// <summary>角色：game &lt;appId&gt; [--auto-unlock] [--report path]。单 exe 下由 SAM.Program 分发。</summary>
+        public static void Run(string[] args)
         {
-            Lang.Initialize();
-
             long appId;
             bool autoUnlock = false;
             string reportPath = null;
 
             if (args.Length == 0)
             {
-                Process.Start("SAM.Picker.exe");
+                Self.Start(Self.PickerCommand);
                 return;
             }
 
@@ -80,7 +78,7 @@ namespace SAM.Game
                 return;
             }
 
-            if (API.Steam.GetInstallPath() == Application.StartupPath)
+            if (API.Steam.GetInstallPath() == Self.Directory)
             {
                 MessageBox.Show(
                     Lang.T("app.steamDirectory"),

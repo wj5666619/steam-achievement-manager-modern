@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SAM.Launcher", "SAM.Launche
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SAM.Batch", "SAM.Batch\SAM.Batch.csproj", "{B71BBEA1-80E2-4F99-A3DA-A0F7204867B0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SAM", "SAM\SAM.csproj", "{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{B71BBEA1-80E2-4F99-A3DA-A0F7204867B0}.Release|x64.Build.0 = Release|x86
 		{B71BBEA1-80E2-4F99-A3DA-A0F7204867B0}.Release|x86.ActiveCfg = Release|x86
 		{B71BBEA1-80E2-4F99-A3DA-A0F7204867B0}.Release|x86.Build.0 = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|Any CPU.ActiveCfg = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|Any CPU.Build.0 = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|x64.ActiveCfg = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|x64.Build.0 = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|x86.ActiveCfg = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Debug|x86.Build.0 = Debug|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|Any CPU.ActiveCfg = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|Any CPU.Build.0 = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|x64.ActiveCfg = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|x64.Build.0 = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|x86.ActiveCfg = Release|x86
+		{1D7DCD85-A130-431B-B7AE-42FB5D2C3ACD}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

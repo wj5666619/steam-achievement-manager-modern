@@ -16,7 +16,7 @@ namespace SAM.Preview
 
         public ManagerPreview(bool statisticsTab)
         {
-            this.Text = "Steam Achievement Manager 7.0 | Portal 2";
+            this.Text = "Steam Achievement Manager " + Theme.TitleVersion + " | Portal 2";
             this.ClientSize = new Size(1040, 680);
             this.BackColor = Theme.Window;
             this.ForeColor = Theme.Text;

@@ -141,5 +141,6 @@
   "batch.reportSaved": "报告已保存：{0}",
   "batch.msgDoneTitle": "全部处理完毕",
   "batch.msgSteam": "Steam 未运行，请先启动并登录 Steam。",
-  "batch.language": "语言"
+  "batch.language": "语言",
+  "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
 }

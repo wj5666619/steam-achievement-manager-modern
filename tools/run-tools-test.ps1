@@ -69,7 +69,7 @@ Add-Result "IconBuilder verify" ($verify.Code -eq 0 -and (Test-Path -LiteralPath
     ("exit={0}, png={1} B" -f $verify.Code, $(if (Test-Path -LiteralPath $verifyPng) { (Get-Item -LiteralPath $verifyPng).Length } else { 0 }))
 
 $exeIcon = Join-Path $work "exe-icon.png"
-$exePath = Join-Path $root "dist\SAM.Launcher.exe"
+$exePath = Join-Path $root "dist\SAM.exe"
 $extract = Invoke-Tool $iconBuilder @("extract", $exePath, $exeIcon)
 $extractOk = (Test-Path -LiteralPath $exeIcon) -and ((Get-Item -LiteralPath $exeIcon).Length -gt 500)
 Add-Result "IconBuilder extract" ($extract.Code -eq 0 -and $extractOk) `
@@ -112,7 +112,7 @@ else {
     $shot = Join-Path $work "launcher.png"
     $shotRun = Invoke-Tool $windowShot @($exePath, $shot, "--wait", "9000", "--settle", "1200")
     $shotOk = (Test-Path -LiteralPath $shot) -and ((Get-Item -LiteralPath $shot).Length -gt 5000)
-    $titleOk = $shotRun.Output -match "title=`"[^`"]*8\.0"
+    $titleOk = $shotRun.Output -match "title=`"[^`"]*8\."
     Add-Result "WindowShot 抓启动器窗口" ($shotRun.Code -eq 0 -and $shotOk -and $titleOk) `
         ("exit={0}, png={1} KB" -f $shotRun.Code, $(if ($shotOk) { [Math]::Round((Get-Item -LiteralPath $shot).Length / 1KB) } else { 0 }))
 
@@ -121,7 +121,7 @@ else {
 }
 
 # 残留进程检查：截图工具应该自己把拉起的窗口关掉
-$leftover = Get-Process -Name "SAM.Launcher" -ErrorAction SilentlyContinue
+$leftover = Get-Process -Name "SAM" -ErrorAction SilentlyContinue
 Add-Result "无残留进程" ($null -eq $leftover) $(if ($null -eq $leftover) { "已全部关闭" } else { "还有 $($leftover.Count) 个在跑" })
 
 # ------------------------------------------------------------------- 汇总

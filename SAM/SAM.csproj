@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SAM：唯一的可执行文件。四个窗口（启动器 / 选择器 / 管理器 / 全库解锁）合并进同一个 exe，
+       靠第一条参数区分角色；窗口之间互相“拉起自己”，保证每款游戏仍是一个独立进程。 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SAM</AssemblyName>
+    <RootNamespace>SAM</RootNamespace>
+    <AssemblyTitle>Steam Achievement Manager</AssemblyTitle>
+    <Description>Single-exe Steam Achievement Manager: launcher, picker, achievement manager and library-wide unlocker.</Description>
+    <ApplicationIcon>..\SAM.UI\Assets\launcher.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- 单文件自包含：发布出来就是一个 SAM.exe -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+    <ProjectReference Include="..\SAM.Launcher\SAM.Launcher.csproj" />
+    <ProjectReference Include="..\SAM.Picker\SAM.Picker.csproj" />
+    <ProjectReference Include="..\SAM.Game\SAM.Game.csproj" />
+    <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
+  </ItemGroup>
+</Project>

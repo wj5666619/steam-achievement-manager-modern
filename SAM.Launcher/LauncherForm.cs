@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -413,7 +414,7 @@ namespace SAM.Launcher
                 return;
             }
 
-            Launch("SAM.Picker.exe", null);
+            Launch(Self.PickerCommand);
         }
 
         private void OnBatch(object sender, EventArgs e)
@@ -436,7 +437,7 @@ namespace SAM.Launcher
                 return;
             }
 
-            Launch("SAM.Batch.exe", null);
+            Launch(Self.BatchCommand);
         }
 
         private void OnAppIdKeyPress(object sender, KeyPressEventArgs e)
@@ -476,29 +477,14 @@ namespace SAM.Launcher
                 return;
             }
 
-            Launch("SAM.Game.exe", appId.ToString());
+            Launch(Self.GameCommand, appId.ToString(CultureInfo.InvariantCulture));
         }
 
-        private void Launch(string fileName, string argument)
+        private void Launch(params string[] args)
         {
-            string path = Path.Combine(AppContext.BaseDirectory, fileName);
-            if (File.Exists(path) == false)
-            {
-                MessageBox.Show(
-                    this,
-                    Lang.T("launcher.msgMissingFile", fileName),
-                    Lang.T("launcher.msgMissingFileTitle"),
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-
-                return;
-            }
-
             try
             {
-                Process process = string.IsNullOrEmpty(argument) == true
-                    ? Process.Start(new ProcessStartInfo(path) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = true })
-                    : Process.Start(new ProcessStartInfo(path, argument) { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = true });
+                Process process = Self.Start(args);
 
                 Hide();
 

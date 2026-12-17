@@ -1,14 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SAM.Picker：游戏选择器（WinForms）。逻辑代码保持原样，界面皮肤重写。 -->
+  <!-- SAM.Picker：游戏选择器（角色：picker）。逻辑代码保持原样，界面皮肤重写。 -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Library</OutputType>
     <AssemblyName>SAM.Picker</AssemblyName>
     <RootNamespace>SAM.Picker</RootNamespace>
     <AssemblyTitle>Steam Achievement Manager Picker</AssemblyTitle>
-    <Description>A game picker for the Steam Achievement Manager.</Description>
-    <ApplicationIcon>..\SAM.UI\Assets\picker.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+    <Description>Picker window for the Steam Achievement Manager.</Description>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAM.API\SAM.API.csproj" />

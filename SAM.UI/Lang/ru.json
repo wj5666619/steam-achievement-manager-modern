@@ -141,5 +141,6 @@
   "batch.reportSaved": "Отчёт сохранён: {0}",
   "batch.msgDoneTitle": "Всё готово",
   "batch.msgSteam": "Steam не запущен. Сначала запустите Steam и войдите в аккаунт.",
-  "batch.language": "Язык"
+  "batch.language": "Язык",
+  "app.badCommand": "Неизвестный аргумент: {0}\n\nИспользование: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
 }

@@ -1,14 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SAM.Game：成就/统计管理主程序（WinForms）。逻辑代码保持原样，界面皮肤重写。 -->
+  <!-- SAM.Game：成就/统计管理主程序（角色：game 后面跟 appId，可选自动解锁与报告参数）。
+       Steam 的 AppID 是进程级的，所以这个角色永远一进程一款游戏。 -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Library</OutputType>
     <AssemblyName>SAM.Game</AssemblyName>
     <RootNamespace>SAM.Game</RootNamespace>
     <AssemblyTitle>Steam Achievement Manager</AssemblyTitle>
-    <Description>A manager for game achievements in Steam.</Description>
-    <ApplicationIcon>..\SAM.UI\Assets\sam.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+    <Description>Manager window for game achievements in Steam.</Description>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAM.API\SAM.API.csproj" />

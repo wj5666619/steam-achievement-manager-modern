@@ -5,12 +5,11 @@ using SAM.UI;
 
 namespace SAM.Launcher
 {
-    internal static class Program
+    public static class Program
     {
-        [STAThread]
-        private static void Main()
+        /// <summary>角色：默认 / launcher。单 exe 下由 SAM.Program 分发到这里。</summary>
+        public static void Run()
         {
-            Lang.Initialize();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 

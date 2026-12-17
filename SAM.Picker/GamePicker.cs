@@ -486,7 +486,10 @@ namespace SAM.Picker
 
             try
             {
-                Process.Start("SAM.Game.exe", info.Id.ToString(CultureInfo.InvariantCulture));
+                // 合并成单 exe 后：带 game 子命令重新拉起自己，新进程只处理这一款游戏
+                SAM.UI.Self.Start(
+                    SAM.UI.Self.GameCommand,
+                    info.Id.ToString(CultureInfo.InvariantCulture));
             }
             catch (Win32Exception)
             {

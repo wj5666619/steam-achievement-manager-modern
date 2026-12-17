@@ -1,4 +1,4 @@
-﻿﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -26,14 +26,12 @@ using SAM.UI;
 
 namespace SAM.Picker
 {
-    internal static class Program
+    public static class Program
     {
-        [STAThread]
-        private static void Main()
+        /// <summary>角色：picker。单 exe 下由 SAM.Program 分发。</summary>
+        public static void Run()
         {
-            Lang.Initialize();
-
-            if (API.Steam.GetInstallPath() == Application.StartupPath)
+            if (API.Steam.GetInstallPath() == Self.Directory)
             {
                 MessageBox.Show(
                     Lang.T("app.steamDirectory"),

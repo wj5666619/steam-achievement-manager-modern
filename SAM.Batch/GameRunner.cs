@@ -34,7 +34,7 @@ namespace SAM.Batch
 
             try
             {
-                var startInfo = new ProcessStartInfo(gameExePath, $"{appId} --auto-unlock --report \"{reportPath}\"")
+                var startInfo = new ProcessStartInfo(gameExePath, $"game {appId} --auto-unlock --report \"{reportPath}\"")
                 {
                     WorkingDirectory = Path.GetDirectoryName(gameExePath),
                     UseShellExecute = false,

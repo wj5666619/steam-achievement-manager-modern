@@ -260,7 +260,20 @@ namespace SAM.Batch
             }
         }
 
-        private string GameExePath => Path.Combine(AppContext.BaseDirectory, "SAM.Game.exe");
+        /// <summary>
+        /// 真正干活的程序：合并成单 exe 后就是自己（带 game 子命令）。
+        /// 环境变量 SAM_BATCH_GAME_EXE 只给自动化测试用，正常运行时不会设置。
+        /// </summary>
+        private string GameExePath
+        {
+            get
+            {
+                string overridePath = Environment.GetEnvironmentVariable("SAM_BATCH_GAME_EXE");
+                return string.IsNullOrWhiteSpace(overridePath) == true
+                    ? SAM.UI.Self.ExecutablePath
+                    : overridePath;
+            }
+        }
 
         private async void OnStart(object sender, EventArgs e)
         {
@@ -279,7 +292,7 @@ namespace SAM.Batch
             {
                 MessageBox.Show(
                     this,
-                    Lang.T("launcher.msgMissingFile", "SAM.Game.exe"),
+                    Lang.T("launcher.msgMissingFile", Path.GetFileName(GameExePath)),
                     Lang.T("launcher.msgMissingFileTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

@@ -141,5 +141,6 @@
   "batch.reportSaved": "Rapport enregistré : {0}",
   "batch.msgDoneTitle": "Terminé",
   "batch.msgSteam": "Steam n'est pas démarré. Démarrez Steam et connectez-vous d'abord.",
-  "batch.language": "Langue"
+  "batch.language": "Langue",
+  "app.badCommand": "Argument inconnu : {0}\n\nUtilisation : SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
 }

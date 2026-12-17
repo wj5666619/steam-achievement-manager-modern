@@ -4,12 +4,11 @@ using SAM.UI;
 
 namespace SAM.Batch
 {
-    internal static class Program
+    public static class Program
     {
-        [STAThread]
-        private static void Main(string[] args)
+        /// <summary>角色：batch [--dry-run] [--auto-start]。单 exe 下由 SAM.Program 分发。</summary>
+        public static void Run(string[] args)
         {
-            Lang.Initialize();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -27,7 +26,7 @@ namespace SAM.Batch
                 }
             }
 
-            if (API.Steam.GetInstallPath() == Application.StartupPath)
+            if (API.Steam.GetInstallPath() == Self.Directory)
             {
                 MessageBox.Show(
                     Lang.T("app.steamDirectory"),

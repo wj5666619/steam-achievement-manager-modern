@@ -61,35 +61,27 @@ jobs:
           if ($bad) { throw "语言包键集不一致" }
           Write-Host "语言包一致：$($union.Count) 个键 × 5 种语言"
 
-      - name: 发布四个程序（x86 自包含）
+      - name: 发布单文件 SAM.exe（x86 自包含）
         shell: pwsh
         run: |
           if (Test-Path dist) { Remove-Item dist -Recurse -Force }
-          $projects = @(
-            "SAM.Launcher\SAM.Launcher.csproj",
-            "SAM.Game\SAM.Game.csproj",
-            "SAM.Picker\SAM.Picker.csproj",
-            "SAM.Batch\SAM.Batch.csproj"
-          )
-          foreach ($p in $projects) {
-            dotnet publish $p -c Release -r win-x86 --self-contained true -o dist -v minimal --nologo
-            if ($LASTEXITCODE -ne 0) { throw "publish 失败: $p" }
-          }
+          dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dist -v minimal --nologo
+          if ($LASTEXITCODE -ne 0) { throw "publish 失败" }
+          Get-ChildItem dist -Filter *.pdb | Remove-Item -Force
 
       - name: 校验发布产物
         shell: pwsh
         run: |
-          $exes = @("SAM.Launcher.exe", "SAM.Game.exe", "SAM.Picker.exe", "SAM.Batch.exe")
-          foreach ($name in $exes) {
-            $path = Join-Path "dist" $name
-            if (-not (Test-Path -LiteralPath $path)) { throw "缺少 $name" }
-            $v = (Get-Item -LiteralPath $path).VersionInfo
-            Write-Host ("{0,-18} {1,10:N0} B  FileVersion={2}" -f $name, (Get-Item -LiteralPath $path).Length, $v.FileVersion)
-            if ($v.FileVersion -notlike "8.*") { throw "$name 版本号异常: $($v.FileVersion)" }
-          }
-          if (-not (Test-Path -LiteralPath "dist\steam_api.dll") -and -not (Test-Path -LiteralPath "dist\steamclient.dll")) {
-            Write-Host "提示：dist 未包含 steam_api.dll（由 Steam 客户端提供，正常运行不需要）"
-          }
+          $path = "dist\SAM.exe"
+          if (-not (Test-Path -LiteralPath $path)) { throw "缺少 SAM.exe" }
+          $item = Get-Item -LiteralPath $path
+          $v = $item.VersionInfo
+          Write-Host ("SAM.exe {0,12:N0} B  FileVersion={1}" -f $item.Length, $v.FileVersion)
+          if ($v.FileVersion -notlike "8.*") { throw "版本号异常: $($v.FileVersion)" }
+          if ($item.Length -lt 20MB) { throw "SAM.exe 太小，可能不是自包含单文件" }
+          $others = Get-ChildItem dist -Filter *.exe | Where-Object { $_.Name -ne "SAM.exe" }
+          if ($others) { throw ("dist 里还有多余 exe: " + ($others.Name -join ", ")) }
+          "dist 内容: " + ((Get-ChildItem dist | ForEach-Object { $_.Name }) -join ", ")
 
       - name: 工具自测（跳过需要桌面的窗口用例）
         shell: pwsh

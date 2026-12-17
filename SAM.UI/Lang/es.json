@@ -141,5 +141,6 @@
   "batch.reportSaved": "Informe guardado: {0}",
   "batch.msgDoneTitle": "Todo listo",
   "batch.msgSteam": "Steam no está en ejecución. Inicia Steam e inicia sesión primero.",
-  "batch.language": "Idioma"
+  "batch.language": "Idioma",
+  "app.badCommand": "Argumento desconocido: {0}\n\nUso: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
 }

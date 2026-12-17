@@ -1,14 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SAM.Launcher：统一入口。检测 Steam 状态，一键进入选择器 / 直达指定 AppID。纯界面，无业务逻辑。 -->
+  <!-- SAM.Launcher：统一入口窗口。检测 Steam 状态，一键进入选择器 / 全库解锁 / 直达指定 AppID。
+       合并成单 exe 后本工程只提供窗口代码，入口在 SAM 项目里按参数分发。 -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Library</OutputType>
     <AssemblyName>SAM.Launcher</AssemblyName>
     <RootNamespace>SAM.Launcher</RootNamespace>
     <AssemblyTitle>Steam Achievement Manager Launcher</AssemblyTitle>
-    <Description>Launcher for Steam Achievement Manager.</Description>
-    <ApplicationIcon>..\SAM.UI\Assets\launcher.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <OutputPath>..\bin\$(Configuration)\</OutputPath>
+    <Description>Launcher window for Steam Achievement Manager.</Description>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />

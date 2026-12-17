@@ -12,7 +12,7 @@ namespace SAM.Preview
 
         public PickerPreview()
         {
-            this.Text = "Steam Achievement Manager 7.0 | Pick a game... Any game...";
+            this.Text = "Steam Achievement Manager " + Theme.TitleVersion + " | Pick a game... Any game...";
             this.ClientSize = new Size(1080, 610);
             this.BackColor = Theme.Window;
             this.ForeColor = Theme.Text;
