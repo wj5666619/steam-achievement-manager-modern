@@ -1,5 +1,7 @@
 # Steam Achievement Manager · 现代翻新版
 
+[![build](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml/badge.svg)](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml)
+
 Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计数据的轻量工具。**本项目是 [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) 的翻新版本**：运行框架升级到现代 .NET，界面全部重做为 Steam 风格深色主题，**成就/统计的读写逻辑与原版保持一致**，并在此基础上追加了让“一键解锁”真正一次到底的能力——单个游戏一键解锁并保存、**整个游戏库一键解锁（受保护的游戏自动跳过、继续下一款）**，以及五种工作语言。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
@@ -268,6 +270,19 @@ dotnet publish SAM.Batch\SAM.Batch.csproj   -c Release -r win-x86 --self-contain
 ```
 
 四个 exe **必须放在同一目录**：选择器与批量窗口都用相对路径拉起 `SAM.Game.exe`。日常使用直接双击 `SAM.Launcher.exe`。
+
+### 持续集成（GitHub Actions）
+
+`.github/workflows/build.yml` 在 `windows-latest` 上跑，`push` / `pull_request` / 手动触发都会执行：
+
+1. 编译 `SAM.sln` 与三个 `tools` 项目（Release）；
+2. 校验 `SAM.UI\Lang` 五份语言包**键集一致**（缺键直接失败，避免界面出现回落文案）；
+3. 四个程序 `--self-contained -r win-x86` 发布到 `dist`，并回读每枚 exe 的 `FileVersion` 是否为 `8.*`；
+4. 跑 `tools\run-tools-test.ps1 -SkipWindow`（CI 没有交互桌面，窗口截图用例自动跳过）；
+5. 打出 `SAM-Modern-<版本>-win-x86.zip` 与 `-source.zip`，作为 artifact 保留 30 天；
+6. 推送 `v*` 标签时自动建 Release 并附这两个 zip；版本号从 `Directory.Build.props` 读，不用改工作流。
+
+首次实跑：提交 `16071dc`，全部 11 个步骤通过，产物 50.3 MB。
 
 ## 七、已知说明
 
