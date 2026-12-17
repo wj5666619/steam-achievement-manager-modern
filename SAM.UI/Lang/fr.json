@@ -37,7 +37,7 @@
   "launcher.msgBadAppIdTitle": "AppID invalide",
   "launcher.msgBadAppId": "L'AppID doit être numérique.",
   "launcher.msgMissingFileTitle": "Fichier manquant",
-  "launcher.msgMissingFile": "{0} est introuvable.\n\nLe lanceur doit se trouver à côté de SAM.Game.exe / SAM.Picker.exe / SAM.Batch.exe.",
+  "launcher.msgMissingFile": "Fichier {0} introuvable.",
   "launcher.msgLaunchFailedTitle": "Échec du lancement",
   "launcher.msgBatchTitle": "Tout débloquer",
   "launcher.msgBatch": "Chaque jeu possédé disposant de données d'achievements locales sera traité l'un après l'autre : débloquer, valider, passer au suivant. Les jeux protégés ou refusés par Steam sont ignorés automatiquement.\n\nAvec une grande bibliothèque, cela peut prendre plusieurs minutes : ne lancez pas l'opération deux fois.\n\nDémarrer maintenant ?",
@@ -119,7 +119,7 @@
   "picker.statusDownloadingIcons": "Téléchargement de {0} vignettes…",
   "picker.msgBadId": "Saisissez un ID de jeu valide.",
   "picker.msgNotOwned": "Vous ne possédez pas ce jeu.",
-  "picker.msgFailedStart": "Impossible de lancer SAM.Game.exe.",
+  "picker.msgFailedStart": "Échec du lancement du gestionnaire de jeu.",
   "batch.title": "Tout débloquer",
   "batch.subtitle": "Débloque tout ce que Steam autorise, jeu par jeu. Les jeux protégés ou bloqués en écriture sont ignorés et le suivant continue.",
   "batch.scanning": "Analyse des données d'achievements locales…",
@@ -142,5 +142,7 @@
   "batch.msgDoneTitle": "Terminé",
   "batch.msgSteam": "Steam n'est pas démarré. Démarrez Steam et connectez-vous d'abord.",
   "batch.language": "Langue",
-  "app.badCommand": "Argument inconnu : {0}\n\nUtilisation : SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
+  "app.badCommand": "Argument inconnu : {0}\n\nUtilisation : SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
+  "picker.statusScanning": "Analyse du cache local des succès…",
+  "picker.statusNoGames": "Aucun cache de succès en local. Saisissez un AppID dans « Ajouter un jeu »."
 }

@@ -37,7 +37,7 @@
   "launcher.msgBadAppIdTitle": "Invalid AppID",
   "launcher.msgBadAppId": "The AppID must be numeric.",
   "launcher.msgMissingFileTitle": "Missing file",
-  "launcher.msgMissingFile": "{0} was not found.\n\nThe launcher must sit next to SAM.Game.exe / SAM.Picker.exe / SAM.Batch.exe.",
+  "launcher.msgMissingFile": "{0} was not found.",
   "launcher.msgLaunchFailedTitle": "Launch failed",
   "launcher.msgBatchTitle": "Unlock every game",
   "launcher.msgBatch": "Every owned game with local achievement data will be processed one by one: unlock, commit, move on. Games Steam refuses to write to are skipped automatically.\n\nWith a large library this can take several minutes, so please do not start it twice.\n\nStart now?",
@@ -119,7 +119,7 @@
   "picker.statusDownloadingIcons": "Downloading {0} game icons...",
   "picker.msgBadId": "Please enter a valid game ID.",
   "picker.msgNotOwned": "You don't own that game.",
-  "picker.msgFailedStart": "Failed to start SAM.Game.exe.",
+  "picker.msgFailedStart": "Failed to start the game manager.",
   "batch.title": "Unlock every game",
   "batch.subtitle": "Unlocks everything Steam allows, game by game. Protected or write-blocked games are skipped and the next one continues.",
   "batch.scanning": "Scanning local achievement data…",
@@ -142,5 +142,7 @@
   "batch.msgDoneTitle": "All done",
   "batch.msgSteam": "Steam is not running. Start Steam and sign in first.",
   "batch.language": "Language",
-  "app.badCommand": "Unknown argument: {0}\n\nUsage: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
+  "app.badCommand": "Unknown argument: {0}\n\nUsage: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
+  "picker.statusScanning": "Scanning local achievement cache...",
+  "picker.statusNoGames": "No local achievement cache found. Try typing an AppID under \"Add game\"."
 }

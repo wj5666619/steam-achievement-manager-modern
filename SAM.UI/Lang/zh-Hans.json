@@ -37,7 +37,7 @@
   "launcher.msgBadAppIdTitle": "AppID 格式不对",
   "launcher.msgBadAppId": "AppID 只能是数字。",
   "launcher.msgMissingFileTitle": "缺少文件",
-  "launcher.msgMissingFile": "找不到 {0}。\n\n启动器需要和 SAM.Game.exe / SAM.Picker.exe / SAM.Batch.exe 放在同一个目录里。",
+  "launcher.msgMissingFile": "找不到 {0}。",
   "launcher.msgLaunchFailedTitle": "启动失败",
   "launcher.msgBatchTitle": "一键解锁全部游戏",
   "launcher.msgBatch": "接下来会扫描你本地有成就数据的每一款已拥有游戏，逐个解锁并提交，遇到 Steam 限制写入的游戏会自动跳过、继续下一款。\n\n游戏数量多时可能要好几分钟，期间请不要重复操作。\n\n现在开始吗？",
@@ -119,7 +119,7 @@
   "picker.statusDownloadingIcons": "正在下载 {0} 个游戏封面…",
   "picker.msgBadId": "请输入有效的游戏 ID。",
   "picker.msgNotOwned": "你没有这款游戏。",
-  "picker.msgFailedStart": "启动 SAM.Game.exe 失败。",
+  "picker.msgFailedStart": "启动游戏管理器失败。",
   "batch.title": "全库一键解锁",
   "batch.subtitle": "逐个游戏解锁 Steam 允许修改的全部成就；受保护或禁止写入的游戏自动跳过，继续下一款。",
   "batch.scanning": "正在扫描本地成就数据…",
@@ -142,5 +142,7 @@
   "batch.msgDoneTitle": "全部处理完毕",
   "batch.msgSteam": "Steam 未运行，请先启动并登录 Steam。",
   "batch.language": "语言",
-  "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
+  "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
+  "picker.statusScanning": "正在扫描本地成就缓存…",
+  "picker.statusNoGames": "本地没有可用的成就缓存，可在“添加游戏”里直接填 AppID。"
 }

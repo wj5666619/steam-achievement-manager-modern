@@ -1,4 +1,4 @@
-﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -27,7 +27,8 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using SAM.UI;
 using static SAM.Game.InvariantShorthand;
@@ -40,9 +41,12 @@ namespace SAM.Game
         private readonly long _GameId;
         private readonly API.Client _SteamClient;
 
-        private readonly WebClient _IconDownloader = new();
+        // 图标：同一张图只下载一次，内存里按文件名记下标，磁盘缓存见 SAM.UI.ImageCache
+        private readonly Dictionary<string, int> _IconIndexByName = new(StringComparer.Ordinal);
+        private CancellationTokenSource _IconCancellation;
+        private int _IconTotal;
+        private int _IconDone;
 
-        private readonly List<Stats.AchievementInfo> _IconQueue = new();
         private readonly List<Stats.StatDefinition> _StatDefinitions = new();
 
         private readonly List<Stats.AchievementDefinition> _AchievementDefinitions = new();
@@ -96,8 +100,6 @@ namespace SAM.Game
 
             this._GameId = gameId;
             this._SteamClient = client;
-
-            this._IconDownloader.DownloadDataCompleted += this.OnIconDownload;
 
             this._GameName = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
             this._GameSuffix = " | " + (this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture));
@@ -175,69 +177,148 @@ namespace SAM.Game
             LanguageMenu.Refresh(this._LanguageButton);
         }
 
-        private void AddAchievementIcon(Stats.AchievementInfo info, Image icon)
+        /// <summary>
+        /// 图标加载：同一张图标只请求一次（一个图标常被多个成就共用）；
+        /// 6 个并发 + 磁盘缓存，第二次打开同一款游戏基本是瞬时。
+        /// </summary>
+        private void StartIconLoading(Dictionary<string, List<Stats.AchievementInfo>> pending)
         {
-            if (icon == null)
-            {
-                info.ImageIndex = 0;
-            }
-            else
-            {
-                info.ImageIndex = this._AchievementImageList.Images.Count;
-                this._AchievementImageList.Images.Add(info.IsAchieved == true ? info.IconNormal : info.IconLocked, icon);
-            }
-        }
+            this._IconCancellation?.Cancel();
+            this._IconCancellation = new CancellationTokenSource();
+            var token = this._IconCancellation.Token;
 
-        private void OnIconDownload(object sender, DownloadDataCompletedEventArgs e)
-        {
-            if (e.Error == null && e.Cancelled == false)
-            {
-                var info = (Stats.AchievementInfo)e.UserState;
+            this._IconDone = 0;
+            this._IconTotal = pending.Count;
 
-                Bitmap bitmap;
-                try
-                {
-                    using (MemoryStream stream = new())
-                    {
-                        stream.Write(e.Result, 0, e.Result.Length);
-                        bitmap = new(stream);
-                    }
-                }
-                catch (Exception)
-                {
-                    bitmap = null;
-                }
-
-                this.AddAchievementIcon(info, bitmap);
-                this._AchievementListView.Update();
-            }
-
-            this.DownloadNextIcon();
-        }
-
-        private void DownloadNextIcon()
-        {
-            if (this._IconQueue.Count == 0)
+            if (this._IconTotal == 0)
             {
                 this._DownloadStatusLabel.Visible = false;
                 return;
             }
 
-            if (this._IconDownloader.IsBusy == true)
-            {
-                return;
-            }
-
-            this._DownloadStatusLabel.Text = Lang.T("manager.statusDownloadingIcons", this._IconQueue.Count);
+            this._DownloadStatusLabel.Text = Lang.T("manager.statusDownloadingIcons", this._IconTotal);
             this._DownloadStatusLabel.Visible = true;
 
-            var info = this._IconQueue[0];
-            this._IconQueue.RemoveAt(0);
+            var entries = pending.ToArray();
+            uint appId = (uint)this._GameId;
 
+            // 专用线程池取图：进程内异步网络回调会被挂住，同步下载放在自己的线程上最稳。
+            int next = -1;
+            int workers = Math.Min(ImageCache.MaxParallel, entries.Length);
 
-            this._IconDownloader.DownloadDataAsync(
-                new Uri(_($"https://cdn.steamstatic.com/steamcommunity/public/images/apps/{this._GameId}/{(info.IsAchieved == true ? info.IconNormal : info.IconLocked)}")),
-                info);
+            for (int w = 0; w < workers; w++)
+            {
+                var iconThread = new System.Threading.Thread(() =>
+                {
+                    while (true)
+                    {
+                        int index = Interlocked.Increment(ref next);
+                        if (index >= entries.Length || token.IsCancellationRequested == true)
+                        {
+                            return;
+                        }
+
+                        var entry = entries[index];
+                        Image image = null;
+                        try
+                        {
+                            image = ImageCache.GetIcon(appId, entry.Key, token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            return;
+                        }
+                        catch (Exception)
+                        {
+                            // 单张图标失败不影响其他成就
+                        }
+
+                        if (token.IsCancellationRequested == true || this.IsDisposed == true || this.Disposing == true)
+                        {
+                            image?.Dispose();
+                            return;
+                        }
+
+                        try
+                        {
+                            this.BeginInvoke((Action)(() => this.ApplyIcon(entry.Key, entry.Value, image)));
+                        }
+                        catch (Exception)
+                        {
+                            image?.Dispose();
+                        }
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "SAM icon"
+                };
+
+                iconThread.Start();
+            }
+        }
+
+        private void ApplyIcon(string iconName, List<Stats.AchievementInfo> infos, Image image)
+        {
+            int index = 0;
+
+            if (image != null)
+            {
+                if (this._IconIndexByName.TryGetValue(iconName, out int existing) == true)
+                {
+                    image.Dispose();
+                    index = existing;
+                }
+                else
+                {
+                    index = this._AchievementImageList.Images.Count;
+                    this._AchievementImageList.Images.Add(image);
+                    this._IconIndexByName[iconName] = index;
+                }
+            }
+
+            foreach (var info in infos)
+            {
+                if (info.ImageIndex == 0)
+                {
+                    info.ImageIndex = index;
+                }
+            }
+
+            this._IconDone++;
+            int remaining = Math.Max(0, this._IconTotal - this._IconDone);
+
+            if (remaining > 0)
+            {
+                this._DownloadStatusLabel.Text = Lang.T("manager.statusDownloadingIcons", remaining);
+            }
+            else
+            {
+                this._DownloadStatusLabel.Visible = false;
+            }
+
+            // 图标是一张一张到的，每张重绘一次太浪费，攒 4 张刷一次
+            if ((this._IconDone % 4) == 0 || remaining == 0)
+            {
+                this._AchievementListView.Invalidate();
+            }
+
+            if (remaining == 0)
+            {
+                SAM.UI.Perf.Mark($"manager:icons-done icons={this._AchievementImageList.Images.Count}");
+                this.FinishIconLoading();
+            }
+        }
+
+        private void FinishIconLoading()
+        {
+            if (this._IconDone >= this._IconTotal)
+            {
+                this._DownloadStatusLabel.Visible = false;
+            }
+
+            this._AchievementListView.Invalidate();
+            SAM.UI.Perf.Mark($"manager:icons-done icons={this._IconTotal}");
         }
 
         private static string TranslateError(int id) => id switch
@@ -633,6 +714,9 @@ namespace SAM.Game
             bool wantLocked = this._DisplayLockedOnlyButton.Checked == true;
             bool wantUnlocked = this._DisplayUnlockedOnlyButton.Checked == true;
 
+            // 本次需要联网拉的图标：文件名 → 共用它的成就
+            var pendingIcons = new Dictionary<string, List<Stats.AchievementInfo>>(StringComparer.Ordinal);
+
             foreach (var def in this._AchievementDefinitions)
             {
                 if (string.IsNullOrEmpty(def.Id) == true)
@@ -712,14 +796,33 @@ namespace SAM.Game
 
                 info.ImageIndex = 0;
 
-                this.AddAchievementToIconQueue(info, false);
+                // 图标已在内存里就直接用，否则按文件名收集起来，最后统一并发加载
+                string iconName = info.IsAchieved == true ? info.IconNormal : info.IconLocked;
+                if (string.IsNullOrEmpty(iconName) == false)
+                {
+                    if (this._IconIndexByName.TryGetValue(iconName, out int cachedIndex) == true)
+                    {
+                        info.ImageIndex = cachedIndex;
+                    }
+                    else
+                    {
+                        if (pendingIcons.TryGetValue(iconName, out var shareList) == false)
+                        {
+                            pendingIcons[iconName] = shareList = new();
+                        }
+
+                        shareList.Add(info);
+                    }
+                }
+
                 this._AchievementListView.Items.Add(item);
             }
 
             this._AchievementListView.EndUpdate();
             this._IsUpdatingAchievementList = false;
 
-            this.DownloadNextIcon();
+            this.StartIconLoading(pendingIcons);
+            SAM.UI.Perf.Mark($"manager:list-ready items={this._AchievementListView.Items.Count} icons={pendingIcons.Count}");
         }
 
         private void GetStatistics()
@@ -763,26 +866,6 @@ namespace SAM.Game
                         IsIncrementOnly = floatStat.IncrementOnly,
                         Permission = floatStat.Permission,
                     });
-                }
-            }
-        }
-
-        private void AddAchievementToIconQueue(Stats.AchievementInfo info, bool startDownload)
-        {
-            int imageIndex = this._AchievementImageList.Images.IndexOfKey(
-                info.IsAchieved == true ? info.IconNormal : info.IconLocked);
-
-            if (imageIndex >= 0)
-            {
-                info.ImageIndex = imageIndex;
-            }
-            else
-            {
-                this._IconQueue.Add(info);
-
-                if (startDownload == true)
-                {
-                    this.DownloadNextIcon();
                 }
             }
         }

@@ -13,8 +13,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.2.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.2.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.3.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.3.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 
 ## 界面预览
 
@@ -65,7 +65,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 | 目标框架 | `net48` | `net10.0-windows` |
 | 平台 | x86 | x86（`PlatformTarget=x86`，`RuntimeIdentifier=win-x86`） |
 | 语言版本 | 9.0 | latest |
-| 版本号 | 7.0.x | 8.2.0 |
+| 版本号 | 7.0.x | 8.3.0 |
 | 输出 | 两个独立 exe | **一个单文件 `SAM.exe`**（四个窗口合并） |
 | app.config / 包依赖 | 有 / 无 | 移除（.NET Core 下无用），仍保持**零 NuGet 依赖** |
 
@@ -109,7 +109,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ### 5. 版本与上游同步
 
-当前版本 **8.2.0**（`FileVersion=8.2.0.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
+当前版本 **8.3.0**（`FileVersion=8.3.0.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
 
 与上游的对齐情况（2026-12-17 核对）：
 
@@ -132,6 +132,16 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ---
 
+### 7. 图片与取图速度（8.3.0）
+
+选择器里的游戏封面、管理器里的成就图标，以前是「一张一张同步下载、下完就丢」，冷启动要等网络、切回来又得重下。8.3.0 换成三级缓存 + 多线程取图：
+
+- **三级缓存**：内存 → 磁盘 → 网络。封面存 `%APPDATA%\SAM-Modern\cache\covers\<AppID>.jpg`，图标存 `cache\icons\<AppID>\<文件名>`，第二秒打开同一款游戏直接读盘。
+- **列表不再请求网络**：改扫本地 `appcache\stats\UserGameStatsSchema_<AppID>.bin`，用 `SteamApps001.GetAppData` 取名字。实测列表出图时间从 **20~26 秒降到 70 毫秒左右**。
+- **并行取图**：封面 6 路、图标 10 路并行，全部在专用线程上跑，UI 不卡；图标同一张被多个成就共用时只下一次。
+- **取图走独立进程**：本进程加载 `steamclient.dll` 之后 TLS 握手会卡死（这台机器上 schannel 的证书吊销检查连不出去），改成调系统自带 `curl.exe --ssl-no-revoke` 取图，稳定且不阻塞 UI。
+- **图片规格统一**：封面 184×69、图标 64×64，填满 + 居中裁切，不再拉伸变形。
+- 实测（5 款游戏 / Zup! 4 的 547 张图标）：冷启动封面 **约 4 秒**下完 5 张，热启动 **76 毫秒**全部命中；成就图标冷启动 547 张约 **19 秒**，热启动瞬间显示。
 ## 二、整个游戏库一键解锁（受保护的游戏自动跳过）
 
 ### 怎么做到“一款一款自动跑”

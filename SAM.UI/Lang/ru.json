@@ -37,7 +37,7 @@
   "launcher.msgBadAppIdTitle": "Неверный AppID",
   "launcher.msgBadAppId": "AppID должен состоять из цифр.",
   "launcher.msgMissingFileTitle": "Нет файла",
-  "launcher.msgMissingFile": "Не найден {0}.\n\nЗапускающий файл должен лежать рядом с SAM.Game.exe / SAM.Picker.exe / SAM.Batch.exe.",
+  "launcher.msgMissingFile": "Файл {0} не найден.",
   "launcher.msgLaunchFailedTitle": "Не удалось запустить",
   "launcher.msgBatchTitle": "Открыть все игры",
   "launcher.msgBatch": "Каждая принадлежащая вам игра с локальными данными достижений будет обработана по очереди: открыть, сохранить, перейти к следующей. Игры, защищённые Steam от записи, пропускаются автоматически.\n\nПри большой библиотеке это может занять несколько минут — не запускайте повторно.\n\nНачать?",
@@ -119,7 +119,7 @@
   "picker.statusDownloadingIcons": "Загрузка {0} обложек…",
   "picker.msgBadId": "Введите корректный ID игры.",
   "picker.msgNotOwned": "Этой игры у вас нет.",
-  "picker.msgFailedStart": "Не удалось запустить SAM.Game.exe.",
+  "picker.msgFailedStart": "Не удалось запустить менеджер игры.",
   "batch.title": "Открыть все игры",
   "batch.subtitle": "Открывает всё, что разрешает Steam, игра за игрой. Защищённые или заблокированные для записи игры пропускаются, обработка продолжается.",
   "batch.scanning": "Сканирование локальных данных достижений…",
@@ -142,5 +142,7 @@
   "batch.msgDoneTitle": "Всё готово",
   "batch.msgSteam": "Steam не запущен. Сначала запустите Steam и войдите в аккаунт.",
   "batch.language": "Язык",
-  "app.badCommand": "Неизвестный аргумент: {0}\n\nИспользование: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
+  "app.badCommand": "Неизвестный аргумент: {0}\n\nИспользование: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
+  "picker.statusScanning": "Сканирование локального кэша достижений…",
+  "picker.statusNoGames": "Локальный кэш достижений не найден. Введите AppID в «Добавить игру»."
 }

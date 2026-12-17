@@ -37,7 +37,7 @@
   "launcher.msgBadAppIdTitle": "AppID no válido",
   "launcher.msgBadAppId": "El AppID debe ser numérico.",
   "launcher.msgMissingFileTitle": "Falta un archivo",
-  "launcher.msgMissingFile": "No se encontró {0}.\n\nEl iniciador debe estar junto a SAM.Game.exe / SAM.Picker.exe / SAM.Batch.exe.",
+  "launcher.msgMissingFile": "No se encontró {0}.",
   "launcher.msgLaunchFailedTitle": "No se pudo iniciar",
   "launcher.msgBatchTitle": "Desbloquear todos los juegos",
   "launcher.msgBatch": "Se procesará uno por uno cada juego tuyo con datos de logros locales: desbloquear, guardar y pasar al siguiente. Los juegos protegidos o con escritura bloqueada por Steam se omiten automáticamente.\n\nCon una biblioteca grande puede tardar varios minutos; no lo inicies dos veces.\n\n¿Empezar ahora?",
@@ -119,7 +119,7 @@
   "picker.statusDownloadingIcons": "Descargando {0} carátulas…",
   "picker.msgBadId": "Escribe un ID de juego válido.",
   "picker.msgNotOwned": "No tienes ese juego.",
-  "picker.msgFailedStart": "No se pudo iniciar SAM.Game.exe.",
+  "picker.msgFailedStart": "No se pudo iniciar el gestor del juego.",
   "batch.title": "Desbloquear todo",
   "batch.subtitle": "Desbloquea todo lo que Steam permite, juego por juego. Los juegos protegidos o con escritura bloqueada se omiten y se continúa con el siguiente.",
   "batch.scanning": "Analizando los datos de logros locales…",
@@ -142,5 +142,7 @@
   "batch.msgDoneTitle": "Todo listo",
   "batch.msgSteam": "Steam no está en ejecución. Inicia Steam e inicia sesión primero.",
   "batch.language": "Idioma",
-  "app.badCommand": "Argumento desconocido: {0}\n\nUso: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]"
+  "app.badCommand": "Argumento desconocido: {0}\n\nUso: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
+  "picker.statusScanning": "Analizando la caché local de logros…",
+  "picker.statusNoGames": "No hay caché de logros en local. Escribe un AppID en «Añadir juego»."
 }

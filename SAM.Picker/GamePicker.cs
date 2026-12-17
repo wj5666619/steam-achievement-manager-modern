@@ -29,7 +29,8 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.XPath;
 using static SAM.Picker.InvariantShorthand;
@@ -39,15 +40,24 @@ namespace SAM.Picker
 {
     internal partial class GamePicker : Form
     {
+        private const int LvmGetTopIndex = 0x1027;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
         private readonly API.Client _SteamClient;
 
         private readonly Dictionary<uint, GameInfo> _Games;
         private readonly List<GameInfo> _FilteredGames;
 
         private readonly object _LogoLock;
-        private readonly HashSet<string> _LogosAttempting;
-        private readonly HashSet<string> _LogosAttempted;
-        private readonly ConcurrentQueue<GameInfo> _LogoQueue;
+
+        // 封面：只给“看得见”的磁贴排队，最多 6 个同时在飞，结果落磁盘缓存
+        private readonly ConcurrentQueue<GameInfo> _CoverQueue;
+        private readonly ConcurrentDictionary<uint, byte> _CoverQueued;
+        private CancellationTokenSource _CoverCancellation;
+        private int _CoverRunning;
+        private string _CoverLanguage;
 
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
@@ -56,9 +66,9 @@ namespace SAM.Picker
             this._Games = new();
             this._FilteredGames = new();
             this._LogoLock = new();
-            this._LogosAttempting = new();
-            this._LogosAttempted = new();
-            this._LogoQueue = new();
+            this._CoverQueue = new();
+            this._CoverQueued = new();
+            this._CoverCancellation = new();
 
             this.InitializeComponent();
 
@@ -82,6 +92,11 @@ namespace SAM.Picker
             this._AppDataChangedCallback = client.CreateAndRegisterCallback<API.Callbacks.AppDataChanged>();
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
 
+            // 滚动 / 改尺寸时补排队看得见的封面，不再一次性下载全部
+            this._GameListView.Scroll += (sender, e) => this.PumpVisibleCovers();
+            this._GameListView.Resize += (sender, e) => this.PumpVisibleCovers();
+
+            SAM.UI.Perf.Mark("picker:start");
             this.AddGames();
         }
 
@@ -125,56 +140,159 @@ namespace SAM.Picker
             }
 
             game.Name = this._SteamClient.SteamApps001.GetAppData(game.Id, "name");
-
-            this.AddGameToLogoQueue(game);
-            this.DownloadNextLogo();
+            this.EnsureCover(game);
         }
 
-        private void DoDownloadList(object sender, DoWorkEventArgs e)
+        private void SetStatus(string text)
         {
-            this._PickerStatusLabel.Text = SAM.UI.Lang.T("picker.statusDownloading");
-
-            byte[] bytes;
-            using (WebClient downloader = new())
+            if (this.IsDisposed == true)
             {
-                bytes = downloader.DownloadData(new Uri("https://gib.me/sam/games.xml"));
+                return;
             }
 
-            List<KeyValuePair<uint, string>> pairs = new();
-            using (MemoryStream stream = new(bytes, false))
+            if (this.InvokeRequired == true)
             {
-                XPathDocument document = new(stream);
-                var navigator = document.CreateNavigator();
-                var nodes = navigator.Select("/games/game");
-                while (nodes.MoveNext() == true)
+                this.BeginInvoke((Action)(() => this._PickerStatusLabel.Text = text));
+                return;
+            }
+
+            this._PickerStatusLabel.Text = text;
+        }
+
+        /// <summary>
+        /// 列表来源改为本地 appcache\stats\UserGameStatsSchema_&lt;appId&gt;.bin：
+        /// 只有带成就定义的游戏才列出来（其余游戏打开了也读不到成就），
+        /// 顺带把 STORE 名字从 Steam 本机缓存取，整份列表通常 0.3 秒内出完，
+        /// 不再依赖 gib.me/sam/games.xml 那个经常 20 秒以上、还会失联的远端列表。
+        /// 本地一款都扫不到时才回落到远端列表。
+        /// </summary>
+        private void DoDownloadList(object sender, DoWorkEventArgs e)
+        {
+            var pairs = new List<KeyValuePair<uint, string>>();
+
+            string steamPath = null;
+            try
+            {
+                steamPath = API.Steam.GetInstallPath();
+            }
+            catch (Exception)
+            {
+                // Steam 路径读不到就走远端回落
+            }
+
+            if (string.IsNullOrEmpty(steamPath) == false)
+            {
+                string statsDirectory = Path.Combine(steamPath, "appcache", "stats");
+                if (Directory.Exists(statsDirectory) == true)
                 {
-                    string type = nodes.Current.GetAttribute("type", "");
-                    if (string.IsNullOrEmpty(type) == true)
+                    var ids = new SortedSet<uint>();
+                    foreach (string file in Directory.EnumerateFiles(statsDirectory, "UserGameStatsSchema_*.bin"))
                     {
-                        type = "normal";
+                        string name = Path.GetFileNameWithoutExtension(file);
+                        string idText = name.Substring("UserGameStatsSchema_".Length);
+                        if (uint.TryParse(idText, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == true &&
+                            appId > 0)
+                        {
+                            ids.Add(appId);
+                        }
                     }
-                    pairs.Add(new((uint)nodes.Current.ValueAsLong, type));
+
+                    if (ids.Count > 0)
+                    {
+                        this.SetStatus(SAM.UI.Lang.T("picker.statusChecking"));
+                    }
+
+                    foreach (uint appId in ids)
+                    {
+                        try
+                        {
+                            if (this.OwnsGame(appId) == false)
+                            {
+                                continue;
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            continue;
+                        }
+
+                        pairs.Add(new(appId, "normal"));
+                    }
                 }
             }
 
-            this._PickerStatusLabel.Text = SAM.UI.Lang.T("picker.statusChecking");
-            foreach (var kv in pairs)
-            {
-                this.AddGame(kv.Key, kv.Value);
-            }
+            e.Result = pairs;
         }
 
         private void OnDownloadList(object sender, RunWorkerCompletedEventArgs e)
         {
-            if (e.Error != null || e.Cancelled == true)
+            var pairs = e.Error == null && e.Cancelled == false
+                ? e.Result as List<KeyValuePair<uint, string>>
+                : null;
+
+            if (pairs == null || pairs.Count == 0)
             {
-                this.AddDefaultGames();
-                MessageBox.Show(e.Error.ToString(), SAM.UI.Lang.T("common.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // 本地缓存里没有可用游戏：才回落到远端列表（老路径，慢但兜底）
+                this.SetStatus(SAM.UI.Lang.T("picker.statusDownloading"));
+                try
+                {
+                    pairs = this.DownloadRemoteGameList();
+                }
+                catch (Exception)
+                {
+                    pairs = null;
+                }
             }
 
+            if (pairs != null)
+            {
+                foreach (var kv in pairs)
+                {
+                    this.AddGame(kv.Key, kv.Value);
+                }
+            }
+
+            try
+            {
             this.RefreshGames();
+            }
+            catch (Exception exception)
+            {
+                SAM.UI.Perf.Mark($"picker:refresh-error {exception.GetType().Name} {exception.Message}");
+            }
             this._RefreshGamesButton.Enabled = true;
-            this.DownloadNextLogo();
+
+            if (this._Games.Count == 0)
+            {
+                this.SetStatus(SAM.UI.Lang.T("picker.statusNoGames"));
+            }
+
+            SAM.UI.Perf.Mark($"picker:list-ready games={this._Games.Count}");
+        }
+
+        private List<KeyValuePair<uint, string>> DownloadRemoteGameList()
+        {
+            using var http = new System.Net.Http.HttpClient();
+            http.Timeout = TimeSpan.FromSeconds(15);
+            var bytes = http.GetByteArrayAsync(new Uri("https://gib.me/sam/games.xml")).GetAwaiter().GetResult();
+
+            var pairs = new List<KeyValuePair<uint, string>>();
+            using var stream = new MemoryStream(bytes, false);
+            XPathDocument document = new(stream);
+            var navigator = document.CreateNavigator();
+            var nodes = navigator.Select("/games/game");
+            while (nodes.MoveNext() == true)
+            {
+                string type = nodes.Current.GetAttribute("type", "");
+                if (string.IsNullOrEmpty(type) == true)
+                {
+                    type = "normal";
+                }
+
+                pairs.Add(new((uint)nodes.Current.ValueAsLong, type));
+            }
+
+            return pairs;
         }
 
         private void RefreshGames()
@@ -222,6 +340,8 @@ namespace SAM.Picker
                 this._GameListView.Items[0].Selected = true;
                 this._GameListView.Select();
             }
+
+            this.PumpVisibleCovers();
         }
 
         private void OnGameListViewRetrieveVirtualItem(object sender, RetrieveVirtualItemEventArgs e)
@@ -283,149 +403,212 @@ namespace SAM.Picker
             e.Index = index < 0 ? -1 : index;
         }
 
-        private void DoDownloadLogo(object sender, DoWorkEventArgs e)
-        {
-            var info = (GameInfo)e.Argument;
-
-            this._LogosAttempted.Add(info.ImageUrl);
-
-            using (WebClient downloader = new())
-            {
-                try
-                {
-                    var data = downloader.DownloadData(new Uri(info.ImageUrl));
-                    using (MemoryStream stream = new(data, false))
-                    {
-                        Bitmap bitmap = new(stream);
-                        e.Result = new LogoInfo(info.Id, bitmap);
-                    }
-                }
-                catch (Exception)
-                {
-                    e.Result = new LogoInfo(info.Id, null);
-                }
-            }
-        }
-
-        private void OnDownloadLogo(object sender, RunWorkerCompletedEventArgs e)
-        {
-            if (e.Error != null || e.Cancelled == true)
-            {
-                return;
-            }
-
-            if (e.Result is LogoInfo logoInfo &&
-                logoInfo.Bitmap != null &&
-                this._Games.TryGetValue(logoInfo.Id, out var gameInfo) == true)
-            {
-                this._GameListView.BeginUpdate();
-                var imageIndex = this._LogoImageList.Images.Count;
-                this._LogoImageList.Images.Add(gameInfo.ImageUrl, logoInfo.Bitmap);
-                gameInfo.ImageIndex = imageIndex;
-                this._GameListView.EndUpdate();
-            }
-
-            this.DownloadNextLogo();
-        }
-
-        private void DownloadNextLogo()
-        {
-            lock (this._LogoLock)
-            {
-
-                if (this._LogoWorker.IsBusy == true)
-                {
-                    return;
-                }
-
-                GameInfo info;
-                while (true)
-                {
-                    if (this._LogoQueue.TryDequeue(out info) == false)
-                    {
-                        this._DownloadStatusLabel.Visible = false;
-                        return;
-                    }
-
-                    if (info.Item == null)
-                    {
-                        continue;
-                    }
-
-                    if (this._FilteredGames.Contains(info) == false ||
-                        info.Item.Bounds.IntersectsWith(this._GameListView.ClientRectangle) == false)
-                    {
-                        this._LogosAttempting.Remove(info.ImageUrl);
-                        continue;
-                    }
-
-                    break;
-                }
-
-                this._DownloadStatusLabel.Text = SAM.UI.Lang.T("picker.statusDownloadingIcons", 1 + this._LogoQueue.Count);
-                this._DownloadStatusLabel.Visible = true;
-
-                this._LogoWorker.RunWorkerAsync(info);
-            }
-        }
-
-        private string GetGameImageUrl(uint id)
-        {
-            string candidate;
-
-            var currentLanguage = this._SteamClient.SteamApps008.GetCurrentGameLanguage();
-
-            candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{currentLanguage}"));
-            if (string.IsNullOrEmpty(candidate) == false)
-            {
-                return _($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}");
-            }
-
-            if (currentLanguage != "english")
-            {
-                candidate = this._SteamClient.SteamApps001.GetAppData(id, "small_capsule/english");
-                if (string.IsNullOrEmpty(candidate) == false)
-                {
-                    return _($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}");
-                }
-            }
-
-            candidate = this._SteamClient.SteamApps001.GetAppData(id, "logo");
-            if (string.IsNullOrEmpty(candidate) == false)
-            {
-                return _($"https://cdn.steamstatic.com/steamcommunity/public/images/apps/{id}/{candidate}.jpg");
-            }
-
-            return null;
-        }
-
-        private void AddGameToLogoQueue(GameInfo info)
+        /// <summary>只给看得见的磁贴排队取封面；已在队列里的会去重。</summary>
+        private void EnsureCover(GameInfo info)
         {
             if (info.ImageIndex > 0)
             {
                 return;
             }
 
-            var imageUrl = GetGameImageUrl(info.Id);
-            if (string.IsNullOrEmpty(imageUrl) == true)
+            if (this._CoverQueued.TryAdd(info.Id, 0) == false)
             {
                 return;
             }
 
-            info.ImageUrl = imageUrl;
+            this._CoverQueue.Enqueue(info);
+            this.PumpCoverQueue();
+        }
 
-            int imageIndex = this._LogoImageList.Images.IndexOfKey(imageUrl);
-            if (imageIndex >= 0)
+        private void PumpCoverQueue()
+        {
+            while (Volatile.Read(ref this._CoverRunning) < SAM.UI.ImageCache.MaxParallel &&
+                   this._CoverQueue.TryDequeue(out var info) == true)
             {
+                Interlocked.Increment(ref this._CoverRunning);
+
+                var token = this._CoverCancellation.Token;
+                var urls = this.GetGameImageUrls(info.Id);
+
+                SAM.UI.Perf.Mark("cover:start-task");
+
+                // 用专用线程取图：SAM 进程装过 steamclient.dll 之后，线程池上的异步网络
+                // 完成回调会被一直挂着不回，专用线程 + 同步下载才稳定。
+                var coverThread = new System.Threading.Thread(() =>
+                {
+                    SAM.UI.Perf.Mark("cover:task-enter");
+                    System.Drawing.Image image = null;
+                    try
+                    {
+                        image = SAM.UI.ImageCache.GetCover(info.Id, urls, token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 换列表 / 关窗口，直接丢弃
+                    }
+                    catch (Exception)
+                    {
+                        // 单张封面失败不影响其他磁贴
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref this._CoverRunning);
+                    }
+
+                    if (this.IsDisposed == true || this.Disposing == true)
+                    {
+                        image?.Dispose();
+                        return;
+                    }
+
+                    try
+                    {
+                        this.BeginInvoke((Action)(() => this.ApplyCover(info, image)));
+                    }
+                    catch (Exception)
+                    {
+                        image?.Dispose();
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "SAM cover"
+                };
+
+                coverThread.Start();
+            }
+
+            this.UpdateCoverStatus();
+        }
+
+        private void ApplyCover(GameInfo info, System.Drawing.Image image)
+        {
+            this._CoverQueued.TryRemove(info.Id, out var _unused);
+
+            if (image != null && this._Games.ContainsKey(info.Id) == true)
+            {
+                int imageIndex = this._LogoImageList.Images.Count;
+                this._LogoImageList.Images.Add(image);
                 info.ImageIndex = imageIndex;
+                if (info.Item != null)
+                {
+                    info.Item.ImageIndex = imageIndex;
+                }
+
+                this._GameListView.Invalidate();
             }
-            else if (
-                this._LogosAttempting.Contains(imageUrl) == false &&
-                this._LogosAttempted.Contains(imageUrl) == false)
+
+            if (this._CoverQueue.Count == 0 && Volatile.Read(ref this._CoverRunning) == 0)
             {
-                this._LogosAttempting.Add(imageUrl);
-                this._LogoQueue.Enqueue(info);
+                SAM.UI.Perf.Mark($"picker:covers-idle covers={this._LogoImageList.Images.Count - 1}");
             }
+
+            this.PumpCoverQueue();
+            this.PumpVisibleCovers();
+        }
+
+        /// <summary>把当前视口里的磁贴排进封面队列（滚动、改尺寸、刷新后都会调）。</summary>
+        private void PumpVisibleCovers()
+        {
+            if (this._FilteredGames.Count == 0)
+            {
+                return;
+            }
+
+            // VirtualMode 下 TopItem 会抛 InvalidOperationException，直接问 Win32 要第一个可见项
+            int start = 0;
+            try
+            {
+                start = (int)SendMessage(this._GameListView.Handle, LvmGetTopIndex, IntPtr.Zero, IntPtr.Zero);
+            }
+            catch (Exception)
+            {
+                start = 0;
+            }
+
+            if (start < 0)
+            {
+                start = 0;
+            }
+
+            var client = this._GameListView.ClientRectangle;
+            int tileWidth = Math.Max(1, this._GameListView.TileSize.Width);
+            int tileHeight = Math.Max(1, this._GameListView.TileSize.Height);
+            int columns = Math.Max(1, client.Width / tileWidth);
+            int rows = (client.Height / tileHeight) + 2;
+            int end = Math.Min(this._FilteredGames.Count, start + (columns * rows));
+
+            for (int i = start; i < end; i++)
+            {
+                this.EnsureCover(this._FilteredGames[i]);
+            }
+        }
+
+        private void UpdateCoverStatus()
+        {
+            int pending = this._CoverQueue.Count + Volatile.Read(ref this._CoverRunning);
+            if (pending <= 0)
+            {
+                this._DownloadStatusLabel.Visible = false;
+                return;
+            }
+
+            this._DownloadStatusLabel.Text = SAM.UI.Lang.T("picker.statusDownloadingIcons", pending);
+            this._DownloadStatusLabel.Visible = true;
+        }
+
+        /// <summary>
+        /// 候选封面地址，按“最可能成功 + 体积最小”排序：
+        /// 1. 商店 231×87 小胶囊（和 184×69 磁贴同比例，单张 10~20 KB，直连 CDN 最快）
+        /// 2. 本地 appdata 里的本地化 small_capsule
+        /// 3. appdata 里的英文 small_capsule
+        /// 4. 社区 logo 图
+        /// 5. 商店 header（460×215，兜底但偏大）
+        /// </summary>
+        private string[] GetGameImageUrls(uint id)
+        {
+            var urls = new List<string>(5)
+            {
+                _($"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/capsule_231x87.jpg"),
+            };
+
+            string language = this._CoverLanguage;
+            if (string.IsNullOrEmpty(language) == true)
+            {
+                try
+                {
+                    language = this._CoverLanguage = this._SteamClient.SteamApps008.GetCurrentGameLanguage();
+                }
+                catch (Exception)
+                {
+                    language = "english";
+                }
+            }
+
+            string candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{language}"));
+            if (string.IsNullOrEmpty(candidate) == false)
+            {
+                urls.Add(_($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}"));
+            }
+
+            if (language != "english")
+            {
+                candidate = this._SteamClient.SteamApps001.GetAppData(id, "small_capsule/english");
+                if (string.IsNullOrEmpty(candidate) == false)
+                {
+                    urls.Add(_($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}"));
+                }
+            }
+
+            candidate = this._SteamClient.SteamApps001.GetAppData(id, "logo");
+            if (string.IsNullOrEmpty(candidate) == false)
+            {
+                urls.Add(_($"https://cdn.steamstatic.com/steamcommunity/public/images/apps/{id}/{candidate}.jpg"));
+            }
+
+            urls.Add(_($"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg"));
+
+            return urls.ToArray();
         }
 
         private bool OwnsGame(uint id)
@@ -453,13 +636,18 @@ namespace SAM.Picker
         private void AddGames()
         {
             this._Games.Clear();
+
+            // 换列表时把还没回来的封面请求全部作废，避免旧图落到新列表上
+            this._CoverCancellation.Cancel();
+            this._CoverCancellation.Dispose();
+            this._CoverCancellation = new();
+            while (this._CoverQueue.TryDequeue(out var discardedCover) == true)
+            {
+            }
+            this._CoverQueued.Clear();
+
             this._RefreshGamesButton.Enabled = false;
             this._ListWorker.RunWorkerAsync();
-        }
-
-        private void AddDefaultGames()
-        {
-            this.AddGame(480, "normal"); // Spacewar
         }
 
         private void OnTimer(object sender, EventArgs e)
@@ -505,6 +693,7 @@ namespace SAM.Picker
         private void OnRefresh(object sender, EventArgs e)
         {
             this._AddGameTextBox.Text = "";
+            SAM.UI.Perf.Mark("picker:start");
             this.AddGames();
         }
 
@@ -529,18 +718,17 @@ namespace SAM.Picker
                 return;
             }
 
-            while (this._LogoQueue.TryDequeue(out var logo) == true)
+            while (this._CoverQueue.TryDequeue(out var discardedCover) == true)
             {
-                // clear the download queue because we will be showing only one app
-                this._LogosAttempted.Remove(logo.ImageUrl);
+                // 只看这一款：丢掉其他磁贴的排队请求
             }
+            this._CoverQueued.Clear();
 
             this._AddGameTextBox.Text = "";
             this._Games.Clear();
             this.AddGame(id, "normal");
             this._FilterGamesMenuItem.Checked = true;
             this.RefreshGames();
-            this.DownloadNextLogo();
         }
 
         private void OnFilterUpdate(object sender, EventArgs e)
@@ -563,8 +751,7 @@ namespace SAM.Picker
             var info = this._FilteredGames[e.ItemIndex];
             if (info.ImageIndex <= 0)
             {
-                this.AddGameToLogoQueue(info);
-                this.DownloadNextLogo();
+                this.EnsureCover(info);
             }
         }
     }
