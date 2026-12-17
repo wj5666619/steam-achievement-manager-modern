@@ -4,6 +4,11 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
 
+## 下载
+
+- 直接用：[SAM-Modern-8.0.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压即用，双击 `SAM.Launcher.exe`（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.0.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+
 ## 界面预览
 
 启动器 · 一个入口，先看 Steam 状态再进游戏库：
