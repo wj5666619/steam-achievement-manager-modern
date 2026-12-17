@@ -1,10 +1,13 @@
 # Steam Achievement Manager · 现代翻新版
 
 [![build](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml/badge.svg)](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml)
+[![pages](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/pages.yml/badge.svg)](https://wj5666619.github.io/steam-achievement-manager-modern/)
 
 Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计数据的轻量工具。**本项目是 [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) 的翻新版本**：运行框架升级到现代 .NET，界面全部重做为 Steam 风格深色主题，**成就/统计的读写逻辑与原版保持一致**，并在此基础上追加了让“一键解锁”真正一次到底的能力——单个游戏一键解锁并保存、**整个游戏库一键解锁（受保护的游戏自动跳过、继续下一款）**，以及五种工作语言。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
+
+官网（GitHub Pages）：<https://wj5666619.github.io/steam-achievement-manager-modern/> —— 特性、截图、命令行参数与上手指南都在这一页。
 
 ## 下载
 
@@ -245,6 +248,7 @@ SAM-Modern/
 ├─ SAM.Launcher/                # 统一入口（Steam 状态检测 / AppID 直达 / 全库一键）
 ├─ SAM.Batch/                   # 新增：全库一键解锁（扫描 → 逐款子进程 → 汇总报告）
 ├─ SAM.UI/                      # 皮肤库：Theme / 控件 / Glyphs / Lang（Lang 下五份语言包）
+├─ site/                        # 官网（GitHub Pages 源目录：index.html + assets）
 ├─ docs/preview/                # README 用的界面截图
 ├─ tools/
 │  ├─ IconBuilder/              # 由 PNG 生成多尺寸 ICO；verify / extract 可校验 ico 与 exe 图标
