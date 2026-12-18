@@ -68,4 +68,30 @@ $sums | Set-Content (Join-Path $OutDir "SHA256SUMS.txt") -Encoding utf8NoBOM
 Get-ChildItem $OutDir -Filter "SAM-Modern-*.zip" | Sort-Object Name | ForEach-Object {
     "{0,-38} {1,12:N0} B  {2}" -f $_.Name, $_.Length, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 }
-$sums
+
+# ---- 同步 site\version.json：版本、完整包与轻量包各自的哈希/体积 ----
+# 更新器会按运行形态挑包，所以两个包必须各有自己的 sha256 与 bytes，不能只写完整包。
+$manifestPath = Join-Path $root "site\version.json"
+if (Test-Path -LiteralPath $manifestPath) {
+    $full = Get-ChildItem $OutDir -Filter "SAM-Modern-$version-win-x86.zip" | Select-Object -First 1
+    $lite = Get-ChildItem $OutDir -Filter "SAM-Modern-$version-win-x86-fd.zip" | Select-Object -First 1
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json
+
+    $manifest.version = $version
+    $manifest.tag = "v$version"
+
+    if ($full) {
+        $manifest.sha256 = (Get-FileHash -LiteralPath $full.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $manifest.bytes = $full.Length
+    }
+
+    if ($lite) {
+        $manifest | Add-Member -NotePropertyName sha256Lite -NotePropertyValue ((Get-FileHash -LiteralPath $lite.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) -Force
+        $manifest | Add-Member -NotePropertyName bytesLite -NotePropertyValue $lite.Length -Force
+        $liteUrls = @($manifest.downloads | ForEach-Object { $_ -replace '-win-x86\.zip$', '-win-x86-fd.zip' })
+        $manifest | Add-Member -NotePropertyName downloadsLite -NotePropertyValue $liteUrls -Force
+    }
+
+    $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+    Write-Host ("已同步 site\version.json：{0} · 完整包 {1:N0} B / 轻量包 {2:N0} B" -f $manifest.tag, $manifest.bytes, $manifest.bytesLite)
+}
