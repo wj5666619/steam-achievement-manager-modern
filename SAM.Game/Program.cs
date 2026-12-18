@@ -1,4 +1,4 @@
-﻿/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+/* Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -70,7 +70,7 @@ namespace SAM.Game
 
             if (long.TryParse(first, NumberStyles.Integer, CultureInfo.InvariantCulture, out appId) == false)
             {
-                MessageBox.Show(
+                if (autoUnlock == false) MessageBox.Show(
                     Lang.T("app.invalidAppId"),
                     Lang.T("common.error"),
                     MessageBoxButtons.OK,
@@ -80,7 +80,7 @@ namespace SAM.Game
 
             if (API.Steam.GetInstallPath() == Self.Directory)
             {
-                MessageBox.Show(
+                if (autoUnlock == false) MessageBox.Show(
                     Lang.T("app.steamDirectory"),
                     Lang.T("common.error"),
                     MessageBoxButtons.OK,
@@ -98,7 +98,7 @@ namespace SAM.Game
                 {
                     if (e.Failure == API.ClientInitializeFailure.ConnectToGlobalUser)
                     {
-                        MessageBox.Show(
+                        if (autoUnlock == false) MessageBox.Show(
                             Lang.T("app.noSteam") + "\n\n(" + e.Message + ")",
                             Lang.T("common.error"),
                             MessageBoxButtons.OK,
@@ -106,7 +106,7 @@ namespace SAM.Game
                     }
                     else if (string.IsNullOrEmpty(e.Message) == false)
                     {
-                        MessageBox.Show(
+                        if (autoUnlock == false) MessageBox.Show(
                             Lang.T("app.noSteam") + "\n\n(" + e.Message + ")",
                             Lang.T("common.error"),
                             MessageBoxButtons.OK,
@@ -114,7 +114,7 @@ namespace SAM.Game
                     }
                     else
                     {
-                        MessageBox.Show(
+                        if (autoUnlock == false) MessageBox.Show(
                             Lang.T("app.noSteam"),
                             Lang.T("common.error"),
                             MessageBoxButtons.OK,
@@ -126,7 +126,7 @@ namespace SAM.Game
                 }
                 catch (DllNotFoundException)
                 {
-                    MessageBox.Show(
+                    if (autoUnlock == false) MessageBox.Show(
                         Lang.T("app.unexpected"),
                         Lang.T("common.error"),
                         MessageBoxButtons.OK,
@@ -137,7 +137,59 @@ namespace SAM.Game
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+
+                // 批量模式：库里有不少「已经下架 / 试玩结束 / 家庭共享收回」的条目，
+                // 它们的 RequestUserStats 要等十几秒才回 not-owned。先花一毫秒问一句
+                // IsSubscribedApp，不是自己的就直接交报告，省掉那十几秒。
+                if (autoUnlock == true)
+                {
+                    bool owned = true;
+                    try
+                    {
+                        owned = client.SteamApps008.IsSubscribedApp((uint)appId);
+                    }
+                    catch (Exception)
+                    {
+                        owned = true;
+                    }
+
+                    if (owned == false)
+                    {
+                        WriteReport(reportPath, appId, "not-owned");
+                        return;
+                    }
+                }
+
                 Application.Run(new Manager(appId, client, autoUnlock, reportPath));
+            }
+        }
+
+        /// <summary>批量模式的最小报告：只写结果，不碰界面。</summary>
+        private static void WriteReport(string reportPath, long appId, string result)
+        {
+            if (string.IsNullOrEmpty(reportPath) == true)
+            {
+                return;
+            }
+
+            try
+            {
+                var report = new System.Collections.Generic.Dictionary<string, object>()
+                {
+                    { "appId", appId },
+                    { "result", result },
+                    { "unlocked", 0 },
+                    { "protectedSkipped", 0 },
+                    { "total", 0 },
+                    { "message", null },
+                };
+
+                string json = System.Text.Json.JsonSerializer.Serialize(report);
+                System.IO.File.WriteAllText(reportPath, json, new System.Text.UTF8Encoding(false));
+            }
+            catch (Exception)
+            {
+                // 报告写不出来也不影响流程
             }
         }
     }

@@ -267,7 +267,33 @@ namespace SAM.Batch
             }
 
             // 名字 / 类型回写缓存（只存真正留下来的，免得缓存被 DLC 撑大）。
-            ScanCache.Save(keep);
+            // 快速模式下这次只看到几款，不能把整库的名字从缓存里抹掉——
+            // 那些名字是上次整库扫描挣来的，抹掉下次全库扫描又得重新问 Steam 几千遍。
+            if (quickOnly == true && cache.Count > 0)
+            {
+                var merged = new List<LibraryEntry>(keep);
+                var seen = new HashSet<uint>(keep.Count);
+                foreach (LibraryEntry entry in keep)
+                {
+                    seen.Add(entry.AppId);
+                }
+
+                foreach (LibraryEntry old in cache.Values)
+                {
+                    if (old.Owned == false || string.IsNullOrEmpty(old.Name) == true || seen.Contains(old.AppId) == true)
+                    {
+                        continue;
+                    }
+
+                    merged.Add(old);
+                }
+
+                ScanCache.Save(merged);
+            }
+            else
+            {
+                ScanCache.Save(keep);
+            }
 
             foreach (LibraryEntry entry in keep)
             {

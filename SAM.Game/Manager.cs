@@ -125,7 +125,27 @@ namespace SAM.Game
             //this.UserStatsStoredCallback = new API.Callback(1102, new API.Callback.CallbackFunction(this.OnUserStatsStored));
 
             this.RefreshStats();
+
+            if (autoUnlock == true)
+            {
+                // RequestUserStats 落到「不属于自己 / 已下架」的 App 上，Steam 要十几秒才回失败。
+                // 批量跑几千款时这是纯粹的空等，给个 6 秒止损点，超时按 not-owned 交报告。
+                this._StatsWatchdog = new System.Windows.Forms.Timer { Interval = 6000 };
+                this._StatsWatchdog.Tick += (sender, e) =>
+                {
+                    this._StatsWatchdog.Stop();
+                    if (this._StatsArrived == false)
+                    {
+                        this.CompleteAutoRun("not-owned", 0, 0, null);
+                    }
+                };
+
+                this._StatsWatchdog.Start();
+            }
         }
+
+        private bool _StatsArrived;
+        private System.Windows.Forms.Timer _StatsWatchdog;
 
         private void OnLanguageChanged(object sender, EventArgs e)
         {
@@ -516,12 +536,24 @@ namespace SAM.Game
 
         private void OnUserStatsReceived(APITypes.UserStatsReceived param)
         {
+            this._StatsArrived = true;
+            this._StatsWatchdog?.Stop();
+
             if (param.Result != 1)
             {
                 string reason = TranslateError(param.Result);
                 this._GameStatusLabel.Text = Lang.T("manager.statusStatsError", reason);
                 this.EnableInput();
-                this.CompleteAutoRun("failed", 0, 0, param.Result == 2 ? "not-owned" : reason);
+
+                if (param.Result == 2)
+                {
+                    this.CompleteAutoRun("not-owned", 0, 0, null);
+                }
+                else
+                {
+                    this.CompleteAutoRun("failed", 0, 0, reason);
+                }
+
                 return;
             }
 
@@ -546,17 +578,21 @@ namespace SAM.Game
                 return;
             }
 
-            try
+            // 批处理只看成就、不显示统计数据，这一段整块省掉（几百行 DataGridView 挺贵）。
+            if (this._AutoUnlock == false)
             {
-                this.GetStatistics();
-            }
-            catch (Exception e)
-            {
-                this._GameStatusLabel.Text = Lang.T("manager.statusStatsHandleError");
-                this.EnableInput();
-                this.ShowError(Lang.T("manager.msgStatsError", e));
-                this.CompleteAutoRun("failed", 0, 0, "statistics");
-                return;
+                try
+                {
+                    this.GetStatistics();
+                }
+                catch (Exception e)
+                {
+                    this._GameStatusLabel.Text = Lang.T("manager.statusStatsHandleError");
+                    this.EnableInput();
+                    this.ShowError(Lang.T("manager.msgStatsError", e));
+                    this.CompleteAutoRun("failed", 0, 0, "statistics");
+                    return;
+                }
             }
 
             int protectedCount = this.CountProtectedAchievements();
@@ -796,8 +832,12 @@ namespace SAM.Game
 
                 info.ImageIndex = 0;
 
-                // 图标已在内存里就直接用，否则按文件名收集起来，最后统一并发加载
-                string iconName = info.IsAchieved == true ? info.IconNormal : info.IconLocked;
+                // 图标已在内存里就直接用，否则按文件名收集起来，最后统一并发加载。
+                // 批量模式不显示窗口，图标一张都不需要下载——这一步在成就多的游戏上
+                // 能吃掉一两秒，全库 2789 款逐款跑时是主要开销。
+                string iconName = this._AutoUnlock == true
+                    ? null
+                    : info.IsAchieved == true ? info.IconNormal : info.IconLocked;
                 if (string.IsNullOrEmpty(iconName) == false)
                 {
                     if (this._IconIndexByName.TryGetValue(iconName, out int cachedIndex) == true)
@@ -821,7 +861,11 @@ namespace SAM.Game
             this._AchievementListView.EndUpdate();
             this._IsUpdatingAchievementList = false;
 
-            this.StartIconLoading(pendingIcons);
+            if (this._AutoUnlock == false)
+            {
+                this.StartIconLoading(pendingIcons);
+            }
+
             SAM.UI.Perf.Mark($"manager:list-ready items={this._AchievementListView.Items.Count} icons={pendingIcons.Count}");
         }
 

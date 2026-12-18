@@ -33,8 +33,8 @@ namespace SAM.Batch
         private readonly bool _dryRun;
         private readonly bool _autoStart;
 
-        // 只扫「本机已有成就数据」的游戏（快）；默认扫整个库
-        private bool _quickOnly = true; // 默认只扫有成就数据的，几百款非游戏不用陪着等
+        // 只扫「本机已有成就数据」的游戏（快）；默认列整个库
+        private bool _quickOnly = false; // 8.7.0：默认整库（2789 款），点一下会把库里的游戏全过一遍
 
         private CheckBox _quickOnlyBox;
         private string _lastReport;
@@ -127,7 +127,7 @@ namespace SAM.Batch
                 BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
-                Checked = true,
+                Checked = false,
             };
 
             _statusLabel = new Label
@@ -390,67 +390,152 @@ namespace SAM.Batch
                 }
 
                 _cts = new CancellationTokenSource();
-                _progress.Maximum = _entries.Count;
+
+                // 自动化测试用：只处理前 N 款（正常运行时不会设置，等于整库全跑）。
+                int total = _entries.Count;
+                int limit = 0;
+                if (int.TryParse(Environment.GetEnvironmentVariable("SAM_BATCH_LIMIT"), out limit) == true && limit > 0)
+                {
+                    total = Math.Min(total, limit);
+                }
+
+                _progress.Maximum = total;
                 _progress.Value = 0;
 
                 int ok = 0;
                 int skipped = 0;
                 int failed = 0;
                 int unlockedTotal = 0;
-                var lines = new List<string>();
+                int done = 0;
+                int next = -1;
+                var lines = new string[_entries.Count];
+                var gate = new object();
 
-                for (int i = 0; i < _entries.Count; i++)
+                // 每款游戏都要单独起一个子进程（Steam 的 AppID 是进程级的），
+                // 串行跑 2789 款要四十分钟，所以开几条流水线同时推。
+                int workers = ResolveWorkerCount(total);
+                var jobs = new List<Task>(workers);
+
+                for (int slot = 0; slot < workers; slot++)
                 {
-                    if (_cts.IsCancellationRequested == true)
+                    jobs.Add(Task.Run(async () =>
                     {
-                        break;
-                    }
+                        while (true)
+                        {
+                            int index = System.Threading.Interlocked.Increment(ref next);
+                            if (index >= total || _cts.IsCancellationRequested == true)
+                            {
+                                return;
+                            }
 
-                    GameEntry entry = _entries[i];
-                    SetResult(entry, Lang.T("batch.resultRunning"));
-                    SetStatus(Lang.T("batch.progress", i + 1, _entries.Count) + " · " + entry.Name);
+                            GameEntry entry = _entries[index];
+                            InvokeUi(() => SetResult(entry, Lang.T("batch.resultRunning")));
 
-                    BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token).ConfigureAwait(true);
+                            BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token).ConfigureAwait(false);
 
-                    string text;
-                    switch (result.Kind)
-                    {
-                        case "ok":
-                            ok++;
-                            unlockedTotal += result.Unlocked;
-                            text = Lang.T("batch.resultUnlocked", result.Unlocked, result.ProtectedSkipped);
-                            break;
+                            string text;
+                            string kind = result.Kind;
+                            switch (kind)
+                            {
+                                case "ok":
+                                    lock (gate)
+                                    {
+                                        ok++;
+                                        unlockedTotal += result.Unlocked;
+                                    }
 
-                        case "protected":
-                            skipped++;
-                            text = Lang.T("batch.resultProtected");
-                            break;
+                                    text = Lang.T("batch.resultUnlocked", result.Unlocked, result.ProtectedSkipped);
+                                    break;
 
-                        case "empty":
-                            skipped++;
-                            text = Lang.T("batch.resultEmpty");
-                            break;
+                                case "protected":
+                                    lock (gate)
+                                    {
+                                        skipped++;
+                                    }
 
-                        case "not-owned":
-                            skipped++;
-                            text = Lang.T("batch.resultNotOwned");
-                            break;
+                                    text = Lang.T("batch.resultProtected");
+                                    break;
 
-                        default:
-                            failed++;
-                            text = Lang.T("batch.resultFailed", result.Message ?? "?");
-                            break;
-                    }
+                                case "empty":
+                                    lock (gate)
+                                    {
+                                        skipped++;
+                                    }
 
-                    SetResult(entry, text);
-                    lines.Add($"{entry.Name}\t{entry.AppId}\t{result.Kind}\t{result.Unlocked}\t{result.ProtectedSkipped}\t{text}");
-                    _progress.Value = Math.Min(i + 1, _progress.Maximum);
+                                    text = Lang.T("batch.resultEmpty");
+                                    break;
+
+                                case "not-owned":
+                                    lock (gate)
+                                    {
+                                        skipped++;
+                                    }
+
+                                    text = Lang.T("batch.resultNotOwned");
+                                    break;
+
+                                case "failed":
+                                    if (string.Equals(result.Message, "schema", StringComparison.OrdinalIgnoreCase) == true)
+                                    {
+                                        // 没有成就定义、Steam 也没给：跳过，不算失败
+                                        lock (gate)
+                                        {
+                                            skipped++;
+                                        }
+
+                                        kind = "empty";
+                                        text = Lang.T("batch.resultNoSchema");
+                                        break;
+                                    }
+
+                                    goto default;
+
+                                default:
+                                    lock (gate)
+                                    {
+                                        failed++;
+                                    }
+
+                                    text = Lang.T("batch.resultFailed", result.Message ?? "?");
+                                    break;
+                            }
+
+                            int finished;
+                            lock (gate)
+                            {
+                                finished = ++done;
+                                lines[index] = $"{entry.Name}\t{entry.AppId}\t{kind}\t{result.Unlocked}\t{result.ProtectedSkipped}\t{text}";
+                            }
+
+                            InvokeUi(() =>
+                            {
+                                SetResult(entry, text);
+                                _progress.Value = Math.Min(finished, _progress.Maximum);
+
+                                if (finished % 3 == 0 || finished == total)
+                                {
+                                    SetStatus(Lang.T("batch.progressCount", finished, total, ok, skipped));
+                                }
+                            });
+                        }
+                    }));
                 }
+
+                await Task.WhenAll(jobs).ConfigureAwait(true);
 
                 string summary = Lang.T("batch.summary", ok, skipped, failed, unlockedTotal);
                 SetStatus(summary);
 
-                _lastReport = WriteReport(lines, summary);
+                var ordered = new List<string>(lines.Length);
+                foreach (string line in lines)
+                {
+                    if (line != null)
+                    {
+                        ordered.Add(line);
+                    }
+                }
+
+                _lastReport = WriteReport(ordered, summary);
                 _reportButton.Enabled = _lastReport != null;
             }
             finally
@@ -459,6 +544,44 @@ namespace SAM.Batch
                 _cts?.Dispose();
                 _cts = null;
                 UpdateButtons();
+            }
+        }
+
+        /// <summary>同时跑几款：默认 8 条流水线，环境变量 SAM_BATCH_WORKERS 可改。</summary>
+        private static int ResolveWorkerCount(int total)
+        {
+            int workers = 8;
+            string setting = Environment.GetEnvironmentVariable("SAM_BATCH_WORKERS");
+            if (int.TryParse(setting, out int wanted) == true && wanted > 0)
+            {
+                workers = Math.Min(wanted, 16);
+            }
+
+            return Math.Max(1, Math.Min(workers, total));
+        }
+
+        /// <summary>worker 线程动界面统一走这里。</summary>
+        private void InvokeUi(Action action)
+        {
+            if (IsDisposed == true)
+            {
+                return;
+            }
+
+            try
+            {
+                if (InvokeRequired == true)
+                {
+                    BeginInvoke(action);
+                }
+                else
+                {
+                    action();
+                }
+            }
+            catch (Exception)
+            {
+                // 窗口已经关了，什么都不用做
             }
         }
 

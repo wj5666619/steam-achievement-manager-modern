@@ -40,6 +40,22 @@ namespace SAM.Batch
                     UseShellExecute = false,
                 };
 
+                // 单文件 exe 每次启动都要把 46 MB 运行时解到临时目录，一款游戏几百毫秒。
+                // 指定固定解包目录后，2777 款游戏只解一次，后面全是命中缓存。
+                try
+                {
+                    string bundle = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "SAM-Modern",
+                        "bundle");
+                    Directory.CreateDirectory(bundle);
+                    startInfo.Environment["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = bundle;
+                }
+                catch (Exception)
+                {
+                    // 设不上就按默认走，只是慢一点
+                }
+
                 using Process process = Process.Start(startInfo);
                 if (process == null)
                 {
