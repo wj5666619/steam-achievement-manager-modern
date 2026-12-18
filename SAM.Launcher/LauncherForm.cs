@@ -17,6 +17,7 @@ namespace SAM.Launcher
         private const string ProjectUrl = "https://github.com/wj5666619/steam-achievement-manager-modern";
 
         private const string QqGroup = "1090095824";
+        private const string TelegramUrl = "https://t.me/wj5666619";
 
         private readonly Label _titleLabel;
         private readonly Label _subtitleLabel;
@@ -37,6 +38,7 @@ namespace SAM.Launcher
         private readonly Label _announceTitle;
         private readonly LinkLabel _starLink;
         private readonly LinkLabel _groupLink;
+        private readonly LinkLabel _telegramLink;
         private readonly System.Windows.Forms.Timer _groupTimer;
 
         private SAM.UI.UpdateInfo _updateAvailable;
@@ -176,7 +178,7 @@ namespace SAM.Launcher
 
             _appIdLabel = new Label
             {
-                Bounds = new Rectangle(24, 234, 260, 18),
+                Bounds = new Rectangle(24, 220, 260, 18),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
@@ -195,7 +197,7 @@ namespace SAM.Launcher
 
             var appIdFrame = new StatusCard
             {
-                Bounds = new Rectangle(24, 256, 204, 42),
+                Bounds = new Rectangle(24, 242, 204, 42),
                 Padding = new Padding(10),
                 Radius = 8,
             };
@@ -221,7 +223,7 @@ namespace SAM.Launcher
 
             _appIdButton = new RoundedButton
             {
-                Bounds = new Rectangle(236, 256, 120, 42),
+                Bounds = new Rectangle(236, 242, 120, 42),
                 CornerRadius = 8,
                 Ghost = true,
             };
@@ -256,12 +258,12 @@ namespace SAM.Launcher
 
             _announceCard = new StatusCard
             {
-                Bounds = new Rectangle(24, 302, 600, 72),
+                Bounds = new Rectangle(24, 288, 600, 92),
             };
 
             _announceTitle = new Label
             {
-                Bounds = new Rectangle(16, 8, 220, 18),
+                Bounds = new Rectangle(16, 7, 220, 18),
                 Font = Theme.FontStrong,
                 ForeColor = Theme.Accent,
                 AutoSize = false,
@@ -270,7 +272,7 @@ namespace SAM.Launcher
 
             _starLink = new LinkLabel
             {
-                Bounds = new Rectangle(16, 28, 560, 18),
+                Bounds = new Rectangle(16, 25, 560, 18),
                 Font = Theme.FontSmall,
                 LinkColor = Theme.Text,
                 ActiveLinkColor = Theme.Accent,
@@ -283,7 +285,20 @@ namespace SAM.Launcher
 
             _groupLink = new LinkLabel
             {
-                Bounds = new Rectangle(16, 47, 560, 18),
+                Bounds = new Rectangle(16, 43, 560, 18),
+                Font = Theme.FontSmall,
+                LinkColor = Theme.Text,
+                ActiveLinkColor = Theme.Accent,
+                VisitedLinkColor = Theme.Text,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                UseMnemonic = false,
+            };
+
+            _telegramLink = new LinkLabel
+            {
+                Bounds = new Rectangle(16, 61, 560, 18),
                 Font = Theme.FontSmall,
                 LinkColor = Theme.Text,
                 ActiveLinkColor = Theme.Accent,
@@ -300,6 +315,7 @@ namespace SAM.Launcher
             _announceCard.Controls.Add(_announceTitle);
             _announceCard.Controls.Add(_starLink);
             _announceCard.Controls.Add(_groupLink);
+            _announceCard.Controls.Add(_telegramLink);
 
             _statusCard.Controls.Add(_statusDot);
             _statusCard.Controls.Add(_statusLabel);
@@ -328,11 +344,12 @@ namespace SAM.Launcher
             _githubButton.Click += OnUpdateClicked;
             _starLink.LinkClicked += (sender, e) => OpenUrl(ProjectUrl);
             _groupLink.LinkClicked += OnCopyGroup;
+            _telegramLink.LinkClicked += (sender, e) => OpenUrl(TelegramUrl);
             _groupTimer.Tick += (sender, e) =>
             {
                 _groupTimer.Stop();
                 _groupLink.Text = Lang.T("announcement.group", QqGroup);
-            UpdateActionText();
+                UpdateActionText();
             };
             _exitButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
@@ -393,6 +410,7 @@ namespace SAM.Launcher
             _announceTitle.Text = Lang.T("announcement.title");
             _starLink.Text = Lang.T("announcement.star");
             _groupLink.Text = Lang.T("announcement.group", QqGroup);
+            _telegramLink.Text = Lang.T("announcement.telegram");
             UpdateActionText();
 
             _statusLabel.Text = Lang.T("launcher.checking");

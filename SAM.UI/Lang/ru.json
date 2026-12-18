@@ -148,6 +148,7 @@
   "announcement.title": "📢 Объявление",
   "announcement.star": "★ Если проект полезен, поставьте Star на GitHub (нажмите, чтобы открыть)",
   "announcement.group": "🐧 Ошибки / сообщество: группа QQ {0} (нажмите, чтобы скопировать)",
+  "announcement.telegram": "✈️ Группа Telegram: t.me/wj5666619 (нажмите, чтобы открыть)",
   "announcement.copied": "✓ Номер скопирован {0}",
   "update.found": "Доступна версия {0}, нажмите, чтобы скачать",
   "launcher.update": "Обновления",

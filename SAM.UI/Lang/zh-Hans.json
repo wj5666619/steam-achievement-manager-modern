@@ -148,6 +148,7 @@
   "announcement.title": "📢 公告",
   "announcement.star": "★ 觉得这个项目有用，请在 GitHub 点个 Star 支持一下（点击前往项目）",
   "announcement.group": "🐧 Bug 反馈 / 交流群：QQ {0}（点击复制群号）",
+  "announcement.telegram": "✈️ 电报群：t.me/wj5666619（点击打开）",
   "announcement.copied": "✓ 已复制群号 {0}",
   "update.found": "发现新版本 {0}，点击下载",
   "launcher.update": "检查更新",

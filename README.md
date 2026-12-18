@@ -8,7 +8,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 > 📢 **公告**
 >
 > 1. 如果觉得这个项目有用，请在 GitHub 上点个 Star 支持一下 → [项目主页](https://github.com/wj5666619/steam-achievement-manager-modern)
-> 2. Bug 反馈与交流群：🐧 QQ **1090095824**
+> 2. Bug 反馈与交流群：🐧 QQ **1090095824** ・ ✈️ 电报群 [t.me/wj5666619](https://t.me/wj5666619)
 
 从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 44 MB），靠第一条参数切换角色。
 
