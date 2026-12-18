@@ -83,7 +83,11 @@ namespace SAM.UI
             }
 
             var deadline = DateTime.UtcNow.AddSeconds(9);
+            // CDN 可能还缓存着上一个版本号，所以第一个到的结果不当最终答案：
+            // 再等 1.4 秒把其它源也收回来，取版本号最大的那个。
+            var settle = DateTime.UtcNow.AddMilliseconds(1400);
             var pending = new List<System.Threading.Tasks.Task<UpdateInfo>>(tasks);
+            var found = new List<UpdateInfo>();
 
             while (pending.Count > 0)
             {
@@ -101,15 +105,29 @@ namespace SAM.UI
                     var info = finished.GetAwaiter().GetResult();
                     if (info != null && info.Version != null)
                     {
-                        return info;
+                        found.Add(info);
                     }
                 }
                 catch (Exception)
                 {
                 }
+
+                if (found.Count > 0 && (DateTime.UtcNow >= settle || found.Count >= 4))
+                {
+                    break;
+                }
             }
 
-            return null;
+            UpdateInfo best = null;
+            foreach (UpdateInfo candidate in found)
+            {
+                if (best == null || candidate.Version > best.Version)
+                {
+                    best = candidate;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>国内优先返回镜像地址，海外优先返回官方地址。</summary>

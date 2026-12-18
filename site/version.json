@@ -1,11 +1,11 @@
 {
-  "version": "8.5.1",
-  "tag": "v8.5.1",
+  "version": "8.5.2",
+  "tag": "v8.5.2",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.5.1：启动器支持在线下载更新，进程内下载完成后自动替换并重启；七路更新源国内外并行，下载失败自动换镜像",
+  "notes": "8.5.2：更新检查同时收多路结果取最高版本（不受 CDN 缓存影响）；8.5.1 起已支持应用内下载更新并自动替换重启",
   "downloads": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.1/SAM-Modern-8.5.1-win-x86.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.1/SAM-Modern-8.5.1-win-x86.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.1/SAM-Modern-8.5.1-win-x86.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.2/SAM-Modern-8.5.2-win-x86.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.2/SAM-Modern-8.5.2-win-x86.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.5.2/SAM-Modern-8.5.2-win-x86.zip"
   ]
 }
