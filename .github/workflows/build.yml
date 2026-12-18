@@ -214,14 +214,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: 打标签时发 Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: SAM-Modern ${{ steps.version.outputs.value }}
-          files: |
-            ${{ runner.temp }}/assets/SAM-Modern-*-win-x86.zip
-            ${{ runner.temp }}/assets/SAM-Modern-*-win-x86-fd.zip
-            ${{ runner.temp }}/assets/SAM-Modern-*-source.zip
-            ${{ runner.temp }}/assets/SHA256SUMS.txt
-          fail_on_unmatched_files: true
+      # 8.9.4 起不再「打标签就自动发 Release」。
+      # 原因：CI 打的包与本地打的包字节不同（时间戳/压缩器差异），两边同时往同一个 Release 传同名资产时，
+      # 后传的会覆盖先传的，于是 site/version.json 里写的 sha256 与 Release 上的包对不上，更新器校验必然失败。
+      # 现在只有一个发版者：本地 tools/MakePackages.ps1 + 发布脚本；CI 只负责编译、测试、覆盖率与产物留档。

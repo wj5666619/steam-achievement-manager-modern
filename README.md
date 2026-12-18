@@ -367,7 +367,7 @@ dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dis
 5. 单文件发布 `SAM.exe`，回读 `FileVersion` 是否为 `8.*`；
 6. 跑 `tools\run-tools-test.ps1 -SkipWindow`；
 7. 打出 `SAM-Modern-<版本>-win-x86.zip`、`-win-x86-fd.zip` 与 `-source.zip` 作为 artifact；
-8. 推送 `v*` 标签时自动建 Release 并附三个 zip 与 `SHA256SUMS.txt`。
+8. 产物留档（artifact，保留 30 天）。**8.9.4 起 CI 不再自动发 Release**：CI 打的包与本地打的包字节不同，两边往同一个 Release 传同名资产时后者覆盖前者，`site/version.json` 里的 sha256 立刻对不上、更新器校验必然失败。发版只由本地 `tools\MakePackages.ps1` + 发布脚本完成。
 
 另有两条独立流水线：`pages.yml` 在 `site/**` 变更时部署官网；`codeql.yml` 对 C# 跑 security-and-quality 查询，结果进 Security 面板。`.github/dependabot.yml` 每周一检查 NuGet、每月检查 Actions。
 
