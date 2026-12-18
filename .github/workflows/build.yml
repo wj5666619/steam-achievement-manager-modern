@@ -138,8 +138,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+# 发版由 发布\upload_github.ps1 建 Release 并上传指定字节，保证 version.json 里的 sha256 与线上包一致；
+      # CI 只在仓库变量 PUBLISH_FROM_CI=true 时才自己发版。
       - name: 打标签时发 Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_FROM_CI == 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: SAM-Modern ${{ steps.version.outputs.value }}
