@@ -25,6 +25,21 @@ namespace SAM.UI
 
         /// <summary>安装包字节数，用来提前发现截断的下载。</summary>
         public long Bytes { get; init; }
+
+        /// <summary>轻量包（依赖 .NET 桌面运行时）的下载地址；清单没给就为空。</summary>
+        public string[] DownloadsLite { get; init; }
+
+        /// <summary>轻量包的 SHA-256。</summary>
+        public string Sha256Lite { get; init; }
+
+        /// <summary>轻量包的字节数。</summary>
+        public long BytesLite { get; init; }
+
+        /// <summary>清单里是否带了可用的轻量包（有地址且有哈希才算）。</summary>
+        public bool HasLite =>
+            this.DownloadsLite != null &&
+            this.DownloadsLite.Length > 0 &&
+            string.IsNullOrWhiteSpace(this.Sha256Lite) == false;
     }
 
     /// <summary>
@@ -76,6 +91,23 @@ namespace SAM.UI
         private static string _curlPath;
 
         public static string ReleasesPage => "https://github.com/" + Owner + "/" + Repo + "/releases/latest";
+
+        /// <summary>
+        /// 当前跑的是不是轻量包（依赖 .NET 桌面运行时）。完整包 46 MB 上下、轻量包 1 MB 上下，
+        /// 按体积判断不用读清单也不受发布方式影响。
+        /// </summary>
+        public static bool IsLiteInstall(string exePath)
+        {
+            try
+            {
+                var file = new FileInfo(exePath);
+                return file.Exists == true && file.Length > 0 && file.Length < 10L * 1024 * 1024;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
 
         /// <summary>
         /// 依次问每个更新源，拿到第一个能解析的结果。整体阻塞，调用方放到后台线程上。
@@ -165,7 +197,22 @@ namespace SAM.UI
         /// <summary>把上次成功过的源提到最前面（分块下载时它也会先被探测）。</summary>
         public static string[] PickDownloads(UpdateInfo info, bool preferMirror, string preferredHost)
         {
-            if (info == null || info.Downloads == null || info.Downloads.Length == 0)
+            return PickDownloads(info, preferMirror, preferredHost, false);
+        }
+
+        /// <summary>
+        /// 按运行形态取地址：轻量版装的就该拿轻量包（0.6 MB 而不是 41 MB），
+        /// 清单里没写轻量包时退回完整包，保证老清单也能更新。
+        /// </summary>
+        public static string[] PickDownloads(UpdateInfo info, bool preferMirror, string preferredHost, bool lite)
+        {
+            if (info == null)
+            {
+                return new[] { ReleasesPage };
+            }
+
+            string[] source = (lite == true && info.HasLite == true) ? info.DownloadsLite : info.Downloads;
+            if (source == null || source.Length == 0)
             {
                 return new[] { ReleasesPage };
             }
@@ -173,7 +220,7 @@ namespace SAM.UI
             var mirrors = new List<string>();
             var official = new List<string>();
 
-            foreach (string candidate in info.Downloads)
+            foreach (string candidate in source)
             {
                 if (string.IsNullOrWhiteSpace(candidate) == true)
                 {
@@ -991,7 +1038,10 @@ namespace SAM.UI
                 string page = null;
                 string sha256 = null;
                 long bytes = 0;
+                string sha256Lite = null;
+                long bytesLite = 0;
                 var downloads = new List<string>();
+                var downloadsLite = new List<string>();
 
                 if (root.TryGetProperty("sha256", out var shaElement) == true && shaElement.ValueKind == JsonValueKind.String)
                 {
@@ -1001,6 +1051,16 @@ namespace SAM.UI
                 if (root.TryGetProperty("bytes", out var bytesElement) == true && bytesElement.TryGetInt64(out long size) == true)
                 {
                     bytes = size;
+                }
+
+                if (root.TryGetProperty("sha256Lite", out var shaLiteElement) == true && shaLiteElement.ValueKind == JsonValueKind.String)
+                {
+                    sha256Lite = shaLiteElement.GetString();
+                }
+
+                if (root.TryGetProperty("bytesLite", out var bytesLiteElement) == true && bytesLiteElement.TryGetInt64(out long sizeLite) == true)
+                {
+                    bytesLite = sizeLite;
                 }
 
                 if (root.TryGetProperty("version", out var versionElement) == true)
@@ -1026,6 +1086,18 @@ namespace SAM.UI
                         if (item.ValueKind == JsonValueKind.String)
                         {
                             downloads.Add(item.GetString());
+                        }
+                    }
+                }
+
+                if (root.TryGetProperty("downloadsLite", out var downloadLiteElement) == true &&
+                    downloadLiteElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in downloadLiteElement.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.String)
+                        {
+                            downloadsLite.Add(item.GetString());
                         }
                     }
                 }
@@ -1064,6 +1136,18 @@ namespace SAM.UI
                     }
                 }
 
+                // 清单只给了轻量包哈希、没给地址时，按同一个命名规则补出官方直链与镜像。
+                if (downloadsLite.Count == 0 && string.IsNullOrWhiteSpace(sha256Lite) == false && string.IsNullOrEmpty(tag) == false)
+                {
+                    string liteAsset = "https://github.com/" + Owner + "/" + Repo + "/releases/download/" + tag + "/SAM-Modern-" + version.ToString(3) + "-win-x86-fd.zip";
+                    downloadsLite.Add(liteAsset);
+
+                    foreach (string mirror in AssetMirrors)
+                    {
+                        downloadsLite.Add(mirror + liteAsset);
+                    }
+                }
+
                 return new UpdateInfo
                 {
                     Version = version,
@@ -1072,6 +1156,9 @@ namespace SAM.UI
                     Downloads = downloads.ToArray(),
                     Sha256 = sha256,
                     Bytes = bytes,
+                    DownloadsLite = downloadsLite.ToArray(),
+                    Sha256Lite = sha256Lite,
+                    BytesLite = bytesLite,
                 };
             }
             catch (JsonException)
