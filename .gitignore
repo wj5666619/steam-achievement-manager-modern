@@ -389,3 +389,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 .idea/
 *.sln.iml
+
+# 发布产物（zip 由 CI / upload_github.ps1 上传到 Release，不进仓库）
+发布/
