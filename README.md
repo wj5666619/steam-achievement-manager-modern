@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.1-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.1-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.1-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.1-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -220,7 +220,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **进度与速度**：主程序每 150 毫秒读一次 part 目录的总长度算进度，按钮上显示「下载中 42%」，底部状态栏显示「速度 256K/s」（0.4 秒采样、0.55/0.45 平滑，<1 MB/s 用 K/s）。再点一下按钮随时取消。
 - **安装**：从 zip 里取出 `SAM.exe`（`SAM.UI.UpdateService.ExtractExe`），把当前 exe 改名成 `SAM.exe.old`、新 exe 放到原位，然后拉起新版本并退出自己。Windows 允许重命名正在运行的 exe，所以不需要额外的更新器或管理员权限；下次启动会自动删掉 `.old`。
 - **按钮不会被“幽灵上弹”点中**（8.6.0）：`RoundedButton` 只认「先在本按钮按下、再在本按钮上弹起」，远程桌面 / 自动化 / HID 发来的孤立 `WM_LBUTTONUP` 不再触发点击（曾经因此自己开始下载）；键盘 Space / Enter 走单独通道。
-- **命令行同款**：`SAM.exe update` 无人值守跑完同一套流程，退出码 `0` 已是最新或已更新、`1` 检查失败、`2` 下载失败、`3` 安装失败。
+- **命令行同款**：`SAM.exe update` 无人值守跑完同一套流程，进度打在 stdout，退出码 `0` 已是最新或已更新、`1` 检查失败、`2` 下载失败、`3` 安装失败。
+- **按形态取包**（8.9.1）：exe 小于 10 MB 视为轻量版，更新时只下 `-win-x86-fd.zip`（0.6 MB），完整版仍下完整包；清单里两个包各有 `sha256`/`bytes` 与 `sha256Lite`/`bytesLite`，轻量包缺哈希时自动退回完整包。自检门槛也按形态给（完整包 > 1 MB、轻量包 > 300 KB）。
 - **测试钩子**：环境变量 `SAM_UPDATE_MANIFEST` 可以把清单地址换成任意一个（支持 `file://`），配合 `tools\UpdateProbe check|fast|download` 就能离线验证下载与解包，不会真去改本地 exe。
 ## 二、整个游戏库一键解锁（受保护的游戏自动跳过）
 
