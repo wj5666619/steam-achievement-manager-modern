@@ -3,8 +3,8 @@
   "tag": "v8.9.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
   "notes": "8.9.0：命令行无人值守（batch --headless --yes，退出码 0/1/2）；更新器记住上次成功的源、下载后长度+SHA-256 双校验、新包起不来自动回滚；新增约 1 MB 轻量包（依赖 .NET 10 桌面运行时）；并发按可用内存与核数自动计算；单元测试扩到 31 项；官网补齐分享卡、多语言页与站点地图",
-  "sha256": "03451596ea8f3cd5eef9f24e1a73ea80455dc436128911ba6475ce3f0bab8591",
-  "bytes": 41238556,
+  "sha256": "5b4bfe33b00bf1796c98629a3d2dcba37de5c041b0bfe77e5d9e0fdd28c75713",
+  "bytes": 41238826,
   "downloads": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
