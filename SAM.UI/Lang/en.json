@@ -26,7 +26,6 @@
   "launcher.appIdLabel": "Know the AppID? Jump straight in:",
   "launcher.appIdPlaceholder": "e.g. 440",
   "launcher.open": "Open",
-  "launcher.github": "Project page",
   "launcher.exit": "Exit",
   "launcher.language": "Language",
   "launcher.footer": "zlib license · modernized fork",
@@ -149,5 +148,11 @@
   "announcement.title": "📢 Notice",
   "announcement.star": "★ If this project helps you, please give it a Star on GitHub (click to open)",
   "announcement.group": "🐧 Bug reports / community: QQ group {0} (click to copy)",
-  "announcement.copied": "✓ Copied group number {0}"
+  "announcement.copied": "✓ Copied group number {0}",
+  "update.found": "New version {0} available, click to download",
+  "launcher.update": "Check update",
+  "update.checking": "Checking…",
+  "update.check": "Check update",
+  "update.latest": "Up to date {0}",
+  "update.download": "Download {0}"
 }

@@ -18,8 +18,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.4.1-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.4.1-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.5.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.5.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 
 ## 界面预览
 
@@ -70,7 +70,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 | 目标框架 | `net48` | `net10.0-windows` |
 | 平台 | x86 | x86（`PlatformTarget=x86`，`RuntimeIdentifier=win-x86`） |
 | 语言版本 | 9.0 | latest |
-| 版本号 | 7.0.x | 8.4.1 |
+| 版本号 | 7.0.x | 8.5.0 |
 | 输出 | 两个独立 exe | **一个单文件 `SAM.exe`**（四个窗口合并） |
 | app.config / 包依赖 | 有 / 无 | 移除（.NET Core 下无用），仍保持**零 NuGet 依赖** |
 
@@ -133,6 +133,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **一键进入**：主按钮拉起选择器；下方大按钮「一键解锁全部游戏」。
 - **AppID 直达**：填数字直接进管理器。
 - **打完自动回位**：启动器隐藏后监听子进程退出，子窗口关掉自动回到启动器。
+- **左下角「检查更新」**（8.5.0）：启动时自动查一次，按状态显示「已是最新 8.5」「下载 8.5.1」，点一下要么重查、要么直接拉新版本。
 - 单实例运行，右上角可切换界面语言。
 
 ---
@@ -155,6 +156,14 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **类型过滤**：`GetAppData(id, "type")` 只保留 `game` / `beta` / `application`，把 DLC（405 款）、原声集、工具、试玩挡掉，口径贴近 Steam 客户端的「所有游戏」。实测列出 **2776 款**（客户端显示 2788，差值是没有本地素材的少数游戏）。
 - **封面直接读本地**：`librarycache` 里就有 `library_header_<lang>.jpg` / `header.jpg` / `library_600x900.jpg`，选择器的封面不再依赖网络，**首屏 2776 款全部秒出**。
 - **批量口子**：批量窗口默认也扫整库（2776 款），勾选「仅扫有成就数据的（快）」可退回只跑本机已有成就数据的少数几款；列表按「有成就数据的在前」排序。
+### 9. 在线更新检查（8.5.0）
+
+启动器左下角原来的「项目主页」按钮换成了「检查更新」，启动时自动查一次，国内、国外都能连上：
+
+- **七路清单并行抢答**（`SAM.UI\UpdateService.cs`）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`ghproxy.net`，每一路单起一个任务，谁先给出有效清单就用谁，单源超时 6 秒、整体最多等 9 秒。国内实测 `gh-proxy.com`、Pages、jsDelivr 均可通，最先返回的是 `api.github.com`（约 1.6 秒），整套 `Check()` 在 350 毫秒左右拿到结果。
+- **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
+- **下载地址分国内 / 海外**：清单里的 `downloads` 是数组，中文界面从后往前取第一个镜像（`gh-proxy.com`），其他语言取第 0 个（GitHub 官方直链）。
+- **清单文件**：仓库根目录与 `site\` 各放一份 `version.json`（`version` / `tag` / `page` / `notes` / `downloads`），jsDelivr、raw、Pages 三路都读它，因此发版时**只改两份 json 就能让老版本发现新版本**。
 ## 二、整个游戏库一键解锁（受保护的游戏自动跳过）
 
 ### 怎么做到“一款一款自动跑”

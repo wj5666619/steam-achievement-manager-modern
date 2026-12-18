@@ -26,7 +26,6 @@
   "launcher.appIdLabel": "已知 AppID 时可直接进入：",
   "launcher.appIdPlaceholder": "例如 440",
   "launcher.open": "直接打开",
-  "launcher.github": "项目主页",
   "launcher.exit": "退出",
   "launcher.language": "语言",
   "launcher.footer": "zlib 许可 · 基于 gibbed 翻新",
@@ -149,5 +148,11 @@
   "announcement.title": "📢 公告",
   "announcement.star": "★ 觉得这个项目有用，请在 GitHub 点个 Star 支持一下（点击前往项目）",
   "announcement.group": "🐧 Bug 反馈 / 交流群：QQ {0}（点击复制群号）",
-  "announcement.copied": "✓ 已复制群号 {0}"
+  "announcement.copied": "✓ 已复制群号 {0}",
+  "update.found": "发现新版本 {0}，点击下载",
+  "launcher.update": "检查更新",
+  "update.checking": "正在检查…",
+  "update.check": "检查更新",
+  "update.latest": "已是最新 {0}",
+  "update.download": "下载 {0}"
 }

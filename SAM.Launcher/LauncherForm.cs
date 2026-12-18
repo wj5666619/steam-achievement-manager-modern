@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using SAM.UI;
@@ -36,10 +37,13 @@ namespace SAM.Launcher
         private readonly Label _announceTitle;
         private readonly LinkLabel _starLink;
         private readonly LinkLabel _groupLink;
-        private readonly Timer _groupTimer;
+        private readonly System.Windows.Forms.Timer _groupTimer;
+
+        private SAM.UI.UpdateInfo _updateAvailable;
+        private int _updateChecking;
         private readonly Label _appIdLabel;
         private readonly Label _appIdPlaceholder;
-        private readonly Timer _statusTimer;
+        private readonly System.Windows.Forms.Timer _statusTimer;
 
         private readonly PictureBox _logoBox;
 
@@ -214,10 +218,12 @@ namespace SAM.Launcher
 
             _githubButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 382, 140, 36),
+                Bounds = new Rectangle(24, 382, 176, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
+                Glyph = Glyphs.Create(Glyphs.Refresh, 14, Theme.Accent),
+                GlyphSize = 14,
             };
 
             _exitButton = new RoundedButton
@@ -230,7 +236,7 @@ namespace SAM.Launcher
 
             _footerLabel = new Label
             {
-                Bounds = new Rectangle(176, 390, 320, 20),
+                Bounds = new Rectangle(212, 390, 284, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextMuted,
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -278,7 +284,8 @@ namespace SAM.Launcher
                 UseMnemonic = false,
             };
 
-            _groupTimer = new Timer { Interval = 2600 };
+
+            _groupTimer = new System.Windows.Forms.Timer { Interval = 2600 };
 
             _announceCard.Controls.Add(_announceTitle);
             _announceCard.Controls.Add(_starLink);
@@ -308,20 +315,21 @@ namespace SAM.Launcher
             _batchButton.Click += OnBatch;
             _appIdButton.Click += OnOpenAppId;
             _rescanButton.Click += (sender, e) => RefreshSteamStatus();
-            _githubButton.Click += (sender, e) => OpenUrl(ProjectUrl);
+            _githubButton.Click += OnUpdateClicked;
             _starLink.LinkClicked += (sender, e) => OpenUrl(ProjectUrl);
             _groupLink.LinkClicked += OnCopyGroup;
             _groupTimer.Tick += (sender, e) =>
             {
                 _groupTimer.Stop();
                 _groupLink.Text = Lang.T("announcement.group", QqGroup);
+            UpdateActionText();
             };
             _exitButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
 
             _appIdBox.KeyPress += OnAppIdKeyPress;
 
-            _statusTimer = new Timer { Interval = 5000 };
+            _statusTimer = new System.Windows.Forms.Timer { Interval = 5000 };
             _statusTimer.Tick += (sender, e) => RefreshSteamStatus();
 
             Theme.UseDarkScrollBars(this);
@@ -333,6 +341,8 @@ namespace SAM.Launcher
 
             RefreshSteamStatus();
             _statusTimer.Start();
+
+            Shown += (sender, e) => BeginUpdateCheck();
         }
 
         protected override void Dispose(bool disposing)
@@ -367,12 +377,13 @@ namespace SAM.Launcher
             _appIdLabel.Text = Lang.T("launcher.appIdLabel");
             _appIdPlaceholder.Text = Lang.T("launcher.appIdPlaceholder");
             _appIdButton.Text = Lang.T("launcher.open");
-            _githubButton.Text = Lang.T("launcher.github");
+            _githubButton.Text = Lang.T("launcher.update");
             _exitButton.Text = Lang.T("launcher.exit");
             _footerLabel.Text = Lang.T("launcher.footer");
             _announceTitle.Text = Lang.T("announcement.title");
             _starLink.Text = Lang.T("announcement.star");
             _groupLink.Text = Lang.T("announcement.group", QqGroup);
+            UpdateActionText();
 
             _statusLabel.Text = Lang.T("launcher.checking");
         }
@@ -383,6 +394,99 @@ namespace SAM.Launcher
             menu.Show(_languageButton, new Point(0, _languageButton.Height + 4));
         }
 
+        /// <summary>启动时静默查一次更新，失败就当没这回事。</summary>
+        private void BeginUpdateCheck()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _updateChecking, 1) == 1)
+            {
+                return;
+            }
+
+            UpdateActionText();
+
+            Task.Run(() =>
+            {
+                SAM.UI.UpdateInfo found = null;
+                try
+                {
+                    found = SAM.UI.UpdateService.Check();
+                }
+                catch (Exception)
+                {
+                }
+
+                if (IsDisposed == true)
+                {
+                    return;
+                }
+
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        _updateAvailable = found;
+                        System.Threading.Interlocked.Exchange(ref _updateChecking, 0);
+                        UpdateActionText();
+                    }));
+                }
+                catch (Exception)
+                {
+                    System.Threading.Interlocked.Exchange(ref _updateChecking, 0);
+                }
+            });
+        }
+
+        private void OnUpdateClicked(object sender, EventArgs e)
+        {
+            if (_updateAvailable != null && _updateAvailable.Version != null)
+            {
+                bool domestic = Lang.Current == "zh-Hans";
+                OpenUrl(SAM.UI.UpdateService.PickDownload(_updateAvailable, domestic));
+                return;
+            }
+
+            BeginUpdateCheck();
+        }
+
+        /// <summary>按「正在检查 / 发现新版本 / 已是最新 / 检查失败」四种状态刷新这一行。</summary>
+        private void UpdateActionText()
+        {
+            if (_githubButton == null)
+            {
+                return;
+            }
+
+            string current = Theme.TitleVersion;
+
+            if (System.Threading.Volatile.Read(ref _updateChecking) == 1)
+            {
+                _githubButton.Text = Lang.T("update.checking");
+                _githubButton.Invalidate();
+                return;
+            }
+
+            if (_updateAvailable != null && _updateAvailable.Version != null)
+            {
+                Version local = null;
+                Version.TryParse(current + ".0", out local);
+
+                if (local == null || _updateAvailable.Version > local)
+                {
+                    _githubButton.Text = Lang.T("update.download", _updateAvailable.Version.ToString(3));
+                    _githubButton.Accent = false;
+                    _githubButton.Invalidate();
+                    return;
+                }
+
+                _githubButton.Text = Lang.T("update.latest", current);
+                _githubButton.Accent = false;
+                _githubButton.Invalidate();
+                return;
+            }
+
+            _githubButton.Text = Lang.T("launcher.update");
+            _githubButton.Invalidate();
+        }
         private static bool IsSteamRunning()
         {
             try

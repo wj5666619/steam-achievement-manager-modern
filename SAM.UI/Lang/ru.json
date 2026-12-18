@@ -26,7 +26,6 @@
   "launcher.appIdLabel": "Знаете AppID? Можно сразу:",
   "launcher.appIdPlaceholder": "например 440",
   "launcher.open": "Открыть",
-  "launcher.github": "Страница проекта",
   "launcher.exit": "Выход",
   "launcher.language": "Язык",
   "launcher.footer": "Лицензия zlib · форк",
@@ -149,5 +148,11 @@
   "announcement.title": "📢 Объявление",
   "announcement.star": "★ Если проект полезен, поставьте Star на GitHub (нажмите, чтобы открыть)",
   "announcement.group": "🐧 Ошибки / сообщество: группа QQ {0} (нажмите, чтобы скопировать)",
-  "announcement.copied": "✓ Номер скопирован {0}"
+  "announcement.copied": "✓ Номер скопирован {0}",
+  "update.found": "Доступна версия {0}, нажмите, чтобы скачать",
+  "launcher.update": "Обновления",
+  "update.checking": "Проверка…",
+  "update.check": "Проверить",
+  "update.latest": "Актуально {0}",
+  "update.download": "Скачать {0}"
 }

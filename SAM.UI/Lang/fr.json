@@ -26,7 +26,6 @@
   "launcher.appIdLabel": "Vous connaissez l'AppID ? Accès direct :",
   "launcher.appIdPlaceholder": "ex. 440",
   "launcher.open": "Ouvrir",
-  "launcher.github": "Page du projet",
   "launcher.exit": "Quitter",
   "launcher.language": "Langue",
   "launcher.footer": "Licence zlib · fork modernisé",
@@ -149,5 +148,11 @@
   "announcement.title": "📢 Annonce",
   "announcement.star": "★ Si ce projet vous est utile, laissez une Star sur GitHub (cliquez pour ouvrir)",
   "announcement.group": "🐧 Rapports de bug / communauté : groupe QQ {0} (cliquez pour copier)",
-  "announcement.copied": "✓ Numéro copié {0}"
+  "announcement.copied": "✓ Numéro copié {0}",
+  "update.found": "Nouvelle version {0}, cliquez pour télécharger",
+  "launcher.update": "Mises à jour",
+  "update.checking": "Vérification…",
+  "update.check": "Vérifier",
+  "update.latest": "À jour {0}",
+  "update.download": "Télécharger {0}"
 }
