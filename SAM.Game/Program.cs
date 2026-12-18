@@ -30,6 +30,62 @@ namespace SAM.Game
 {
     public static class Program
     {
+        /// <summary>
+        /// 角色：restore &lt;appId&gt; [--from &lt;backup.json&gt;] [--report &lt;json&gt;]。
+        /// 不带 --from 时用该游戏最近的一份快照；整个过程无窗口，结果写进报告。
+        /// </summary>
+        public static void RunRestore(string[] args)
+        {
+            long appId = 0;
+            string backup = null;
+            string reportPath = null;
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                switch (args[i])
+                {
+                    case "--from":
+                    {
+                        if (i + 1 < args.Length)
+                        {
+                            backup = args[++i];
+                        }
+
+                        continue;
+                    }
+
+                    case "--report":
+                    {
+                        if (i + 1 < args.Length)
+                        {
+                            reportPath = args[++i];
+                        }
+
+                        continue;
+                    }
+                }
+
+                if (long.TryParse(args[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) == true)
+                {
+                    appId = parsed;
+                }
+            }
+
+            if (appId <= 0)
+            {
+                return;
+            }
+
+            string source = string.IsNullOrEmpty(backup) == true ? StateBackup.Latest(appId) : backup;
+            if (string.IsNullOrEmpty(source) == true || System.IO.File.Exists(source) == false)
+            {
+                WriteReport(reportPath, appId, "nobackup");
+                return;
+            }
+
+            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, true, reportPath, source);
+        }
+
         /// <summary>角色：game &lt;appId&gt; [--auto-unlock] [--report path]。单 exe 下由 SAM.Program 分发。</summary>
         public static void Run(string[] args)
         {
@@ -77,6 +133,14 @@ namespace SAM.Game
                     MessageBoxIcon.Error);
                 return;
             }
+
+            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, autoUnlock, reportPath, null);
+        }
+
+        /// <summary>game / restore 共用的主体：连 Steam、判定是否本人、按需无窗跑流程。</summary>
+        private static void RunCore(string[] args, bool autoUnlock, string reportPath, string restorePath)
+        {
+            long appId = long.Parse(args[0], CultureInfo.InvariantCulture);
 
             if (API.Steam.GetInstallPath() == Self.Directory)
             {
@@ -160,7 +224,15 @@ namespace SAM.Game
                     }
                 }
 
-                Application.Run(new Manager(appId, client, autoUnlock, reportPath));
+                // 无人值守（批量解锁 / 还原）：不进窗口，直接用无界面的执行器跑完就退。
+                // 建一个完整窗口要 130 MB 左右，8 路并发就是 1 GB；这里每个子进程只留 60 MB 上下。
+                if (autoUnlock == true)
+                {
+                    new AutoRunner(client, appId, reportPath, restorePath).Run();
+                    return;
+                }
+
+                Application.Run(new Manager(appId, client, false, reportPath, null));
             }
         }
 

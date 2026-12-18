@@ -60,16 +60,20 @@ namespace SAM.Game
         // 无人值守模式（SAM.Batch 用）：读到数据后自动解锁、提交、写报告、退出
         private readonly bool _AutoUnlock;
         private readonly string _ReportPath;
+
+        // 还原模式（SAM.exe restore）：按快照把成就状态改回去，然后退出
+        private readonly string _RestorePath;
         private string _GameName;
         private string _GameSuffix;
         private ToolStripDropDownButton _LanguageButton;
 
-        public Manager(long gameId, API.Client client, bool autoUnlock = false, string reportPath = null)
+        public Manager(long gameId, API.Client client, bool autoUnlock = false, string reportPath = null, string restorePath = null)
         {
             this.InitializeComponent();
 
             this._AutoUnlock = autoUnlock;
             this._ReportPath = reportPath;
+            this._RestorePath = restorePath;
 
             this._MainTabControl.SelectedTab = this._AchievementsTabPage;
             //this.statisticsList.Enabled = this.checkBox1.Checked;
@@ -347,193 +351,15 @@ namespace SAM.Game
             _ => _($"{id}"),
         };
 
-        private static string GetLocalizedString(KeyValue kv, string language, string defaultValue)
-        {
-            var name = kv[language].AsString("");
-            if (string.IsNullOrEmpty(name) == false)
-            {
-                return name;
-            }
-
-            if (language != "english")
-            {
-                name = kv["english"].AsString("");
-                if (string.IsNullOrEmpty(name) == false)
-                {
-                    return name;
-                }
-            }
-
-            name = kv.AsString("");
-            if (string.IsNullOrEmpty(name) == false)
-            {
-                return name;
-            }
-
-            return defaultValue;
-        }
-
         private bool LoadUserGameStatsSchema()
         {
-            string path;
-            try
-            {
-                string fileName = _($"UserGameStatsSchema_{this._GameId}.bin");
-                path = API.Steam.GetInstallPath();
-                path = Path.Combine(path, "appcache", "stats", fileName);
-                if (File.Exists(path) == false)
-                {
-                    return false;
-                }
-            }
-            catch (Exception e)
-            {
-                return false;
-            }
-
-            var kv = KeyValue.LoadAsBinary(path);
-            if (kv == null)
-            {
-                return false;
-            }
-
-            var currentLanguage = this._SteamClient.SteamApps008.GetCurrentGameLanguage();
-
             this._AchievementDefinitions.Clear();
             this._StatDefinitions.Clear();
 
-            var stats = kv[this._GameId.ToString(CultureInfo.InvariantCulture)]["stats"];
-            if (stats.Valid == false || stats.Children == null)
-            {
-                return false;
-            }
-
-            foreach (var stat in stats.Children)
-            {
-                if (stat.Valid == false)
-                {
-                    continue;
-                }
-
-                APITypes.UserStatType type;
-
-                // schema in the new format?
-                var typeNode = stat["type"];
-                if (typeNode.Valid == true && typeNode.Type == KeyValueType.String)
-                {
-                    if (Enum.TryParse((string)typeNode.Value, true, out type) == false)
-                    {
-                        type = APITypes.UserStatType.Invalid;
-                    }
-                }
-                else
-                {
-                    type = APITypes.UserStatType.Invalid;
-                }
-
-                // schema in the old format?
-                if (type == APITypes.UserStatType.Invalid)
-                {
-                    var typeIntNode = stat["type_int"];
-                    var rawType = typeIntNode.Valid == true
-                        ? typeIntNode.AsInteger(0)
-                        : typeNode.AsInteger(0);
-                    type = (APITypes.UserStatType)rawType;
-                }
-
-                switch (type)
-                {
-                    case APITypes.UserStatType.Invalid:
-                    {
-                        break;
-                    }
-
-                    case APITypes.UserStatType.Integer:
-                    {
-                        var id = stat["name"].AsString("");
-                        string name = GetLocalizedString(stat["display"]["name"], currentLanguage, id);
-
-                        this._StatDefinitions.Add(new Stats.IntegerStatDefinition()
-                        {
-                            Id = stat["name"].AsString(""),
-                            DisplayName = name,
-                            MinValue = stat["min"].AsInteger(int.MinValue),
-                            MaxValue = stat["max"].AsInteger(int.MaxValue),
-                            MaxChange = stat["maxchange"].AsInteger(0),
-                            IncrementOnly = stat["incrementonly"].AsBoolean(false),
-                            SetByTrustedGameServer = stat["bSetByTrustedGS"].AsBoolean(false),
-                            DefaultValue = stat["default"].AsInteger(0),
-                            Permission = stat["permission"].AsInteger(0),
-                        });
-                        break;
-                    }
-
-                    case APITypes.UserStatType.Float:
-                    case APITypes.UserStatType.AverageRate:
-                    {
-                        var id = stat["name"].AsString("");
-                        string name = GetLocalizedString(stat["display"]["name"], currentLanguage, id);
-
-                        this._StatDefinitions.Add(new Stats.FloatStatDefinition()
-                        {
-                            Id = stat["name"].AsString(""),
-                            DisplayName = name,
-                            MinValue = stat["min"].AsFloat(float.MinValue),
-                            MaxValue = stat["max"].AsFloat(float.MaxValue),
-                            MaxChange = stat["maxchange"].AsFloat(0.0f),
-                            IncrementOnly = stat["incrementonly"].AsBoolean(false),
-                            DefaultValue = stat["default"].AsFloat(0.0f),
-                            Permission = stat["permission"].AsInteger(0),
-                        });
-                        break;
-                    }
-
-                    case APITypes.UserStatType.Achievements:
-                    case APITypes.UserStatType.GroupAchievements:
-                    {
-                        if (stat.Children != null)
-                        {
-                            foreach (var bits in stat.Children.Where(
-                                b => string.Compare(b.Name, "bits", StringComparison.InvariantCultureIgnoreCase) == 0))
-                            {
-                                if (bits.Valid == false || bits.Children == null)
-                                {
-                                    continue;
-                                }
-
-                                foreach (var bit in bits.Children)
-                                {
-                                    string id = bit["name"].AsString("");
-                                    string name = GetLocalizedString(bit["display"]["name"], currentLanguage, id);
-                                    string desc = GetLocalizedString(bit["display"]["desc"], currentLanguage, "");
-
-                                    this._AchievementDefinitions.Add(new()
-                                    {
-                                        Id = id,
-                                        Name = name,
-                                        Description = desc,
-                                        IconNormal = bit["display"]["icon"].AsString(""),
-                                        IconLocked = bit["display"]["icon_gray"].AsString(""),
-                                        IsHidden = bit["display"]["hidden"].AsBoolean(false),
-                                        Permission = bit["permission"].AsInteger(0),
-                                    });
-                                }
-                            }
-                        }
-
-                        break;
-                    }
-
-                    default:
-                    {
-                        throw new InvalidOperationException("invalid stat type");
-                    }
-                }
-            }
-
-            return true;
+            return GameSchema.Load(this._SteamClient, this._GameId, this._AchievementDefinitions, this._StatDefinitions);
         }
 
+        // 解析 schema 的实现已经收进 GameSchema（批量模式要在无窗口的情况下复用同一份代码）。
         private void OnUserStatsReceived(APITypes.UserStatsReceived param)
         {
             this._StatsArrived = true;
@@ -610,6 +436,12 @@ namespace SAM.Game
 
             if (this._AutoUnlock == true)
             {
+                if (string.IsNullOrEmpty(this._RestorePath) == false)
+                {
+                    this.RunRestore(this._RestorePath);
+                    return;
+                }
+
                 this.RunAutoUnlock();
             }
         }
@@ -633,6 +465,9 @@ namespace SAM.Game
         /// </summary>
         private void RunAutoUnlock()
         {
+            // 先留一张解锁前的快照：万一误点，能用 `SAM.exe restore <appId>` 整体还原。
+            string backup = StateBackup.Save(this._GameId, this.CollectAchievementInfos());
+
             int changed = this.ApplyBulkCheck(BulkAction.Unlock);
             int protectedSkipped = this._SkippedProtectedCount;
 
@@ -642,29 +477,121 @@ namespace SAM.Game
                     ? "protected"
                     : "empty";
 
-                this.CompleteAutoRun(result, 0, protectedSkipped, null);
+                this.CompleteAutoRun(result, 0, protectedSkipped, null, backup);
                 return;
             }
 
             int stored = this.StoreAchievements();
             if (stored < 0)
             {
-                this.CompleteAutoRun("failed", 0, protectedSkipped, "set-achievement");
+                this.CompleteAutoRun("failed", 0, protectedSkipped, "set-achievement", backup);
                 return;
             }
 
             if (this.Store() == false)
             {
-                this.CompleteAutoRun("failed", 0, protectedSkipped, "store");
+                this.CompleteAutoRun("failed", 0, protectedSkipped, "store", backup);
                 return;
             }
 
             this._PendingAchievementChecks.Clear();
-            this.CompleteAutoRun("ok", changed, protectedSkipped, null);
+            this.CompleteAutoRun("ok", changed, protectedSkipped, null, backup);
+        }
+
+        /// <summary>
+        /// 按快照还原：快照里记着每个成就当时是「已解锁」还是「没解锁」，这里逐条改回去再提交。
+        /// 受保护成就（Steam 不让写）照样跳过。用 `SAM.exe restore <appId> --from <json>` 触发。
+        /// </summary>
+        private void RunRestore(string path)
+        {
+            AchievementSnapshot snapshot = StateBackup.Load(path);
+            if (snapshot == null || snapshot.Achievements.Count == 0)
+            {
+                this.CompleteAutoRun("failed", 0, 0, "backup");
+                return;
+            }
+
+            var wanted = new Dictionary<string, bool>(StringComparer.Ordinal);
+            foreach (AchievementState state in snapshot.Achievements)
+            {
+                if (string.IsNullOrEmpty(state.Id) == false)
+                {
+                    wanted[state.Id] = state.Unlocked;
+                }
+            }
+
+            int skippedProtected = 0;
+            int changed = 0;
+            this._PendingAchievementChecks.Clear();
+
+            this._AchievementListView.BeginUpdate();
+            try
+            {
+                foreach (ListViewItem item in this._AchievementListView.Items)
+                {
+                    if (item.Tag is not Stats.AchievementInfo info)
+                    {
+                        continue;
+                    }
+
+                    if ((info.Permission & 3) != 0)
+                    {
+                        skippedProtected++;
+                        continue;
+                    }
+
+                    if (wanted.TryGetValue(info.Id, out bool target) == false)
+                    {
+                        continue; // 快照之后才新增的成就，保持现状
+                    }
+
+                    if (item.Checked != target)
+                    {
+                        changed++;
+                    }
+
+                    item.Checked = target;
+                    this._PendingAchievementChecks[info.Id] = target;
+                }
+            }
+            finally
+            {
+                this._AchievementListView.EndUpdate();
+            }
+
+            if (changed == 0)
+            {
+                this.CompleteAutoRun("empty", 0, skippedProtected, null);
+                return;
+            }
+
+            if (this.StoreAchievements() < 0 || this.Store() == false)
+            {
+                this.CompleteAutoRun("failed", 0, skippedProtected, "store");
+                return;
+            }
+
+            this._PendingAchievementChecks.Clear();
+            this.CompleteAutoRun("restored", changed, skippedProtected, null);
+        }
+
+        /// <summary>把成就列表里的状态对象收集出来（快照用）。</summary>
+        private List<Stats.AchievementInfo> CollectAchievementInfos()
+        {
+            var list = new List<Stats.AchievementInfo>(this._AchievementListView.Items.Count);
+            foreach (ListViewItem item in this._AchievementListView.Items)
+            {
+                if (item.Tag is Stats.AchievementInfo info)
+                {
+                    list.Add(info);
+                }
+            }
+
+            return list;
         }
 
         /// <summary>写报告（可选）并关闭窗口；批量模式靠它把结果交回 SAM.Batch。</summary>
-        private void CompleteAutoRun(string result, int unlocked, int protectedSkipped, string message)
+        private void CompleteAutoRun(string result, int unlocked, int protectedSkipped, string message, string backup = null)
         {
             if (string.IsNullOrEmpty(this._ReportPath) == false)
             {
@@ -679,6 +606,7 @@ namespace SAM.Game
                         { "protectedSkipped", protectedSkipped },
                         { "total", this._AchievementDefinitions.Count },
                         { "message", message },
+                        { "backup", backup },
                     };
 
                     var json = System.Text.Json.JsonSerializer.Serialize(

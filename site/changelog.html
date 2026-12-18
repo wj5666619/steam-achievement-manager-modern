@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>更新日志 · Steam Achievement Manager 现代翻新版</title>
+<meta name="description" content="Steam Achievement Manager 现代翻新版 的版本更新日志：每一版改了什么、为什么改、实测数据。">
+<style>
+  :root{
+    --bg:#0b1016; --panel:#111922; --line:rgba(255,255,255,.08);
+    --text:#e7eef6; --dim:#9db0c2; --accent:#4fa3ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:860px;margin:0 auto;padding:48px 22px 80px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+  h1{font-size:26px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:14px;margin:6px 0 34px}
+  .rel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:18px}
+  .rel h2{font-size:18px;margin:0 0 4px}
+  .rel .date{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .rel ul{margin:0;padding-left:20px}
+  .rel li{margin:7px 0}
+  code{background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:13px}
+  .kpi{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+  .kpi span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--dim)}
+  footer{margin-top:40px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>更新日志</h1>
+    <div><a href="index.html">← 返回首页</a> · <a href="en.html">English</a></div>
+  </header>
+  <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
+
+  <section class="rel">
+    <h2>8.8.0</h2>
+    <div class="date">2026-12-18 · 可靠性、可撤销、可续跑</div>
+    <ul>
+      <li><b>更新包 SHA-256 校验</b>：清单里带 <code>sha256</code> 与 <code>bytes</code>，下载完整包校验，不符直接丢弃。</li>
+      <li><b>解锁前自动快照 + 一键撤销</b>：每款游戏落盘前存一份状态快照（每款留 5 份），批量窗口「撤销本次解锁」按快照还原；命令行 <code>SAM.exe restore &lt;appId&gt;</code>。</li>
+      <li><b>批量断点续跑与增量</b>：结果记进 <code>batch-state.json</code>，断电/手动停止下次接着跑；30 天内确认没有成就的条目自动跳过；「只重试失败」只补跑失败的。</li>
+      <li><b>报告三份</b>：txt / csv / json 同时输出，CSV 直接进表格，JSON 给脚本。</li>
+      <li><b>批量不再建窗口</b>：纯线程泵跑完就退。单款峰值内存 138.6 → 113.6 MB，耗时 1269 → 855 ms。</li>
+      <li><b>慢源自动让位</b>：分块下载逐块限速止损，卡住的块换镜像重取。</li>
+      <li>库里名字是 <code>"LIFE" not found</code> 这类脏数据的条目，改显示为 <code>App &lt;appId&gt;</code>。</li>
+    </ul>
+    <div class="kpi"><span>8 路并发约 0.9 GB</span><span>报告可机读</span><span>失败可重试</span><span>可整体回滚</span></div>
+  </section>
+
+  <section class="rel">
+    <h2>8.7.0</h2>
+    <div class="date">2026-12-18 · 一键解锁默认整库</div>
+    <ul>
+      <li>批量窗口默认列出整库 2777 款（原来看不到成就数据的游戏不出现）。</li>
+      <li>8 路并发逐款处理；受保护、无成就数据、已下架的自动跳过并写明原因。</li>
+      <li>子进程固定解包目录，单款开销从 2 秒降到 0.5–0.9 秒。</li>
+    </ul>
+  </section>
+
+  <section class="rel">
+    <h2>8.6.x</h2>
+    <div class="date">2026-12-17 · 批量并入启动器、扫描提速</div>
+    <ul>
+      <li>8.6.6：一键解锁窗口不再另起进程，点击到清单铺好约 50 ms。</li>
+      <li>8.6.5：窗口打开先用上次扫描快照铺表，后台再刷新。</li>
+      <li>8.6.3：冷扫 32 ms / 热扫 29 ms（改动前 332 ms）。</li>
+      <li>8.6.0：更新包多源分块并发下载、断点续传、卡住换源。</li>
+    </ul>
+  </section>
+
+  <section class="rel">
+    <h2>8.5.x</h2>
+    <div class="date">2026-12-17 · 在线更新与就地安装</div>
+    <ul>
+      <li>十路清单并行抢答，国内国外都能查到新版本；取最高版本号，避免被 CDN 缓存骗。</li>
+      <li>程序内下载 → 解包 → 替换 exe → 重启，不需要管理员权限。</li>
+    </ul>
+  </section>
+
+  <section class="rel">
+    <h2>8.0.0 – 8.4.1</h2>
+    <div class="date">2026-12-16 · 翻新与合体</div>
+    <ul>
+      <li>.NET Framework 4.8 → .NET 10，深色现代主题、自绘控件、图标全部重绘。</li>
+      <li>四个窗口合成一个单文件 <code>SAM.exe</code>（角色分发 + 自我拉起）。</li>
+      <li>成就图标与游戏封面：本地缓存 + 并行加载；游戏库改为真实库枚举（2777 款）。</li>
+      <li>五种工作语言：简体中文、English、Français、Español、Русский。</li>
+    </ul>
+  </section>
+
+  <footer>
+    校验发布包：同一 Release 的 <code>SHA256SUMS.txt</code>；Windows 上用
+    <code>certutil -hashfile &lt;zip&gt; SHA256</code>。
+    可执行文件未做代码签名，首次运行 SmartScreen 提示「未知发布者」属正常。
+  </footer>
+</div>
+</body>
+</html>

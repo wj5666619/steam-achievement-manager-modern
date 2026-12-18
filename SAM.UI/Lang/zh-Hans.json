@@ -122,7 +122,6 @@
   "batch.title": "全库一键解锁",
   "batch.subtitle": "逐款解锁 Steam 允许的成就；受保护、没有数据的自动跳过，8 路并发跑完整库。",
   "batch.scanning": "正在扫描本地成就数据…",
-
   "batch.scanProgress": "扫描中 {0}/{1} · 已找到 {2} 款",
   "batch.found": "找到 {0} 款已拥有的游戏。",
   "batch.start": "开始解锁",
@@ -148,7 +147,6 @@
   "app.badCommand": "无法识别的参数：{0}\n\n可用用法：SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "正在扫描本地成就缓存…",
   "picker.statusNoGames": "本地没有可用的成就缓存，可在“添加游戏”里直接填 AppID。",
-  "batch.quickOnly": "仅扫有成就数据的（快）",
   "announcement.title": "📢 公告",
   "announcement.star": "★ 觉得这个项目有用，请在 GitHub 点个 Star 支持一下（点击前往项目）",
   "announcement.group": "🐧 Bug 反馈 / 交流群：QQ {0}（点击复制群号）",
@@ -164,7 +162,16 @@
   "update.failedTitle": "更新失败",
   "update.installing": "正在安装…",
   "update.downloading": "下载中 {0}%",
-    "update.speedLine": "速度 {0}",
+  "update.speedLine": "速度 {0}",
   "update.failedText": "更新到 {0} 时出错，可以到发布页手动下载：{1}",
-  "update.install": "安装 {0}"
+  "update.install": "安装 {0}",
+  "batch.resultKnownEmpty": "上次没有成就，已跳过",
+  "batch.retryNone": "没有需要重试的失败项。",
+  "batch.restoreDone": "已还原 {0} 款游戏。",
+  "batch.restoreConfirm": "把这次动过的 {0} 款游戏按解锁前的快照还原？受保护成就无法改回。",
+  "batch.restoreRunning": "正在还原 {0}/{1} …",
+  "batch.restore": "撤销本次解锁",
+  "batch.retryFailed": "只重试失败",
+  "batch.incremental": "跳过已知无成就",
+  "batch.quickOnly": "只扫有成就的"
 }

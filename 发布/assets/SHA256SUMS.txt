@@ -1,0 +1,5 @@
+04f72faace45b688fa7bfa6028e921fb6db16f3eeef013c6a41f63af2c38d1ad  SAM-Modern-8.8.0-win-x86.zip
+24776cfffad5fd044c788f152913372ab278e1996fc1350f37033e246c2202da  SAM-Modern-8.8.0-source.zip
+
+# 校验方法（Windows）：
+# certutil -hashfile SAM-Modern-8.8.0-win-x86.zip SHA256

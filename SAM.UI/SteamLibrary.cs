@@ -57,6 +57,19 @@ namespace SAM.UI
             return null;
         }
 
+        /// <summary>
+        /// 「该用户的 Steam 库」名单，一键解锁的起点就该是它：
+        /// 库封面缓存（Steam 只给库里的游戏预取封面）+ 玩过的（localconfig 的 apps）
+        /// + 已安装（appmanifest）+ 有成就定义（stats）。
+        ///
+        /// 故意不读 HKCU\Software\Valve\Steam\Apps —— 那里是「这台机器见过的所有应用」，
+        /// 商店页残留、别人的共享包、试玩下载全在里面，属于检测阶段的兜底，不算库。
+        /// </summary>
+        public static List<uint> GetLibraryAppIds(string steamPath)
+        {
+            return GetCandidateAppIds(steamPath, false);
+        }
+
         /// <summary>候选 AppID：库封面缓存目录 + 本地配置 + 已安装 + 有成就定义的。</summary>
         public static List<uint> GetCandidateAppIds(string steamPath)
         {
@@ -143,7 +156,9 @@ namespace SAM.UI
                             }
 
                             string name = match.Groups[1].Value;
-                            if (string.IsNullOrWhiteSpace(name) == false)
+                            if (string.IsNullOrWhiteSpace(name) == false &&
+                                name.IndexOf("not found", StringComparison.OrdinalIgnoreCase) < 0 &&
+                                name.IndexOf('"') < 0)
                             {
                                 names[id] = name;
                             }

@@ -19,6 +19,12 @@ namespace SAM.UI
 
         /// <summary>候选下载地址，第一个是 GitHub 官方，后面是国内镜像。</summary>
         public string[] Downloads { get; init; }
+
+        /// <summary>安装包的 SHA-256（十六进制，小写）。清单里有就强制校验，没有则跳过。</summary>
+        public string Sha256 { get; init; }
+
+        /// <summary>安装包字节数，用来提前发现截断的下载。</summary>
+        public long Bytes { get; init; }
     }
 
     /// <summary>
@@ -339,7 +345,7 @@ namespace SAM.UI
         /// 单连接只有几十 KB/s 的环境（国内直连被限速）能叠出数倍吞吐；某块卡住就自动换下一个源重试同一块，不用从头再来。
         /// 全部完成后再按顺序拼回整包，并校验是不是真的 zip。
         /// </summary>
-        public static bool DownloadFast(string[] urls, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds)
+        public static bool DownloadFast(string[] urls, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds, string sha256 = null)
         {
             try
             {
@@ -380,7 +386,9 @@ namespace SAM.UI
                 {
                     foreach (string url in sources)
                     {
-                        if (Download(url, destPath, total, progress, cancelled, timeoutSeconds) == true && IsZip(destPath) == true)
+                        if (Download(url, destPath, total, progress, cancelled, timeoutSeconds) == true &&
+                            IsZip(destPath) == true &&
+                            Verify(destPath, sha256) == true)
                         {
                             return true;
                         }
@@ -601,7 +609,27 @@ namespace SAM.UI
                     progress(FileLength(destPath), total);
                 }
 
-                return IsZip(destPath);
+                if (IsZip(destPath) == false)
+                {
+                    return false;
+                }
+
+                // 清单里写了 SHA-256 就必须对上：镜像可能被投毒、也可能被中间设备塞了个坏包，
+                // 只查「是不是 zip」挡不住这些。对不上就把整包和分块一起删掉，别让下次接着用脏数据。
+                if (Verify(destPath, sha256) == false)
+                {
+                    try
+                    {
+                        File.Delete(destPath);
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    return false;
+                }
+
+                return true;
             }
             catch (Exception)
             {
@@ -780,9 +808,37 @@ namespace SAM.UI
             }
         }
 
-        private static void ResetDirectory(string path)
+        /// <summary>
+        /// 校验安装包 SHA-256。清单没写就放行（老清单兼容），写了就必须一模一样。
+        /// 用 Convert.ToHexString，比 BitConverter.ToString 少一次 Replace。
+        /// </summary>
+        public static bool Verify(string path, string sha256)
         {
+            if (string.IsNullOrWhiteSpace(sha256) == true)
+            {
+                return true;
+            }
+
             try
+            {
+                if (File.Exists(path) == false)
+                {
+                    return false;
+                }
+
+                using var algorithm = System.Security.Cryptography.SHA256.Create();
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                string actual = Convert.ToHexString(algorithm.ComputeHash(stream));
+                return string.Equals(actual, sha256.Trim(), StringComparison.OrdinalIgnoreCase) == true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void ResetDirectory(string path)
+        {            try
             {
                 if (Directory.Exists(path) == true)
                 {
@@ -892,7 +948,19 @@ namespace SAM.UI
                 string versionText = null;
                 string tag = null;
                 string page = null;
+                string sha256 = null;
+                long bytes = 0;
                 var downloads = new List<string>();
+
+                if (root.TryGetProperty("sha256", out var shaElement) == true && shaElement.ValueKind == JsonValueKind.String)
+                {
+                    sha256 = shaElement.GetString();
+                }
+
+                if (root.TryGetProperty("bytes", out var bytesElement) == true && bytesElement.TryGetInt64(out long size) == true)
+                {
+                    bytes = size;
+                }
 
                 if (root.TryGetProperty("version", out var versionElement) == true)
                 {
@@ -961,6 +1029,8 @@ namespace SAM.UI
                     Tag = tag,
                     PageUrl = page,
                     Downloads = downloads.ToArray(),
+                    Sha256 = sha256,
+                    Bytes = bytes,
                 };
             }
             catch (JsonException)

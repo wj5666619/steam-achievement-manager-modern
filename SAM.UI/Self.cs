@@ -19,6 +19,9 @@ namespace SAM.UI
         public const string BatchCommand = "batch";
         public const string UpdateCommand = "update";
 
+        /// <summary>按快照还原成就：restore &lt;appId&gt; [--from backup.json]。</summary>
+        public const string RestoreCommand = "restore";
+
         /// <summary>当前可执行文件。单文件发布下 Environment.ProcessPath 才是真身。</summary>
         public static string ExecutablePath => Environment.ProcessPath ?? Application.ExecutablePath;
 

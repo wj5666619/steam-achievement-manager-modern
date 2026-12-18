@@ -59,6 +59,13 @@ namespace SAM
                 return;
             }
 
+            // SAM.exe restore <appId> [--from <backup.json>] [--report <json>]
+            if (Is(command, Self.RestoreCommand) == true)
+            {
+                SAM.Game.Program.RunRestore(rest);
+                return;
+            }
+
             if (Is(command, Self.UpdateCommand) == true)
             {
                 SAM.Launcher.UpdateRunner.Run();

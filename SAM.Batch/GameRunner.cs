@@ -15,6 +15,9 @@ namespace SAM.Batch
         public int ProtectedSkipped { get; init; }
         public string Message { get; init; }
 
+        /// <summary>解锁前那份快照的路径（用于「撤销本次解锁」）。</summary>
+        public string Backup { get; init; }
+
         public static BatchResult Failed(string message) => new() { Kind = "failed", Message = message };
     }
 
@@ -26,7 +29,39 @@ namespace SAM.Batch
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
 
+        /// <summary>
+        /// 按快照还原一款游戏：`SAM.exe restore &lt;appId&gt; --from &lt;backup&gt; --report &lt;json&gt;`。
+        /// </summary>
+        public static async Task<BatchResult> RestoreAsync(uint appId, string gameExePath, string backupPath, CancellationToken token)
+        {
+            return await RunChildAsync(
+                gameExePath,
+                $"restore {appId} --from \"{backupPath}\"",
+                token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// 8 条流水线同时跑时，子进程和 Steam 客户端、以及用户正在玩的游戏抢 CPU，
+        /// 压到 BelowNormal：桌面不卡，总量几乎不变。
+        /// </summary>
+        private static void LowerPriority(Process process)
+        {
+            try
+            {
+                process.PriorityClass = ProcessPriorityClass.BelowNormal;
+            }
+            catch (Exception)
+            {
+                // 权限不够就算了，优先级只是锦上添花
+            }
+        }
+
         public static async Task<BatchResult> RunAsync(uint appId, string gameExePath, CancellationToken token)
+        {
+            return await RunChildAsync(gameExePath, $"game {appId} --auto-unlock", token, appId).ConfigureAwait(false);
+        }
+
+        private static async Task<BatchResult> RunChildAsync(string gameExePath, string arguments, CancellationToken token, uint? appId = null)
         {
             string reportPath = Path.Combine(
                 Path.GetTempPath(),
@@ -34,7 +69,7 @@ namespace SAM.Batch
 
             try
             {
-                var startInfo = new ProcessStartInfo(gameExePath, $"game {appId} --auto-unlock --report \"{reportPath}\"")
+                var startInfo = new ProcessStartInfo(gameExePath, arguments + $" --report \"{reportPath}\"")
                 {
                     WorkingDirectory = Path.GetDirectoryName(gameExePath),
                     UseShellExecute = false,
@@ -61,6 +96,8 @@ namespace SAM.Batch
                 {
                     return BatchResult.Failed("start");
                 }
+
+                LowerPriority(process);
 
                 Task exitTask = process.WaitForExitAsync(token);
                 Task finished = await Task.WhenAny(exitTask, Task.Delay(Timeout, token)).ConfigureAwait(false);
@@ -108,12 +145,20 @@ namespace SAM.Batch
                     message = messageElement.GetString();
                 }
 
+                string backup = null;
+                if (root.TryGetProperty("backup", out JsonElement backupElement) == true &&
+                    backupElement.ValueKind == JsonValueKind.String)
+                {
+                    backup = backupElement.GetString();
+                }
+
                 return new BatchResult
                 {
                     Kind = kind,
                     Unlocked = unlocked,
                     ProtectedSkipped = protectedSkipped,
                     Message = message,
+                    Backup = backup,
                 };
             }
             catch (OperationCanceledException)

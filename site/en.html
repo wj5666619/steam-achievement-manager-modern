@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Achievement Manager · Modern rebuild</title>
+<meta name="description" content="A modern rebuild of Steam Achievement Manager: one exe, dark UI, whole-library one-click unlock, five languages, in-app updates.">
+<style>
+  :root{--bg:#0b1016;--panel:#111922;--line:rgba(255,255,255,.08);--text:#e7eef6;--dim:#9db0c2;--accent:#4fa3ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  .wrap{max-width:900px;margin:0 auto;padding:56px 22px 88px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:.2px}
+  .lead{color:var(--dim);margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
+  .btn{border:1px solid var(--line);border-radius:10px;padding:11px 20px;font-weight:600}
+  .btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  h2{font-size:20px;margin:34px 0 12px}
+  ul{padding-left:20px}
+  code{background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:14px}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Steam Achievement Manager · Modern rebuild</h1>
+  <p class="lead">One <code>SAM.exe</code>. Dark UI. Whole-library unlock. Five languages. In-app updates with checksum verification.
+    Needs a running, logged-in Steam client.</p>
+
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.8.0</a>
+    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Source on GitHub</a>
+    <a class="btn" href="index.html">中文</a>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3>Whole library in one click</h3><p>Scans the real Steam library (2,777 games here), then runs each title in its own child process — 8 lanes in parallel. Protected achievements and games without stats are skipped with a reason.</p></div>
+    <div class="card"><h3>Safe by default</h3><p>A snapshot is written before anything is committed, so a whole run can be undone. Reports come as txt, csv and json.</p></div>
+    <div class="card"><h3>Resumable</h3><p>Progress lives in <code>batch-state.json</code>. Stop anytime, close the app, come back later — it continues where it stopped and can retry only the failures.</p></div>
+    <div class="card"><h3>Fast updates</h3><p>Ten manifest sources race in parallel (GitHub API, jsDelivr, Pages, four proxies). Downloads are chunked and multi-source; every package is verified by SHA-256.</p></div>
+  </div>
+
+  <h2>What the 8.8.0 rebuild changed</h2>
+  <ul>
+    <li>Headless batch runner: peak memory per game <b>138.6 → 113.6 MB</b>, time per game <b>1269 → 855 ms</b>.</li>
+    <li>Checksum on every update package (<code>version.json</code> carries <code>sha256</code> / <code>bytes</code>).</li>
+    <li>Pre-unlock snapshot + one-click restore (<code>SAM.exe restore &lt;appId&gt;</code>).</li>
+    <li>Incremental skipping, retry-failed, and machine-readable reports.</li>
+    <li>Chunked downloads drop a stalled mirror and pick the next one per chunk.</li>
+  </ul>
+
+  <h2>Command line</h2>
+  <ul>
+    <li><code>SAM.exe</code> — launcher (picker, unlock-all, language, update check)</li>
+    <li><code>SAM.exe game &lt;appId&gt;</code> — achievement manager for one game</li>
+    <li><code>SAM.exe game &lt;appId&gt; --auto-unlock --report out.json</code> — unattended unlock</li>
+    <li><code>SAM.exe restore &lt;appId&gt; [--from snapshot.json] --report out.json</code> — roll back</li>
+    <li><code>SAM.exe batch</code> — whole-library window</li>
+    <li><code>SAM.exe update</code> — check/download/install; exit 0 up to date or updated</li>
+  </ul>
+
+  <footer>
+    Packages are not code-signed; SmartScreen may show “Unknown publisher” on first run.
+    Verify downloads against <code>SHA256SUMS.txt</code> in the same release
+    (<code>certutil -hashfile &lt;zip&gt; SHA256</code>). Changelog: <a href="changelog.html">中文更新日志</a>.
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 单元测试：只测「纯逻辑」——不碰 Steam、不碰网络、不碰界面。
+       目的是把「增量跳过 / 失败重试 / 包校验」这类容易回归的规则钉住，CI 每次跑。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>SAM.Tests</AssemblyName>
+    <RootNamespace>SAM.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+    <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
+  </ItemGroup>
+
+</Project>

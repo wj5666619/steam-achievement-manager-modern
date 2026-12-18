@@ -18,8 +18,15 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.5.3-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.5.3-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.8.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.8.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
+  ```
+  certutil -hashfile SAM-Modern-8.8.0-win-x86.zip SHA256
+  ```
+  程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
+
+> 说明：本项目发布的可执行文件**没有做代码签名**。Windows SmartScreen 首次运行会提示「未知发布者」，点「更多信息 → 仍要运行」即可；文件是否被篡改请以上面的 SHA-256 为准。
 
 ## 界面预览
 
@@ -174,7 +181,20 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
   - 没有成就数据：Steam 没给 schema、`GetNumAchievements` 为空，直接「没有成就数据，已跳过」。
   - 已下架 / 试玩结束 / 共享收回：子进程先花 1 毫秒问 `IsSubscribedApp`，不是自己的立刻交报告（**11 秒 → 0.7 秒**）；真问不到时还有 6 秒止损点。
 - **成就定义会现下**：只要游戏真属于你，`RequestUserStats` 会让 Steam 把 `UserGameStatsSchema_<appid>.bin` 写到 `appcache\stats`，随后就能读到成就定义并解锁（赛博朋克 2077 57 项、GTA V 77 项都是这样读出来的），状态栏会写「没有数据」而不是「失败」。
+#### 可靠性升级（8.8.0）
+
+8.7.0 解决的是「能不能一把跑完整库」，8.8.0 解决的是「跑错、跑断、跑慢的时候怎么办」：
+
+- **更新包做 SHA-256 校验**：`version.json` 现在带 `sha256` 与 `bytes`，下载完成后整包校验，对不上就删包报错，镜像被劫持或塞了半个包不会再被当成新版本装进去。
+- **解锁前自动快照，可一键撤销**：每款游戏落盘前先存一份状态快照（`%LOCALAPPDATA%\SAM-Modern\backup\<appId>\<时间>.json`，每款保留 5 份）。批量窗口多了「撤销本次解锁」：按这份快照逐条改回原状态再提交，受保护的成就跳过。命令行同样可用：`SAM.exe restore <appId> [--from 快照.json]`。
+- **批量断点续跑 + 增量**：每款的结果记进 `%LOCALAPPDATA%\SAM-Modern\batch-state.json`（每 25 款落盘一次）。关掉窗口、断电、手动停止都不影响下次：勾着「跳过已知无成就」时，30 天内确认过「没成就 / 不是自己的」条目直接跳过，不再白起子进程；另有「只重试失败」，只把上一轮失败的那些再跑一遍。
+- **报告三份**：`batch-report-<时间>.txt` 之外再落 `.csv` 与 `.json`（同样的列：游戏、AppID、结果、解锁数、受保护跳过数、说明），CSV 可直接丢进表格，JSON 给脚本用。
+- **无窗口跑批**：自动模式不再建那个「藏起来的窗口」，改成纯线程泵（`SAM.Game\AutoRunner.cs`）。实测同一台机器跑 TF2：**峰值内存 138.6 MB → 113.6 MB，单款耗时 1269 ms → 855 ms**；8 路并发常驻内存从约 1.1 GB 降到约 0.9 GB。schema 解析抽到 `GameSchema`，界面与批量共用一份。
+- **慢源自动让位**：分块下载每块都限速止损（`--speed-limit 12288 --speed-time 12`），一块卡住就换下一个镜像重取这一块，不会让整包吊在最后一兆字节。
+- **界面小修**：批量窗口的复选框文案缩短（「只扫有成就的」「跳过已知无成就」），库里名字是 `"LIFE" not found` 这类脏数据的条目改显示为 `App <appId>`，不再把 Steam 的错误字符串当游戏名。
+
 ### 9. 在线更新检查（8.5.0）
+
 
 启动器左下角原来的「项目主页」按钮换成了「检查更新」，启动时自动查一次，国内、国外都能连上：
 

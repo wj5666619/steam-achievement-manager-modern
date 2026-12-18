@@ -37,6 +37,12 @@ jobs:
           dotnet build tools\Preview\SAM.Preview.csproj -c Release -v minimal --nologo
           dotnet build tools\WindowShot\WindowShot.csproj -c Release -v minimal --nologo
 
+      - name: 单元测试（纯逻辑，不连 Steam）
+        shell: pwsh
+        run: |
+          dotnet test SAM.Tests\SAM.Tests.csproj -c Release --nologo -v minimal
+          if ($LASTEXITCODE -ne 0) { throw "单元测试失败" }
+
       - name: 校验语言包键集一致
         shell: pwsh
         run: |
@@ -113,6 +119,12 @@ jobs:
           if ($rc -ge 8) { throw "robocopy 失败: $rc" }
           $global:LASTEXITCODE = 0
           Compress-Archive -Path (Join-Path $stage "*") -DestinationPath (Join-Path $out "SAM-Modern-$v-source.zip") -CompressionLevel Optimal
+
+          # 校验清单：两个包各一行 sha256，Release 里一起发出去
+          $sums = Get-ChildItem $out -Filter *.zip | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          }
+          $sums | Set-Content (Join-Path $out "SHA256SUMS.txt") -Encoding utf8NoBOM
           Get-ChildItem $out | ForEach-Object { "{0}  {1:N0} B" -f $_.Name, $_.Length }
 
       - name: 上传构建产物
@@ -122,6 +134,7 @@ jobs:
           path: |
             ${{ runner.temp }}/assets/SAM-Modern-*-win-x86.zip
             ${{ runner.temp }}/assets/SAM-Modern-*-source.zip
+            ${{ runner.temp }}/assets/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -133,4 +146,5 @@ jobs:
           files: |
             ${{ runner.temp }}/assets/SAM-Modern-*-win-x86.zip
             ${{ runner.temp }}/assets/SAM-Modern-*-source.zip
+            ${{ runner.temp }}/assets/SHA256SUMS.txt
           fail_on_unmatched_files: true

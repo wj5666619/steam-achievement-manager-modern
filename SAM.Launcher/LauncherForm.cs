@@ -592,7 +592,8 @@ namespace SAM.Launcher
                         PostUpdateText();
                     },
                     () => IsDisposed == true || System.Threading.Volatile.Read(ref _updateCancel) == 1,
-                    900);
+                    900,
+                    info.Sha256);
 
                 string staged = ok == true ? SAM.UI.UpdateService.ExtractExe(pack, staging) : null;
 

@@ -26,6 +26,8 @@ namespace SAM.Batch
         private readonly RoundedButton _stopButton;
         private readonly RoundedButton _reportButton;
         private readonly RoundedButton _closeButton;
+        private readonly RoundedButton _retryButton;
+        private readonly RoundedButton _restoreButton;
 
         private List<GameEntry> _entries;
         private CancellationTokenSource _cts;
@@ -36,7 +38,14 @@ namespace SAM.Batch
         // 只扫「本机已有成就数据」的游戏（快）；默认列整个库
         private bool _quickOnly = false; // 8.7.0：默认整库（2789 款），点一下会把库里的游戏全过一遍
 
+        // 断点续跑 / 增量：上次明确「没成就 / 不是自己的」30 天内不再白跑
+        private readonly BatchState _state = BatchState.Load();
+        private readonly HashSet<uint> _failedIds = new();
+        private readonly List<(uint AppId, string Backup)> _backups = new();
+        private bool _retryOnly;
+
         private CheckBox _quickOnlyBox;
+        private CheckBox _incrementalBox;
         private string _lastReport;
         private string _lastStatus;
 
@@ -52,7 +61,7 @@ namespace SAM.Batch
             Font = Theme.FontBase;
             BackColor = Theme.Window;
             ForeColor = Theme.Text;
-            ClientSize = new Size(720, 512);
+            ClientSize = new Size(720, 566);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -89,7 +98,7 @@ namespace SAM.Batch
 
             _grid = new ThemedDataGridView
             {
-                Bounds = new Rectangle(24, 88, 672, 300),
+                Bounds = new Rectangle(24, 88, 672, 288),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
@@ -116,12 +125,12 @@ namespace SAM.Batch
 
             _progress = new ThinProgress
             {
-                Bounds = new Rectangle(24, 396, 672, 8),
+                Bounds = new Rectangle(24, 384, 672, 8),
             };
 
             _quickOnlyBox = new CheckBox
             {
-                Bounds = new Rectangle(428, 410, 268, 22),
+                Bounds = new Rectangle(300, 396, 168, 24),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
                 BackColor = Color.Transparent,
@@ -130,9 +139,20 @@ namespace SAM.Batch
                 Checked = false,
             };
 
+            _incrementalBox = new CheckBox
+            {
+                Bounds = new Rectangle(476, 396, 220, 24),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleRight,
+                Checked = true,
+            };
+
             _statusLabel = new Label
             {
-                Bounds = new Rectangle(24, 412, 396, 20),
+                Bounds = new Rectangle(24, 398, 268, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
@@ -141,7 +161,7 @@ namespace SAM.Batch
 
             _startButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 446, 180, 42),
+                Bounds = new Rectangle(24, 432, 168, 42),
                 Accent = true,
                 CornerRadius = 9,
                 Font = Theme.FontStrong,
@@ -151,15 +171,33 @@ namespace SAM.Batch
 
             _stopButton = new RoundedButton
             {
-                Bounds = new Rectangle(216, 446, 120, 42),
+                Bounds = new Rectangle(200, 432, 96, 42),
                 CornerRadius = 9,
                 Ghost = true,
                 Enabled = false,
             };
 
+            _retryButton = new RoundedButton
+            {
+                Bounds = new Rectangle(304, 432, 132, 42),
+                CornerRadius = 9,
+                Ghost = true,
+                Enabled = false,
+                Font = Theme.FontSmall,
+            };
+
             _reportButton = new RoundedButton
             {
-                Bounds = new Rectangle(348, 446, 160, 42),
+                Bounds = new Rectangle(444, 432, 124, 42),
+                CornerRadius = 9,
+                Ghost = true,
+                Enabled = false,
+                Font = Theme.FontSmall,
+            };
+
+            _restoreButton = new RoundedButton
+            {
+                Bounds = new Rectangle(24, 486, 168, 42),
                 CornerRadius = 9,
                 Ghost = true,
                 Enabled = false,
@@ -168,7 +206,7 @@ namespace SAM.Batch
 
             _closeButton = new RoundedButton
             {
-                Bounds = new Rectangle(560, 446, 136, 42),
+                Bounds = new Rectangle(560, 486, 136, 42),
                 CornerRadius = 9,
                 Ghost = true,
             };
@@ -180,13 +218,18 @@ namespace SAM.Batch
             Controls.Add(_progress);
             Controls.Add(_statusLabel);
             Controls.Add(_quickOnlyBox);
+            Controls.Add(_incrementalBox);
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
+            Controls.Add(_retryButton);
             Controls.Add(_reportButton);
+            Controls.Add(_restoreButton);
             Controls.Add(_closeButton);
 
             _startButton.Click += OnStart;
             _stopButton.Click += (sender, e) => _cts?.Cancel();
+            _retryButton.Click += OnRetryFailed;
+            _restoreButton.Click += OnRestore;
             _reportButton.Click += OnOpenReport;
             _closeButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
@@ -305,7 +348,10 @@ namespace SAM.Batch
             _startButton.Text = Lang.T("batch.start");
             _stopButton.Text = Lang.T("batch.stop");
             _reportButton.Text = Lang.T("batch.openReport");
+            _retryButton.Text = Lang.T("batch.retryFailed");
+            _restoreButton.Text = Lang.T("batch.restore");
             _quickOnlyBox.Text = Lang.T("batch.quickOnly");
+            _incrementalBox.Text = Lang.T("batch.incremental");
             _closeButton.Text = Lang.T("batch.close");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
@@ -389,10 +435,30 @@ namespace SAM.Batch
                     }
                 }
 
+                // 「只重试失败」：把这一轮的名单缩到上次失败的那些，行号还沿用表格原来的行。
+                List<GameEntry> work = _entries;
+                if (_retryOnly == true)
+                {
+                    work = new List<GameEntry>(_failedIds.Count);
+                    foreach (GameEntry entry in _entries)
+                    {
+                        if (_failedIds.Contains(entry.AppId) == true)
+                        {
+                            work.Add(entry);
+                        }
+                    }
+
+                    if (work.Count == 0)
+                    {
+                        SetStatus(Lang.T("batch.retryNone"));
+                        return;
+                    }
+                }
+
                 _cts = new CancellationTokenSource();
 
                 // 自动化测试用：只处理前 N 款（正常运行时不会设置，等于整库全跑）。
-                int total = _entries.Count;
+                int total = work.Count;
                 int limit = 0;
                 if (int.TryParse(Environment.GetEnvironmentVariable("SAM_BATCH_LIMIT"), out limit) == true && limit > 0)
                 {
@@ -430,6 +496,26 @@ namespace SAM.Batch
 
                             GameEntry entry = _entries[index];
                             InvokeUi(() => SetResult(entry, Lang.T("batch.resultRunning")));
+
+                            // 增量：上次已经确认「没有成就数据 / 不是自己的」，30 天内别再白拉一个子进程。
+                            if (_retryOnly == false && _incrementalBox.Checked == true && _state.ShouldSkip(entry.AppId) == true)
+                            {
+                                int skippedNow;
+                                lock (gate)
+                                {
+                                    skipped++;
+                                    skippedNow = ++done;
+                                    lines[index] = $"{entry.Name}\t{entry.AppId}\tknown\t0\t0\t{Lang.T("batch.resultKnownEmpty")}";
+                                }
+
+                                InvokeUi(() =>
+                                {
+                                    SetResult(entry, Lang.T("batch.resultKnownEmpty"));
+                                    _progress.Value = Math.Min(skippedNow, _progress.Maximum);
+                                });
+
+                                continue;
+                            }
 
                             BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token).ConfigureAwait(false);
 
@@ -505,6 +591,27 @@ namespace SAM.Batch
                             {
                                 finished = ++done;
                                 lines[index] = $"{entry.Name}\t{entry.AppId}\t{kind}\t{result.Unlocked}\t{result.ProtectedSkipped}\t{text}";
+
+                                // 账本：断点续跑与增量都靠它；失败项单独记下来给「只重试失败」。
+                                _state.Record(entry.AppId, kind, result.Unlocked);
+                                if (string.Equals(kind, "failed", StringComparison.OrdinalIgnoreCase) == true)
+                                {
+                                    _failedIds.Add(entry.AppId);
+                                }
+                                else
+                                {
+                                    _failedIds.Remove(entry.AppId);
+                                }
+
+                                if (string.IsNullOrEmpty(result.Backup) == false)
+                                {
+                                    _backups.Add((entry.AppId, result.Backup));
+                                }
+
+                                if (finished % 25 == 0)
+                                {
+                                    _state.Save();
+                                }
                             }
 
                             InvokeUi(() =>
@@ -523,6 +630,8 @@ namespace SAM.Batch
 
                 await Task.WhenAll(jobs).ConfigureAwait(true);
 
+                _state.Save();
+
                 string summary = Lang.T("batch.summary", ok, skipped, failed, unlockedTotal);
                 SetStatus(summary);
 
@@ -537,14 +646,98 @@ namespace SAM.Batch
 
                 _lastReport = WriteReport(ordered, summary);
                 _reportButton.Enabled = _lastReport != null;
+                _retryButton.Enabled = _failedIds.Count > 0 && _running == false;
+                _restoreButton.Enabled = _backups.Count > 0 && _running == false;
             }
             finally
             {
                 _running = false;
                 _cts?.Dispose();
                 _cts = null;
+                _retryOnly = false;
                 UpdateButtons();
             }
+        }
+
+        /// <summary>只重试上一轮失败的那些（失败清单存在 BatchState 里，关掉窗口也还在）。</summary>
+        private async void OnRetryFailed(object sender, EventArgs e)
+        {
+            if (_running == true)
+            {
+                return;
+            }
+
+            if (_failedIds.Count == 0)
+            {
+                foreach (uint id in _state.FailedAppIds())
+                {
+                    _failedIds.Add(id);
+                }
+            }
+
+            if (_failedIds.Count == 0)
+            {
+                SetStatus(Lang.T("batch.retryNone"));
+                return;
+            }
+
+            _retryOnly = true;
+            OnStart(this, EventArgs.Empty);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>撤销本次解锁：把这一轮动过的游戏按各自快照还原回去。</summary>
+        private async void OnRestore(object sender, EventArgs e)
+        {
+            if (_running == true || _backups.Count == 0)
+            {
+                return;
+            }
+
+            var answer = MessageBox.Show(
+                this,
+                Lang.T("batch.restoreConfirm", _backups.Count),
+                Lang.T("batch.restore"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            _running = true;
+            UpdateButtons();
+            SetStatus(Lang.T("batch.restoreRunning", 0, _backups.Count));
+
+            int done = 0;
+            int restored = 0;
+
+            try
+            {
+                foreach ((uint appId, string backup) in _backups)
+                {
+                    BatchResult result = await GameRunner.RestoreAsync(appId, GameExePath, backup, System.Threading.CancellationToken.None)
+                        .ConfigureAwait(true);
+
+                    done++;
+                    if (string.Equals(result.Kind, "restored", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        restored++;
+                    }
+
+                    SetStatus(Lang.T("batch.restoreRunning", done, _backups.Count));
+                }
+            }
+            finally
+            {
+                _running = false;
+                _backups.Clear();
+                _restoreButton.Enabled = false;
+                UpdateButtons();
+            }
+
+            SetStatus(Lang.T("batch.restoreDone", restored));
         }
 
         /// <summary>同时跑几款：默认 8 条流水线，环境变量 SAM_BATCH_WORKERS 可改。</summary>
@@ -645,6 +838,8 @@ namespace SAM.Batch
         {
             _startButton.Enabled = _running == false;
             _stopButton.Enabled = _running == true;
+            _retryButton.Enabled = _running == false && _failedIds.Count > 0;
+            _restoreButton.Enabled = _running == false && _backups.Count > 0;
             _closeButton.Text = Lang.T("batch.close");
         }
 
@@ -652,9 +847,8 @@ namespace SAM.Batch
         {
             try
             {
-                string path = Path.Combine(
-                    AppContext.BaseDirectory,
-                    "batch-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                string baseName = Path.Combine(AppContext.BaseDirectory, "batch-report-" + stamp);
 
                 var builder = new System.Text.StringBuilder();
                 builder.AppendLine("Steam Achievement Manager " + Theme.TitleVersion + " · batch report");
@@ -667,12 +861,106 @@ namespace SAM.Batch
                     builder.AppendLine(line);
                 }
 
+                string path = baseName + ".txt";
                 File.WriteAllText(path, builder.ToString(), new System.Text.UTF8Encoding(true));
+
+                // 同一份数据再落两份机器可读的：CSV 直接丢进表格，JSON 给脚本/后续版本读。
+                WriteCsv(baseName + ".csv", lines);
+                WriteJson(baseName + ".json", summary, lines);
+
                 return path;
             }
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        private static void WriteCsv(string path, List<string> lines)
+        {
+            try
+            {
+                var builder = new System.Text.StringBuilder();
+                builder.AppendLine("game,appid,result,unlocked,protectedSkipped,text");
+                foreach (string line in lines)
+                {
+                    string[] cells = line.Split('\t');
+                    for (int index = 0; index < cells.Length; index++)
+                    {
+                        if (index > 0)
+                        {
+                            builder.Append(',');
+                        }
+
+                        builder.Append(Quote(cells[index]));
+                    }
+
+                    builder.AppendLine();
+                }
+
+                File.WriteAllText(path, builder.ToString(), new System.Text.UTF8Encoding(true));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static string Quote(string text)
+        {
+            text ??= string.Empty;
+            if (text.IndexOfAny(new[] { ',', '"', '\n', '\r' }) < 0)
+            {
+                return text;
+            }
+
+            return "\"" + text.Replace("\"", "\"\"") + "\"";
+        }
+
+        private static void WriteJson(string path, string summary, List<string> lines)
+        {
+            try
+            {
+                var items = new List<Dictionary<string, object>>(lines.Count);
+                foreach (string line in lines)
+                {
+                    string[] cells = line.Split('\t');
+                    if (cells.Length < 6)
+                    {
+                        continue;
+                    }
+
+                    items.Add(new Dictionary<string, object>
+                    {
+                        { "game", cells[0] },
+                        { "appId", cells[1] },
+                        { "result", cells[2] },
+                        { "unlocked", cells[3] },
+                        { "protectedSkipped", cells[4] },
+                        { "text", cells[5] },
+                    });
+                }
+
+                var document = new Dictionary<string, object>
+                {
+                    { "version", Theme.TitleVersion },
+                    { "generatedAt", DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ss") },
+                    { "summary", summary },
+                    { "games", items },
+                };
+
+                File.WriteAllText(
+                    path,
+                    System.Text.Json.JsonSerializer.Serialize(
+                        document,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            WriteIndented = true,
+                            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                        }),
+                    new System.Text.UTF8Encoding(false));
+            }
+            catch (Exception)
+            {
             }
         }
 

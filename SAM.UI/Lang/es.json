@@ -122,7 +122,6 @@
   "batch.title": "Desbloquear todo",
   "batch.subtitle": "Desbloquea todos los logros permitidos, juego por juego; protegidos o sin datos omitidos, 8 a la vez.",
   "batch.scanning": "Analizando los datos de logros locales…",
-
   "batch.scanProgress": "Analizando {0}/{1} · {2} juegos encontrados",
   "batch.found": "Se encontraron {0} juegos.",
   "batch.start": "Empezar",
@@ -148,7 +147,6 @@
   "app.badCommand": "Argumento desconocido: {0}\n\nUso: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Analizando la caché local de logros…",
   "picker.statusNoGames": "No hay caché de logros en local. Escribe un AppID en «Añadir juego».",
-  "batch.quickOnly": "Solo con datos locales",
   "announcement.title": "📢 Aviso",
   "announcement.star": "★ Si el proyecto te resulta útil, dale una Star en GitHub (clic para abrir)",
   "announcement.group": "🐧 Errores / comunidad: grupo QQ {0} (clic para copiar)",
@@ -164,7 +162,16 @@
   "update.failedTitle": "Error de actualización",
   "update.installing": "Instalando…",
   "update.downloading": "Descargando {0}%",
-    "update.speedLine": "Velocidad {0}",
+  "update.speedLine": "Velocidad {0}",
   "update.failedText": "No se pudo actualizar a {0}. Descárgala en {1}",
-  "update.install": "Instalar {0}"
+  "update.install": "Instalar {0}",
+  "batch.resultKnownEmpty": "Omitido (sin logros la última vez)",
+  "batch.retryNone": "No hay fallos que reintentar.",
+  "batch.restoreDone": "{0} juegos restaurados.",
+  "batch.restoreConfirm": "¿Restaurar {0} juegos al estado previo al desbloqueo? Los logros protegidos no se pueden revertir.",
+  "batch.restoreRunning": "Restaurando {0}/{1} …",
+  "batch.restore": "Deshacer esta sesión",
+  "batch.retryFailed": "Reintentar fallos",
+  "batch.incremental": "Omitir vacíos",
+  "batch.quickOnly": "Solo con logros"
 }

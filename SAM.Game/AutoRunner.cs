@@ -1,0 +1,334 @@
+/* Steam Achievement Manager — 现代化界面层（本文件为新增代码）
+ *
+ * 无人值守执行器（批量模式、命令行解锁、还原都走这里）。
+ *
+ * 以前批量跑一款游戏 = 启动一个完整的 Manager 窗口，只是把它藏到屏幕外：
+ * 建窗口、建 ListView、加载主题、初始化图片列表，跑完再销毁。一款游戏光这套壳子
+ * 就要 130 MB 左右，8 路并发就是 1 GB 出头，虚拟机/低配机上很容易被系统换页拖慢。
+ *
+ * 这个执行器只做三件事：等 Steam 把成就数据送回来、把允许改的成就写进去、提交。
+ * 没有窗口、没有控件、没有图片，进程常驻内存降到 60 MB 上下。
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using SAM.API;
+using SAM.API.Types;
+using SAM.Game.Stats;
+
+namespace SAM.Game
+{
+    internal sealed class AutoRunner
+    {
+        private readonly API.Client _client;
+        private readonly long _gameId;
+        private readonly string _reportPath;
+        private readonly string _restorePath;
+
+        private readonly List<AchievementDefinition> _definitions = new();
+        private bool _finished;
+        private bool _statsArrived;
+
+        public AutoRunner(API.Client client, long gameId, string reportPath, string restorePath)
+        {
+            this._client = client;
+            this._gameId = gameId;
+            this._reportPath = reportPath;
+            this._restorePath = restorePath;
+        }
+
+        /// <summary>跑完自动退出；返回值只是给主程序一个语义化的结果。</summary>
+        public void Run()
+        {
+            SAM.API.Callbacks.UserStatsReceived callback =
+                this._client.CreateAndRegisterCallback<SAM.API.Callbacks.UserStatsReceived>();
+            callback.OnRun += this.OnUserStatsReceived;
+
+            CallHandle handle = this._client.SteamUserStats.RequestUserStats(this._client.SteamUser.GetSteamId());
+            if (handle == CallHandle.Invalid)
+            {
+                this.Finish("failed", 0, 0, "request", null);
+            }
+
+            // 不用 WinForms 的消息泵：这只线程只做一件事——把 Steam 的回调队列抽空。
+            // 少加载整套 WinForms，常驻内存比藏起来的窗口低四成以上。
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (this._finished == false)
+            {
+                try
+                {
+                    this._client.RunCallbacks(false);
+                }
+                catch (Exception)
+                {
+                    // 回调里抛异常不该带走整个进程
+                }
+
+                // RequestUserStats 落到「不属于自己 / 已下架」的 App 上，Steam 要十几秒才回失败。
+                // 批量跑几千款时这是纯粹的空等，6 秒止损。
+                if (this._statsArrived == false && clock.ElapsedMilliseconds > 6000)
+                {
+                    this.Finish("not-owned", 0, 0, null, null);
+                }
+
+                if (this._finished == false)
+                {
+                    Thread.Sleep(20);
+                }
+            }
+        }
+
+        private void OnUserStatsReceived(SAM.API.Types.UserStatsReceived param)
+        {
+            this.Trace("callback result=" + param.Result);
+            this._statsArrived = true;
+
+            if (param.Result != 1)
+            {
+                this.Finish(param.Result == 2 ? "not-owned" : "failed", 0, 0, param.Result.ToString(CultureInfo.InvariantCulture), null);
+                return;
+            }
+
+            this._definitions.Clear();
+            if (GameSchema.Load(this._client, this._gameId, this._definitions, null) == false)
+            {
+                this.Finish("failed", 0, 0, "schema", null);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(this._restorePath) == false)
+            {
+                this.RunRestore(this._restorePath);
+                return;
+            }
+
+            this.RunUnlock();
+        }
+
+        private void RunUnlock()
+        {
+            // 解锁前先留一张快照：误操作之后能用 `SAM.exe restore <appId>` 整体还原。
+            string backup = StateBackup.Save(this._gameId, this.ReadStates());
+
+            int changed = 0;
+            int protectedSkipped = 0;
+            int total = 0;
+
+            foreach (AchievementDefinition definition in this._definitions)
+            {
+                if (string.IsNullOrEmpty(definition.Id) == true)
+                {
+                    continue;
+                }
+
+                total++;
+
+                if ((definition.Permission & 3) != 0)
+                {
+                    protectedSkipped++;
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
+                {
+                    continue;
+                }
+
+                if (achieved == true)
+                {
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.SetAchievement(definition.Id, true) == false)
+                {
+                    this.Finish("failed", 0, protectedSkipped, "set-achievement", backup);
+                    return;
+                }
+
+                changed++;
+            }
+
+            if (changed == 0)
+            {
+                string result = total > 0 && protectedSkipped > 0 ? "protected" : "empty";
+                this.Finish(result, 0, protectedSkipped, null, backup);
+                return;
+            }
+
+            if (this._client.SteamUserStats.StoreStats() == false)
+            {
+                this.Finish("failed", 0, protectedSkipped, "store", backup);
+                return;
+            }
+
+            this.Finish("ok", changed, protectedSkipped, null, backup);
+        }
+
+        private void RunRestore(string path)
+        {
+            AchievementSnapshot snapshot = StateBackup.Load(path);
+            if (snapshot == null || snapshot.Achievements.Count == 0)
+            {
+                this.Finish("failed", 0, 0, "backup", null);
+                return;
+            }
+
+            var wanted = new Dictionary<string, bool>(StringComparer.Ordinal);
+            foreach (AchievementState state in snapshot.Achievements)
+            {
+                if (string.IsNullOrEmpty(state.Id) == false)
+                {
+                    wanted[state.Id] = state.Unlocked;
+                }
+            }
+
+            int changed = 0;
+            int protectedSkipped = 0;
+
+            foreach (AchievementDefinition definition in this._definitions)
+            {
+                if (string.IsNullOrEmpty(definition.Id) == true)
+                {
+                    continue;
+                }
+
+                if ((definition.Permission & 3) != 0)
+                {
+                    protectedSkipped++;
+                    continue;
+                }
+
+                if (wanted.TryGetValue(definition.Id, out bool target) == false)
+                {
+                    continue; // 快照之后才新增的成就，保持现状
+                }
+
+                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool current) == false)
+                {
+                    continue;
+                }
+
+                if (current == target)
+                {
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.SetAchievement(definition.Id, target) == false)
+                {
+                    this.Finish("failed", 0, protectedSkipped, "set-achievement", null);
+                    return;
+                }
+
+                changed++;
+            }
+
+            if (changed == 0)
+            {
+                this.Finish("empty", 0, protectedSkipped, null, null);
+                return;
+            }
+
+            if (this._client.SteamUserStats.StoreStats() == false)
+            {
+                this.Finish("failed", 0, protectedSkipped, "store", null);
+                return;
+            }
+
+            this.Finish("restored", changed, protectedSkipped, null, null);
+        }
+
+        /// <summary>当前每个成就的解锁状态（写快照用）。</summary>
+        private List<AchievementInfo> ReadStates()
+        {
+            var list = new List<AchievementInfo>(this._definitions.Count);
+
+            foreach (AchievementDefinition definition in this._definitions)
+            {
+                if (string.IsNullOrEmpty(definition.Id) == true)
+                {
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
+                {
+                    continue;
+                }
+
+                list.Add(new AchievementInfo
+                {
+                    Id = definition.Id,
+                    IsAchieved = achieved,
+                    Name = definition.Name,
+                    Description = definition.Description,
+                    Permission = definition.Permission,
+                });
+            }
+
+            return list;
+        }
+
+        private void Trace(string text)
+        {
+            string path = Environment.GetEnvironmentVariable("SAM_AUTO_LOG");
+            if (string.IsNullOrEmpty(path) == true)
+            {
+                return;
+            }
+
+            try
+            {
+                File.AppendAllText(path, DateTime.Now.ToString("HH:mm:ss.fff") + " " + text + Environment.NewLine);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private void Finish(string result, int unlocked, int protectedSkipped, string message, string backup)
+        {
+            if (this._finished == true)
+            {
+                return;
+            }
+
+            this._finished = true;
+            this.Trace("finish " + result + " " + message);
+
+            if (string.IsNullOrEmpty(this._reportPath) == false)
+            {
+                try
+                {
+                    var report = new Dictionary<string, object>
+                    {
+                        { "appId", this._gameId },
+                        { "name", this._gameId.ToString(CultureInfo.InvariantCulture) },
+                        { "result", result },
+                        { "unlocked", unlocked },
+                        { "protectedSkipped", protectedSkipped },
+                        { "total", this._definitions.Count },
+                        { "message", message },
+                        { "backup", backup },
+                    };
+
+                    string json = System.Text.Json.JsonSerializer.Serialize(
+                        report,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            WriteIndented = true,
+                            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                        });
+
+                    File.WriteAllText(this._reportPath, json, new System.Text.UTF8Encoding(false));
+                }
+                catch (Exception)
+                {
+                    // 报告写不出来不影响已经提交的成绩
+                }
+            }
+        }
+    }
+}

@@ -85,8 +85,18 @@ namespace SAM.Batch
             }
             else
             {
-                ids = SteamLibrary.GetCandidateAppIds(steamPath, true);
+                // 起点是「该用户自己的 Steam 库」：库封面缓存 + 玩过的 + 已安装 + 有成就定义。
+                // 注册表里那份「这台机器见过的应用」不进库名单——它会把商店残留、
+                // 别人的共享包一起带进来，每多一条就要多问一次 Steam，纯属拖慢检测。
+                ids = SteamLibrary.GetLibraryAppIds(steamPath);
                 afterList = watch.ElapsedMilliseconds;
+
+                if (ids.Count < 50)
+                {
+                    // 库名单异常（新装的 Steam、资料还没预取完）时才退回大网兜底
+                    ids = SteamLibrary.GetCandidateAppIds(steamPath, true);
+                    Trace("library too small, fallback to registry candidates");
+                }
 
                 System.Threading.Tasks.Parallel.Invoke(
                     () => withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath),
@@ -161,6 +171,8 @@ namespace SAM.Batch
             // 真正要问 Steam 的部分：分片并行，每片一条独立连接。
             int connections = pending.Count < 60 ? 1 : Math.Min(MaxConnections, (pending.Count / 40) + 1);
             int finished = ids.Count - pending.Count;
+            int notOwnedCount = 0;
+            var otherTypes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             object gate = new object();
             var extras = new List<API.Client>();
             var threads = new List<Thread>();
@@ -204,6 +216,18 @@ namespace SAM.Batch
                             uint appId = pending[index];
                             LibraryEntry found = Query(bound, appId, quickOnly);
                             found.HasStats = withStats.Contains(appId);
+
+                            if (found.Owned == false && string.IsNullOrEmpty(found.Type) == true)
+                            {
+                                Interlocked.Increment(ref notOwnedCount);
+                            }
+                            else if (found.Owned == false)
+                            {
+                                lock (gate)
+                                {
+                                    otherTypes[found.Type] = otherTypes.TryGetValue(found.Type, out int seen) == true ? seen + 1 : 1;
+                                }
+                            }
 
                             lock (gate)
                             {
@@ -315,7 +339,15 @@ namespace SAM.Batch
             {
             }
 
+            var typeParts = new List<string>(otherTypes.Count);
+            foreach (KeyValuePair<string, int> pair in otherTypes)
+            {
+                typeParts.Add(pair.Key + "=" + pair.Value);
+            }
+
+            string typeStats = string.Join(",", typeParts);
             Trace($"ids={ids.Count} pending={pending.Count} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
+                  $"notOwned={notOwnedCount} otherTypes=[{typeStats}] " +
                   $"list={afterList}ms stats={afterStats - afterList}ms cache={afterCache - afterStats}ms " +
                   $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms boot={boot}ms");
 
@@ -349,11 +381,30 @@ namespace SAM.Batch
             return new GameEntry
             {
                 AppId = entry.AppId,
-                Name = string.IsNullOrWhiteSpace(entry.Name) == true
-                    ? entry.AppId.ToString(CultureInfo.InvariantCulture)
-                    : entry.Name,
+                Name = IsUsableName(entry.Name) == true
+                    ? entry.Name
+                    : "App " + entry.AppId.ToString(CultureInfo.InvariantCulture),
                 HasAchievementData = entry.HasStats,
             };
+        }
+
+        /// <summary>
+        /// 库里偶尔会有脏名字：清单是草稿、Steam 没查到这个 App 的名字时写成
+        /// `"LIFE" not found`，或者带引号把 VDF 行弄坏。这种名字不往界面上放。
+        /// </summary>
+        private static bool IsUsableName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) == true)
+            {
+                return false;
+            }
+
+            if (name.IndexOf('"') >= 0)
+            {
+                return false;
+            }
+
+            return name.IndexOf("not found", StringComparison.OrdinalIgnoreCase) < 0;
         }
 
         private static int CompareEntries(GameEntry a, GameEntry b)

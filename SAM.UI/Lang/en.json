@@ -122,7 +122,6 @@
   "batch.title": "Unlock every game",
   "batch.subtitle": "Unlocks every allowed achievement, game by game; protected or stat-less games skipped, 8 at a time.",
   "batch.scanning": "Scanning local achievement data…",
-
   "batch.scanProgress": "Scanning {0}/{1} · {2} games found",
   "batch.found": "Found {0} owned games.",
   "batch.start": "Start unlocking",
@@ -148,7 +147,6 @@
   "app.badCommand": "Unknown argument: {0}\n\nUsage: SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Scanning local achievement cache...",
   "picker.statusNoGames": "No local achievement cache found. Try typing an AppID under \"Add game\".",
-  "batch.quickOnly": "Only with local data (fast)",
   "announcement.title": "📢 Notice",
   "announcement.star": "★ If this project helps you, please give it a Star on GitHub (click to open)",
   "announcement.group": "🐧 Bug reports / community: QQ group {0} (click to copy)",
@@ -164,7 +162,16 @@
   "update.failedTitle": "Update failed",
   "update.installing": "Installing…",
   "update.downloading": "Downloading {0}%",
-    "update.speedLine": "Speed {0}",
+  "update.speedLine": "Speed {0}",
   "update.failedText": "Could not update to {0}. Download it manually from {1}",
-  "update.install": "Install {0}"
+  "update.install": "Install {0}",
+  "batch.resultKnownEmpty": "Skipped (no achievements last time)",
+  "batch.retryNone": "Nothing failed to retry.",
+  "batch.restoreDone": "Restored {0} games.",
+  "batch.restoreConfirm": "Restore {0} games to their pre-unlock state? Protected achievements cannot be reverted.",
+  "batch.restoreRunning": "Restoring {0}/{1} …",
+  "batch.restore": "Undo this run",
+  "batch.retryFailed": "Retry failed",
+  "batch.incremental": "Skip known-empty",
+  "batch.quickOnly": "Achievements only"
 }

@@ -122,7 +122,6 @@
   "batch.title": "Tout débloquer",
   "batch.subtitle": "Débloque tous les succès autorisés, jeu par jeu ; protégés ou sans données ignorés, 8 à la fois.",
   "batch.scanning": "Analyse des données d'achievements locales…",
-
   "batch.scanProgress": "Analyse {0}/{1} · {2} jeux trouvés",
   "batch.found": "{0} jeux possédés trouvés.",
   "batch.start": "Lancer le déblocage",
@@ -148,7 +147,6 @@
   "app.badCommand": "Argument inconnu : {0}\n\nUtilisation : SAM.exe picker · SAM.exe game <appId> · SAM.exe batch [--dry-run] [--auto-start]",
   "picker.statusScanning": "Analyse du cache local des succès…",
   "picker.statusNoGames": "Aucun cache de succès en local. Saisissez un AppID dans « Ajouter un jeu ».",
-  "batch.quickOnly": "Seulement données locales",
   "announcement.title": "📢 Annonce",
   "announcement.star": "★ Si ce projet vous est utile, laissez une Star sur GitHub (cliquez pour ouvrir)",
   "announcement.group": "🐧 Rapports de bug / communauté : groupe QQ {0} (cliquez pour copier)",
@@ -164,7 +162,16 @@
   "update.failedTitle": "Échec de la mise à jour",
   "update.installing": "Installation…",
   "update.downloading": "Téléchargement {0} %",
-    "update.speedLine": "Vitesse {0}",
+  "update.speedLine": "Vitesse {0}",
   "update.failedText": "Mise à jour vers {0} impossible. Téléchargez-la ici : {1}",
-  "update.install": "Installer {0}"
+  "update.install": "Installer {0}",
+  "batch.resultKnownEmpty": "Ignoré (vide la dernière fois)",
+  "batch.retryNone": "Aucun échec à réessayer.",
+  "batch.restoreDone": "{0} jeux restaurés.",
+  "batch.restoreConfirm": "Restaurer {0} jeux à leur état d'avant le déverrouillage ? Les succès protégés ne peuvent pas être rétablis.",
+  "batch.restoreRunning": "Restauration {0}/{1} …",
+  "batch.restore": "Annuler cette session",
+  "batch.retryFailed": "Réessayer les échecs",
+  "batch.incremental": "Ignorer vides connus",
+  "batch.quickOnly": "Avec succès"
 }

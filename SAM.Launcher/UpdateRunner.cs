@@ -47,7 +47,8 @@ namespace SAM.Launcher
                     }
                 },
                 null,
-                1800);
+                1800,
+                info.Sha256);
 
             if (quiet == false)
             {
