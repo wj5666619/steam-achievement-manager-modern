@@ -17,7 +17,7 @@ UpgradeBehavior: install
 Installers:
   - Architecture: x86
     InstallerUrl: https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86.zip
-    InstallerSha256: ACE36CF5300C33E3D16B14B6C26C56D36E218AC337F28C3B6541EFDFF2A1C473
-    FileSize: 41239602
+    InstallerSha256: 1DF48CDB42103BFB1B7DE178AB3DBB03F8DBDB736C63B134D44FCF3EBCDAFF79
+    FileSize: 41239948
 ManifestType: installer
 ManifestVersion: 1.6.0
