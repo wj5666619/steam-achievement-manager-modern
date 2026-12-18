@@ -762,7 +762,7 @@ namespace SAM.Game
 
                 // 图标已在内存里就直接用，否则按文件名收集起来，最后统一并发加载。
                 // 批量模式不显示窗口，图标一张都不需要下载——这一步在成就多的游戏上
-                // 能吃掉一两秒，全库 2789 款逐款跑时是主要开销。
+                // 能吃掉一两秒，全库逐款跑时是主要开销。
                 string iconName = this._AutoUnlock == true
                     ? null
                     : info.IsAchieved == true ? info.IconNormal : info.IconLocked;
