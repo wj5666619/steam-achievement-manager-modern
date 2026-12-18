@@ -30,18 +30,26 @@ namespace SAM.Launcher
                 return 0;
             }
 
-            string pack = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "SAM-Modern-" + info.Version.ToString(3) + "-win-x86.zip");
+            // 轻量版装的就该下轻量包（0.6 MB），别为了一个补丁去拉 41 MB 的完整包。
+            bool lite = SAM.UI.UpdateService.IsLiteInstall(SAM.UI.Self.ExecutablePath);
+            string suffix = lite == true ? "-win-x86-fd.zip" : "-win-x86.zip";
+
+            string pack = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "SAM-Modern-" + info.Version.ToString(3) + suffix);
             string staging = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "staged");
 
             bool domestic = SAM.UI.Lang.Current == "zh-Hans";
-            string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic, SAM.UI.AppSettings.UpdateSource);
+            string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic, SAM.UI.AppSettings.UpdateSource, lite);
+
+            // 轻量包的哈希与体积单独写在清单里；清单没写就别拿完整包的哈希去比对（必然对不上）。
+            string sha256 = (lite == true && info.HasLite == true) ? info.Sha256Lite : info.Sha256;
+            long expectBytes = (lite == true && info.HasLite == true) ? info.BytesLite : info.Bytes;
 
             // 分块下载时哪家镜像真的供上了数据，就把它记住，下次先问它。
             string usedUrl = null;
             bool ok = SAM.UI.UpdateService.DownloadFast(
                 urls,
                 pack,
-                0,
+                expectBytes,
                 (got, size) =>
                 {
                     if (quiet == false && size > 0)
@@ -51,7 +59,7 @@ namespace SAM.Launcher
                 },
                 null,
                 1800,
-                info.Sha256,
+                sha256,
                 url =>
                 {
                     if (usedUrl == null)
@@ -86,7 +94,7 @@ namespace SAM.Launcher
             }
 
             string staged = SAM.UI.UpdateService.ExtractExe(pack, staging);
-            if (string.IsNullOrEmpty(staged) == true || IsUsableExe(staged) == false)
+            if (string.IsNullOrEmpty(staged) == true || IsUsableExe(staged, lite) == false)
             {
                 return 2;
             }
@@ -124,7 +132,7 @@ namespace SAM.Launcher
             }
 
             // 替换完先自检：大小不合理就别急着启动，直接把旧的换回来。
-            if (IsUsableExe(exe) == false)
+            if (IsUsableExe(exe, lite) == false)
             {
                 Restore(backup, exe);
                 return 3;
@@ -139,13 +147,17 @@ namespace SAM.Launcher
             return 0;
         }
 
-        /// <summary>新的 exe 至少要比一个空壳大；解包失败常常只剩几 KB。</summary>
-        private static bool IsUsableExe(string path)
+        /// <summary>
+        /// 新的 exe 至少要像个真的程序：完整包 46 MB、轻量包 1 MB，
+        /// 所以下限按形态给（完整包 1 MB，轻量包 300 KB），解包失败常常只剩几 KB。
+        /// </summary>
+        private static bool IsUsableExe(string path, bool lite)
         {
             try
             {
                 var file = new FileInfo(path);
-                return file.Exists == true && file.Length > 1L * 1024 * 1024;
+                long floor = lite == true ? 300L * 1024 : 1024L * 1024;
+                return file.Exists == true && file.Length > floor;
             }
             catch (Exception)
             {
