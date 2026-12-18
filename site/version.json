@@ -3,8 +3,8 @@
   "tag": "v8.9.1",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
   "notes": "8.9.1：更新器按形态取包——轻量版自动下 0.6 MB 轻量包、完整版下完整包；清单新增 sha256Lite / bytesLite / downloadsLite，打包脚本自动回写；自检门槛按形态给（完整 1 MB / 轻量 300 KB）；单元测试 38 项",
-  "sha256": "ace36cf5300c33e3d16b14b6c26c56d36e218ac337f28c3b6541efdff2a1c473",
-  "bytes": 41239602,
+  "sha256": "1df48cdb42103bfb1b7de178ab3dbb03f8dbdb736c63b134d44fcf3ebcdaff79",
+  "bytes": 41239948,
   "downloads": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86.zip",
@@ -12,8 +12,8 @@
     "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86.zip",
     "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86.zip"
   ],
-  "sha256Lite": "cffd99cd920f27fd8060980942ee722c9edc54a6ea34e47051a330e2d5942fbe",
-  "bytesLite": 671160,
+  "sha256Lite": "6ffb9b5a1cdd0158084e3ef8a30f37d39f0f5b8540b94af562a9b9c5724c4abc",
+  "bytesLite": 673020,
   "downloadsLite": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86-fd.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.1/SAM-Modern-8.9.1-win-x86-fd.zip",
