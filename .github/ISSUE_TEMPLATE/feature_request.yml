@@ -1,0 +1,38 @@
+name: 功能建议
+description: 想要的新功能、觉得不顺手的交互
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 现在卡在哪
+      description: 描述使用场景，比「加个按钮」有用得多
+      placeholder: 想按「最近玩过」排序，现在只能看名字
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你希望的解法
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及位置
+      options:
+        - 启动器 / 更新
+        - 游戏选择器
+        - 成就管理器
+        - 全库一键解锁
+        - 命令行 / 自动化
+        - 文档 / 官网
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: 有没有别的工具这么做过（可选）
+      description: 有参考实现时，改起来快很多

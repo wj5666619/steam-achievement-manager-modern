@@ -17,10 +17,10 @@
     <Authors>Gibbed</Authors>
     <Product>Steam Achievement Manager</Product>
     <Copyright>Copyright © Gibbed 2019–2026 · Modernized fork</Copyright>
-    <Version>8.8.0</Version>
-    <AssemblyVersion>8.8.0.0</AssemblyVersion>
-    <FileVersion>8.8.0.0</FileVersion>
-    <RepositoryUrl>https://github.com/gibbed/SteamAchievementManager/</RepositoryUrl>
+    <Version>8.9.0</Version>
+    <AssemblyVersion>8.9.0.0</AssemblyVersion>
+    <FileVersion>8.9.0.0</FileVersion>
+    <RepositoryUrl>https://github.com/wj5666619/steam-achievement-manager-modern</RepositoryUrl>
     <RepositoryType>Git</RepositoryType>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- 关闭仅与分析器/旧框架相关的告警噪音 -->

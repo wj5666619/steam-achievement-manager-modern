@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Achievement Manager · современная сборка</title>
+<meta name="description" content="Современная сборка Steam Achievement Manager: один exe, тёмный интерфейс, разблокировка всей библиотеки одним щелчком, пять языков, встроенное обновление.">
+<link rel="canonical" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Steam Achievement Manager · современная сборка">
+<meta property="og:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="zh-CN" href="https://wj5666619.github.io/steam-achievement-manager-modern/">
+<link rel="alternate" hreflang="en" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
+<link rel="alternate" hreflang="fr" href="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
+<link rel="alternate" hreflang="ru" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
+<link rel="alternate" hreflang="es" href="https://wj5666619.github.io/steam-achievement-manager-modern/es.html">
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root{--bg:#0b1016;--panel:#111922;--line:rgba(255,255,255,.08);--text:#e7eef6;--dim:#9db0c2;--accent:#4fa3ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 520px at 10% -10%,rgba(79,163,255,.13),transparent 60%),var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;line-height:1.7}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 22px 70px}
+  nav{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--dim)}
+  nav a{color:var(--dim);text-decoration:none}
+  nav .brand{display:flex;gap:10px;align-items:center;color:var(--text);font-weight:700;margin-right:auto}
+  nav img{width:28px;height:28px;border-radius:8px}
+  .btn{display:inline-block;padding:11px 20px;border-radius:10px;background:linear-gradient(180deg,#5aaaff,#3f8ee0);color:#04121f;font-weight:700;text-decoration:none}
+  .ghost{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none}
+  header{padding:52px 0 30px}
+  h1{font-size:clamp(28px,4vw,44px);margin:0 0 14px;letter-spacing:-.5px}
+  .lead{color:var(--dim);font-size:17px;max-width:680px;margin:0 0 26px}
+  h2{font-size:21px;margin:44px 0 14px}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{border:1px solid var(--line);background:rgba(17,25,34,.72);border-radius:14px;padding:18px}
+  .card h3{margin:0 0 8px;font-size:15.5px}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  img.shot{width:100%;border:1px solid var(--line);border-radius:14px;margin-top:10px}
+  code{background:#0d141b;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+  footer{margin-top:56px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+  .langs a{margin-right:10px;color:var(--dim);text-decoration:none;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <span class="brand"><img src="assets/logo.png" alt="">SAM · modern</span>
+    <a href="index.html">中文</a>
+    <a href="en.html">EN</a>
+    <a href="fr.html">FR</a>
+    <a href="ru.html" style="color:var(--text)">RU</a>
+    <a href="es.html">ES</a>
+    <a href="changelog.html">Изменения</a>
+  </nav>
+
+  <header>
+    <h1>Steam Achievement Manager<br>современная сборка</h1>
+    <p class="lead">Та же логика, что и в оригинале Gibbed, перенесённая на .NET 10: один exe, тёмный интерфейс,
+    разблокировка всей библиотеки одним щелчком. Защищённые достижения пропускаются с пояснением, обработка идёт дальше.</p>
+    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Скачать</a>
+    <a class="ghost" href="https://github.com/wj5666619/steam-achievement-manager-modern">Исходный код</a>
+  </header>
+
+  <h2>Что умеет</h2>
+  <div class="grid">
+    <div class="card"><h3>Вся библиотека</h3><p>Читает реальную библиотеку Steam (librarycache, localconfig, манифесты) и отбрасывает DLC, саундтреки и инструменты по типу приложения.</p></div>
+    <div class="card"><h3>Продолжение после сбоя</h3><p>Журнал <code>batch-state.json</code> хранит результаты: остановили или пропало питание — следующий запуск продолжит с места.</p></div>
+    <div class="card"><h3>Снимок и откат</h3><p>Перед записью сохраняется снимок состояния (последние 5). Откат всей серии — кнопкой или командой <code>SAM.exe restore &lt;appId&gt;</code>.</p></div>
+    <div class="card"><h3>Встроенное обновление</h3><p>Десять источников манифеста опрашиваются параллельно, загрузка блоками с разных зеркал, проверка SHA-256 и откат на старый exe, если новый не запускается.</p></div>
+  </div>
+
+  <h2>Скриншоты</h2>
+  <img class="shot" src="assets/launcher.png" alt="Лаунчер">
+  <img class="shot" src="assets/batch-run.png" alt="Пакетная разблокировка">
+
+  <h2>Командная строка</h2>
+  <div class="card">
+    <p><code>SAM.exe batch --headless --yes --report out.json</code><br>
+    Без окна, прогресс в stdout, код возврата 0/1/2. <code>--only-failed</code> повторяет только неудачные.<br>
+    <code>SAM.exe update</code> — проверить, скачать и установить обновление.</p>
+  </div>
+
+  <h2>Требования</h2>
+  <div class="card">
+    <p>Windows 10/11 x64, установленный и запущенный Steam. Основной архив — 41 МБ (автономный, x86). Есть лёгкий
+    пакет ~2 МБ (нужен .NET 10 Desktop Runtime). Exe не подписан: при первом запуске SmartScreen попросит подтверждение.</p>
+  </div>
+
+  <footer>
+    <div class="langs">
+      <a href="index.html">中文</a><a href="en.html">English</a><a href="fr.html">Français</a><a href="ru.html">Русский</a><a href="es.html">Español</a>
+    </div>
+    <p>На основе <a href="https://github.com/gibbed/SteamAchievementManager" style="color:var(--accent)">gibbed/SteamAchievementManager</a>.
+    Все скриншоты на сайте — концептуальные макеты, личные библиотеки не публикуются.</p>
+  </footer>
+</div>
+</body>
+</html>

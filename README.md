@@ -1,7 +1,12 @@
 # Steam Achievement Manager · 现代翻新版
 
 [![build](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml/badge.svg)](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/build.yml)
-[![pages](https://github.com/wj5666619/steam-achievement-manager-modern/actions/workflows/pages.yml/badge.svg)](https://wj5666619.github.io/steam-achievement-manager-modern/)
+[![release](https://img.shields.io/github/v/release/wj5666619/steam-achievement-manager-modern?label=release&color=4fa3ff)](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/wj5666619/steam-achievement-manager-modern/total?color=5ad19a)](https://github.com/wj5666619/steam-achievement-manager-modern/releases)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x86-0078d4)](#readme)
+[![license](https://img.shields.io/github/license/wj5666619/steam-achievement-manager-modern?color=f0b455)](LICENSE.txt)
+
+**简体中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [官网](https://wj5666619.github.io/steam-achievement-manager-modern/)
 
 Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计数据的轻量工具。**本项目是 [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) 的翻新版本**：运行框架升级到现代 .NET，界面重做为 Steam 风格深色主题，**成就/统计的读写逻辑与原版一致**，并在此基础上把“一键解锁”做到底——单个游戏一键解锁并保存、**整个游戏库一键解锁（受保护的游戏自动跳过、继续下一款）**，以及五种工作语言。
 
@@ -10,7 +15,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 > 1. 如果觉得这个项目有用，请在 GitHub 上点个 Star 支持一下 → [项目主页](https://github.com/wj5666619/steam-achievement-manager-modern)
 > 2. Bug 反馈与交流群：🐧 QQ **1090095824** ・ ✈️ 电报群 [t.me/wj5666619](https://t.me/wj5666619)
 
-从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 44 MB），靠第一条参数切换角色。
+从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 46 MB；另有一个约 1 MB 的轻量包，需装 .NET 10 桌面运行时），靠第一条参数切换角色。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
 
@@ -18,11 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.8.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.8.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.8.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 

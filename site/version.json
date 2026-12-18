@@ -1,15 +1,15 @@
 {
-  "version": "8.8.0",
-  "tag": "v8.8.0",
+  "version": "8.9.0",
+  "tag": "v8.9.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.8.0：更新包加 SHA-256 校验；解锁前自动快照、可一键撤销；批量断点续跑 + 增量跳过 + 只重试失败；报告同时输出 txt/csv/json；自动模式不再建窗口（单款内存 138→114 MB、耗时 1.27→0.86 s）；镜像分块下载带慢源自动切换；发布附 SHA256SUMS",
-  "sha256": "04f72faace45b688fa7bfa6028e921fb6db16f3eeef013c6a41f63af2c38d1ad",
-  "bytes": 41247767,
+  "notes": "8.9.0：命令行无人值守（batch --headless --yes，退出码 0/1/2）；更新器记住上次成功的源、下载后长度+SHA-256 双校验、新包起不来自动回滚；新增约 1 MB 轻量包（依赖 .NET 10 桌面运行时）；并发按可用内存与核数自动计算；单元测试扩到 31 项；官网补齐分享卡、多语言页与站点地图",
+  "sha256": "03451596ea8f3cd5eef9f24e1a73ea80455dc436128911ba6475ce3f0bab8591",
+  "bytes": 41238556,
   "downloads": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.8.0/SAM-Modern-8.8.0-win-x86.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.8.0/SAM-Modern-8.8.0-win-x86.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.8.0/SAM-Modern-8.8.0-win-x86.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.8.0/SAM-Modern-8.8.0-win-x86.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.8.0/SAM-Modern-8.8.0-win-x86.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip"
   ]
 }

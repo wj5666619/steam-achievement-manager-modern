@@ -1,0 +1,73 @@
+name: Bug 反馈
+description: 程序崩溃、功能不对、界面异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先确认两件事：**是不是最新版本**（启动器左下角有版本号）、**是不是把 SAM.exe 放进了 Steam 目录**（必须放在 Steam 目录之外）。
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 启动器左下角，或 SAM.exe 文件属性里的版本
+      placeholder: 8.9.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 系统
+      placeholder: Windows 11 23H2 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出问题的位置
+      options:
+        - 启动器 / 检查更新
+        - 游戏选择器（封面、列表）
+        - 成就管理器（单款游戏）
+        - 全库一键解锁（批量）
+        - 语言 / 界面显示
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 实际发生了什么，报错原文（含退出码）请贴全
+    validations:
+      required: true
+  - type: textarea
+    id: expect
+    attributes:
+      label: 期望
+      placeholder: 应该出现什么
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 SAM.exe
+        2. 点「整库一键解锁」
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 报告文件（可选）
+      description: 批量窗口点「打开报告」会生成 txt/csv/json，可以只贴失败那几行
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 自查
+      options:
+        - label: 已经是最新版本
+          required: true
+        - label: SAM.exe 不在 Steam 安装目录里
+          required: true

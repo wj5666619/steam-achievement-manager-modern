@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 QQ 群（1090095824）
+    url: https://qm.qq.com/q/9KzXW1nT6u
+    about: 安装、使用、账号风控这类问题，群里问更快
+  - name: ✈️ Telegram 群组
+    url: https://t.me/wj5666619
+    about: 海外用户、更新慢、镜像失效反馈
+  - name: 📖 使用与构建说明
+    url: https://github.com/wj5666619/steam-achievement-manager-modern#readme
+    about: 先看看 README，多数问题里面有答案

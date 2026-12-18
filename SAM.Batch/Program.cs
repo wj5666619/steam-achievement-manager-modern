@@ -6,28 +6,84 @@ namespace SAM.Batch
 {
     public static class Program
     {
-        /// <summary>角色：batch [--dry-run] [--auto-start]。单 exe 下由 SAM.Program 分发。</summary>
+        /// <summary>
+        /// 角色：batch [--headless] [--dry-run] [--auto-start] [--yes] [--only-failed] [--quick] [--report &lt;path&gt;] [--json]。
+        /// 单 exe 下由 SAM.Program 分发。--headless 时不建任何窗口，退出码 0/1/2。
+        /// </summary>
         public static void Run(string[] args)
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-
             bool dryRun = false;
             bool autoStart = false;
+            var options = new BatchCliOptions();
+            bool headless = false;
+
             foreach (string argument in args)
             {
-                if (string.Equals(argument, "--dry-run", StringComparison.OrdinalIgnoreCase) == true)
+                string value = argument ?? "";
+                if (string.Equals(value, "--dry-run", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     dryRun = true;
+                    headless = true; // 只看清单，本来就不需要窗口
                 }
-                else if (string.Equals(argument, "--auto-start", StringComparison.OrdinalIgnoreCase) == true)
+                else if (string.Equals(value, "--auto-start", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     autoStart = true;
                 }
+                else if (string.Equals(value, "--headless", StringComparison.OrdinalIgnoreCase) == true ||
+                         string.Equals(value, "--yes", StringComparison.OrdinalIgnoreCase) == true ||
+                         string.Equals(value, "-y", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    headless = true;
+                }
+                else if (string.Equals(value, "--only-failed", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.OnlyFailed = true;
+                }
+                else if (string.Equals(value, "--quick", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.QuickOnly = true;
+                }
+                else if (string.Equals(value, "--no-incremental", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.Incremental = false;
+                }
+                else if (string.Equals(value, "--json", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.JsonToStdout = true;
+                }
+                else if (value.StartsWith("--report=", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.ReportPath = value.Substring("--report=".Length).Trim('"');
+                }
             }
+
+            // --report <path>（空格分隔写法）
+            for (int index = 0; index < args.Length - 1; index++)
+            {
+                if (string.Equals(args[index], "--report", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    options.ReportPath = args[index + 1]?.Trim('"');
+                }
+
+                if (string.Equals(args[index], "--limit", StringComparison.OrdinalIgnoreCase) == true &&
+                    int.TryParse(args[index + 1], out int limit) == true)
+                {
+                    options.Limit = limit;
+                }
+            }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
 
             if (API.Steam.GetInstallPath() == Self.Directory)
             {
+                if (headless == true)
+                {
+                    Console.Error.WriteLine("SAM.exe 不能放在 Steam 安装目录里运行。");
+                    Environment.ExitCode = 2;
+                    return;
+                }
+
                 MessageBox.Show(
                     Lang.T("app.steamDirectory"),
                     Lang.T("common.error"),
@@ -44,6 +100,13 @@ namespace SAM.Batch
                 }
                 catch (API.ClientInitializeException e)
                 {
+                    if (headless == true)
+                    {
+                        Console.Error.WriteLine("Steam 未运行或未登录。" + (string.IsNullOrEmpty(e.Message) == true ? "" : " (" + e.Message + ")"));
+                        Environment.ExitCode = 2;
+                        return;
+                    }
+
                     MessageBox.Show(
                         Lang.T("app.noSteam") + (string.IsNullOrEmpty(e.Message) == true ? "" : "\n\n(" + e.Message + ")"),
                         Lang.T("common.error"),
@@ -53,11 +116,24 @@ namespace SAM.Batch
                 }
                 catch (DllNotFoundException)
                 {
+                    if (headless == true)
+                    {
+                        Console.Error.WriteLine("找不到 steamclient.dll，请确认 Steam 客户端已安装。");
+                        Environment.ExitCode = 2;
+                        return;
+                    }
+
                     MessageBox.Show(
                         Lang.T("app.unexpected"),
                         Lang.T("common.error"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
+                    return;
+                }
+
+                if (headless == true)
+                {
+                    Environment.ExitCode = BatchCli.Run(client, options);
                     return;
                 }
 

@@ -14,6 +14,10 @@ namespace SAM.UI
         {
             [JsonPropertyName("language")]
             public string Language { get; set; }
+
+            /// <summary>上次成功下载更新的源主机（例如 gh-proxy.org），下次排到前面。</summary>
+            [JsonPropertyName("updateSource")]
+            public string UpdateSource { get; set; }
         }
 
         private static Model _Model;
@@ -59,6 +63,13 @@ namespace SAM.UI
         {
             get => Instance.Language;
             set => Instance.Language = value;
+        }
+
+        /// <summary>上次成功下载过的更新源主机；没有就是 null。</summary>
+        public static string UpdateSource
+        {
+            get => Instance.UpdateSource;
+            set => Instance.UpdateSource = value;
         }
 
         public static void Save()

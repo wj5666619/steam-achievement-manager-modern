@@ -159,6 +159,12 @@ namespace SAM.UI
         /// <summary>按偏好排好序的下载地址：首选在前，其余作为失败后的备用。</summary>
         public static string[] PickDownloads(UpdateInfo info, bool preferMirror)
         {
+            return PickDownloads(info, preferMirror, null);
+        }
+
+        /// <summary>把上次成功过的源提到最前面（分块下载时它也会先被探测）。</summary>
+        public static string[] PickDownloads(UpdateInfo info, bool preferMirror, string preferredHost)
+        {
             if (info == null || info.Downloads == null || info.Downloads.Length == 0)
             {
                 return new[] { ReleasesPage };
@@ -206,6 +212,17 @@ namespace SAM.UI
             if (ordered.Count == 0)
             {
                 ordered.Add(ReleasesPage);
+            }
+
+            if (string.IsNullOrWhiteSpace(preferredHost) == false && ordered.Count > 1)
+            {
+                int hit = ordered.FindIndex(url => url.IndexOf(preferredHost, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (hit > 0)
+                {
+                    string warm = ordered[hit];
+                    ordered.RemoveAt(hit);
+                    ordered.Insert(0, warm);
+                }
             }
 
             return ordered.ToArray();
@@ -345,7 +362,7 @@ namespace SAM.UI
         /// 单连接只有几十 KB/s 的环境（国内直连被限速）能叠出数倍吞吐；某块卡住就自动换下一个源重试同一块，不用从头再来。
         /// 全部完成后再按顺序拼回整包，并校验是不是真的 zip。
         /// </summary>
-        public static bool DownloadFast(string[] urls, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds, string sha256 = null)
+        public static bool DownloadFast(string[] urls, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds, string sha256 = null, Action<string> sourceSeen = null)
         {
             try
             {
@@ -390,6 +407,14 @@ namespace SAM.UI
                             IsZip(destPath) == true &&
                             Verify(destPath, sha256) == true)
                         {
+                            try
+                            {
+                                sourceSeen?.Invoke(url);
+                            }
+                            catch (Exception)
+                            {
+                            }
+
                             return true;
                         }
                     }
@@ -489,6 +514,7 @@ namespace SAM.UI
                             string part = Path.Combine(partsDirectory, index.ToString("000"));
 
                             bool ok = false;
+                            string usedUrl = null;
                             int attempts = Math.Max(3, sources.Count);
                             for (int attempt = 0; attempt < attempts && ok == false; attempt++)
                             {
@@ -500,10 +526,25 @@ namespace SAM.UI
                                 // 第 0 次用离自己最近的快源，之后逐个换，避免所有人和慢源死磕。
                                 string url = sources[(index + seed + attempt) % sources.Count];
                                 ok = DownloadRange(url, part, start, end, expected, timeoutSeconds);
+                                if (ok == true)
+                                {
+                                    usedUrl = url;
+                                }
                             }
 
                             if (ok == true)
                             {
+                                if (usedUrl != null && sourceSeen != null)
+                                {
+                                    try
+                                    {
+                                        sourceSeen(usedUrl);
+                                    }
+                                    catch (Exception)
+                                    {
+                                    }
+                                }
+
                                 lock (resultLock)
                                 {
                                     done[index] = true;

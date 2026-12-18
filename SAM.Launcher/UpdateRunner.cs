@@ -10,6 +10,7 @@ namespace SAM.Launcher
     /// <summary>
     /// 命令行与界面共用的「检查 → 下载 → 就地替换 → 重启」全流程。
     /// <c>SAM.exe update</c> 走这里；启动器左下角按钮也复用同一套服务。
+    /// 8.9.0 起：记住上次成功的源、替换后自检，起不来就回滚到旧 exe。
     /// </summary>
     public static class UpdateRunner
     {
@@ -33,8 +34,10 @@ namespace SAM.Launcher
             string staging = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "staged");
 
             bool domestic = SAM.UI.Lang.Current == "zh-Hans";
-            string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic);
+            string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic, SAM.UI.AppSettings.UpdateSource);
 
+            // 分块下载时哪家镜像真的供上了数据，就把它记住，下次先问它。
+            string usedUrl = null;
             bool ok = SAM.UI.UpdateService.DownloadFast(
                 urls,
                 pack,
@@ -48,7 +51,14 @@ namespace SAM.Launcher
                 },
                 null,
                 1800,
-                info.Sha256);
+                info.Sha256,
+                url =>
+                {
+                    if (usedUrl == null)
+                    {
+                        usedUrl = url;
+                    }
+                });
 
             if (quiet == false)
             {
@@ -60,17 +70,32 @@ namespace SAM.Launcher
                 return 2;
             }
 
+            if (string.IsNullOrWhiteSpace(usedUrl) == false)
+            {
+                try
+                {
+                    if (Uri.TryCreate(usedUrl, UriKind.Absolute, out Uri parsed) == true)
+                    {
+                        SAM.UI.AppSettings.UpdateSource = parsed.Host;
+                        SAM.UI.AppSettings.Save();
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+
             string staged = SAM.UI.UpdateService.ExtractExe(pack, staging);
-            if (string.IsNullOrEmpty(staged) == true)
+            if (string.IsNullOrEmpty(staged) == true || IsUsableExe(staged) == false)
             {
                 return 2;
             }
 
             string exe = SAM.UI.Self.ExecutablePath;
+            string backup = exe + ".old";
 
             try
             {
-                string backup = exe + ".old";
                 if (File.Exists(backup) == true)
                 {
                     File.Delete(backup);
@@ -84,7 +109,7 @@ namespace SAM.Launcher
                 }
                 catch (Exception)
                 {
-                    File.Move(backup, exe);
+                    Restore(backup, exe);
                     throw;
                 }
             }
@@ -98,6 +123,60 @@ namespace SAM.Launcher
                 return 3;
             }
 
+            // 替换完先自检：大小不合理就别急着启动，直接把旧的换回来。
+            if (IsUsableExe(exe) == false)
+            {
+                Restore(backup, exe);
+                return 3;
+            }
+
+            if (StartUpdated(exe) == false)
+            {
+                Restore(backup, exe);
+                return 3;
+            }
+
+            return 0;
+        }
+
+        /// <summary>新的 exe 至少要比一个空壳大；解包失败常常只剩几 KB。</summary>
+        private static bool IsUsableExe(string path)
+        {
+            try
+            {
+                var file = new FileInfo(path);
+                return file.Exists == true && file.Length > 1L * 1024 * 1024;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void Restore(string backup, string exe)
+        {
+            try
+            {
+                if (File.Exists(backup) == false)
+                {
+                    return;
+                }
+
+                if (File.Exists(exe) == true)
+                {
+                    File.Delete(exe);
+                }
+
+                File.Move(backup, exe);
+            }
+            catch (Exception)
+            {
+                // 回滚失败时旧 exe 还以 .old 留在同目录，用户可以手动改名救回来
+            }
+        }
+
+        private static bool StartUpdated(string exe)
+        {
             try
             {
                 Process.Start(new ProcessStartInfo(exe)
@@ -105,12 +184,12 @@ namespace SAM.Launcher
                     UseShellExecute = true,
                     WorkingDirectory = Path.GetDirectoryName(exe),
                 });
+                return true;
             }
             catch (Exception)
             {
+                return false;
             }
-
-            return 0;
         }
     }
 }

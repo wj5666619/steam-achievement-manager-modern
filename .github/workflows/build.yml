@@ -29,6 +29,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: 缓存 NuGet 包
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: 依赖漏洞检查（只提示，不阻断）
+        shell: pwsh
+        continue-on-error: true
+        run: dotnet list SAM.sln package --vulnerable --include-transitive
+
       - name: 还原并编译
         shell: pwsh
         run: |
@@ -89,9 +101,41 @@ jobs:
           if ($others) { throw ("dist 里还有多余 exe: " + ($others.Name -join ", ")) }
           "dist 内容: " + ((Get-ChildItem dist | ForEach-Object { $_.Name }) -join ", ")
 
+      - name: 代码签名（配了证书才执行）
+        shell: pwsh
+        env:
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGN_PFX_BASE64)) {
+            Write-Host "未配置 SIGN_PFX_BASE64，跳过签名（发布包会触发 SmartScreen 未知发布者提示）"
+            exit 0
+          }
+
+          $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          $tool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -like "*x64*" } | Select-Object -First 1).FullName
+          if (-not $tool) { throw "找不到 signtool.exe" }
+
+          & $tool sign /fd SHA256 /f $pfx /p $env:SIGN_PFX_PASSWORD /tr http://timestamp.digicert.com /td SHA256 dist\SAM.exe
+          if ($LASTEXITCODE -ne 0) { throw "签名失败" }
+          Remove-Item $pfx -Force
+          Write-Host "已签名 dist\SAM.exe"
+
       - name: 工具自测（跳过需要桌面的窗口用例）
         shell: pwsh
         run: .\tools\run-tools-test.ps1 -SkipWindow
+
+      - name: 发布轻量包 SAM.exe（x86 依赖运行时）
+        shell: pwsh
+        run: |
+          if (Test-Path dist-fd) { Remove-Item dist-fd -Recurse -Force }
+          dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained false -o dist-fd -v minimal --nologo
+          if ($LASTEXITCODE -ne 0) { throw "publish (framework-dependent) 失败" }
+          Get-ChildItem dist-fd -Filter *.pdb | Remove-Item -Force
+          $exe = Get-Item dist-fd\SAM.exe
+          Write-Host ("轻量包 SAM.exe {0:N0} B" -f $exe.Length)
 
       - name: 版本号
         id: version
@@ -111,9 +155,12 @@ jobs:
           New-Item -ItemType Directory -Path $out -Force | Out-Null
           Compress-Archive -Path "dist\*" -DestinationPath (Join-Path $out "SAM-Modern-$v-win-x86.zip") -CompressionLevel Optimal
 
+          # 轻量包：只放程序与配置，依赖目标机的 .NET 10 桌面运行时
+          Compress-Archive -Path "dist-fd\*" -DestinationPath (Join-Path $out "SAM-Modern-$v-win-x86-fd.zip") -CompressionLevel Optimal
+
           $stage = Join-Path $env:RUNNER_TEMP "src-stage"
           if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-          robocopy . $stage /E /XD bin obj .vs dist preview .git /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
+          robocopy . $stage /E /XD bin obj .vs dist dist-fd preview .git /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
           # robocopy 用位掩码做退出码：0-7 都是成功（1=有文件被复制），>=8 才是真失败
           $rc = $LASTEXITCODE
           if ($rc -ge 8) { throw "robocopy 失败: $rc" }
@@ -133,20 +180,20 @@ jobs:
           name: SAM-Modern-win-x86
           path: |
             ${{ runner.temp }}/assets/SAM-Modern-*-win-x86.zip
+            ${{ runner.temp }}/assets/SAM-Modern-*-win-x86-fd.zip
             ${{ runner.temp }}/assets/SAM-Modern-*-source.zip
             ${{ runner.temp }}/assets/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
-# 发版由 发布\upload_github.ps1 建 Release 并上传指定字节，保证 version.json 里的 sha256 与线上包一致；
-      # CI 只在仓库变量 PUBLISH_FROM_CI=true 时才自己发版。
       - name: 打标签时发 Release
-        if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_FROM_CI == 'true'
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: SAM-Modern ${{ steps.version.outputs.value }}
           files: |
             ${{ runner.temp }}/assets/SAM-Modern-*-win-x86.zip
+            ${{ runner.temp }}/assets/SAM-Modern-*-win-x86-fd.zip
             ${{ runner.temp }}/assets/SAM-Modern-*-source.zip
             ${{ runner.temp }}/assets/SHA256SUMS.txt
           fail_on_unmatched_files: true

@@ -1,0 +1,31 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,xml,props,csproj,sln}]
+indent_size = 2
+
+[*.{md,html,css,js}]
+indent_size = 2
+trim_trailing_whitespace = false
+
+[*.cs]
+# 与现有代码保持一致：Allman 大括号、显式 this 风格不强制、命名空间不折行
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_indent_case_contents = true
+csharp_space_after_cast = false
+dotnet_sort_system_directives_first = true
+# `== true` / `== false` 是本项目刻意的可读写法，不要当错误
+dotnet_style_operator_placement_when_wrapping = beginning_of_line
+
+[*.{ps1,psm1}]
+indent_size = 4

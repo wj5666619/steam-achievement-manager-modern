@@ -740,17 +740,10 @@ namespace SAM.Batch
             SetStatus(Lang.T("batch.restoreDone", restored));
         }
 
-        /// <summary>同时跑几款：默认 8 条流水线，环境变量 SAM_BATCH_WORKERS 可改。</summary>
+        /// <summary>同时跑几款：按可用内存与核数自动算（BatchThrottle），SAM_BATCH_WORKERS 仍可覆盖。</summary>
         private static int ResolveWorkerCount(int total)
         {
-            int workers = 8;
-            string setting = Environment.GetEnvironmentVariable("SAM_BATCH_WORKERS");
-            if (int.TryParse(setting, out int wanted) == true && wanted > 0)
-            {
-                workers = Math.Min(wanted, 16);
-            }
-
-            return Math.Max(1, Math.Min(workers, total));
+            return BatchThrottle.Resolve(total);
         }
 
         /// <summary>worker 线程动界面统一走这里。</summary>
