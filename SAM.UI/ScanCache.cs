@@ -149,7 +149,6 @@ namespace SAM.UI
             {
             }
         }
-
         private static string Quote(string value)
         {
             if (string.IsNullOrEmpty(value) == true)

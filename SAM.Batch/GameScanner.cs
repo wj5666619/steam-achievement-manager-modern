@@ -64,19 +64,38 @@ namespace SAM.Batch
                 return entries;
             }
 
-            // 快速模式没必要读注册表里那堆「见过的 App」，它们绝大多数是 DLC / 商店残留。
-            List<uint> ids = SteamLibrary.GetCandidateAppIds(steamPath, quickOnly == false);
-            long afterList = watch.ElapsedMilliseconds;
-
             HashSet<uint> withStats = null;
             Dictionary<uint, string> localNames = null;
-            System.Threading.Tasks.Parallel.Invoke(
-                () => withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath),
-                () => localNames = SteamLibrary.CollectLocalNames(steamPath));
+            List<uint> ids;
+            long afterList;
 
-            if (withStats == null)
+            if (quickOnly == true)
             {
-                withStats = new HashSet<uint>();
+                // 快速模式真正的候选只有「本机有成就数据」的那几款：
+                // 直接遍历 stats / achievementscache（几十个文件，1~2 ms），
+                // 不再翻 3500+ 个 librarycache 目录、不读注册表、不解析 localconfig，
+                // 那三份名单最后全都会被这个条件过滤掉，等于白扫。
+                // 串行即可：这里只有 stats(18 个文件) + achievementscache(10 个)，
+                // Parallel.Invoke 自己的线程池预热比这点 IO 还贵。
+                withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath) ?? new HashSet<uint>();
+                ids = new List<uint>(withStats);
+                ids.Sort();
+                afterList = watch.ElapsedMilliseconds;
+                localNames = new Dictionary<uint, string>();
+            }
+            else
+            {
+                ids = SteamLibrary.GetCandidateAppIds(steamPath, true);
+                afterList = watch.ElapsedMilliseconds;
+
+                System.Threading.Tasks.Parallel.Invoke(
+                    () => withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath),
+                    () => localNames = SteamLibrary.CollectLocalNames(steamPath));
+
+                if (withStats == null)
+                {
+                    withStats = new HashSet<uint>();
+                }
             }
 
             if (localNames == null)
@@ -84,25 +103,32 @@ namespace SAM.Batch
                 localNames = new Dictionary<uint, string>();
             }
 
-            long afterStats = watch.ElapsedMilliseconds;
+            // 缓存只读一次：既用来判断「名字够不够」，也用来填名字。
+            Dictionary<uint, LibraryEntry> cache = ScanCache.Load();
 
-            if (quickOnly == true)
+            if (quickOnly == true && localNames.Count == 0 && ids.Count > 0)
             {
-                var filtered = new List<uint>(ids.Count);
+                // 名字基本都在缓存里；只有缓存缺失时才去读 appmanifest，省一次文件枚举。
+                bool needNames = false;
                 foreach (uint appId in ids)
                 {
-                    if (withStats.Contains(appId) == true)
+                    if (cache.TryGetValue(appId, out LibraryEntry hit) == false || string.IsNullOrEmpty(hit.Name) == true)
                     {
-                        filtered.Add(appId);
+                        needNames = true;
+                        break;
                     }
                 }
 
-                ids = filtered;
+                if (needNames == true)
+                {
+                    localNames = SteamLibrary.CollectLocalNames(steamPath);
+                }
             }
+
+            long afterStats = watch.ElapsedMilliseconds;
 
             progress?.Invoke(0, ids.Count, 0);
 
-            Dictionary<uint, LibraryEntry> cache = ScanCache.Load();
             long stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var resolved = new Dictionary<uint, LibraryEntry>(ids.Count);
             var pending = new List<uint>(ids.Count);
@@ -245,33 +271,74 @@ namespace SAM.Batch
 
             foreach (LibraryEntry entry in keep)
             {
-                entries.Add(new GameEntry
-                {
-                    AppId = entry.AppId,
-                    Name = string.IsNullOrWhiteSpace(entry.Name) == true
-                        ? entry.AppId.ToString(CultureInfo.InvariantCulture)
-                        : entry.Name,
-                    HasAchievementData = entry.HasStats,
-                });
+                entries.Add(ToGameEntry(entry));
             }
 
-            entries.Sort((a, b) =>
-            {
-                if (a.HasAchievementData != b.HasAchievementData)
-                {
-                    return a.HasAchievementData ? -1 : 1; // 有成就数据的排前面
-                }
-
-                // Ordinal 排序：CurrentCulture 首次比较要加载 ICU 区域数据，实测白吃 90 ms。
-                return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-            });
+            entries.Sort(CompareEntries);
 
             progress?.Invoke(ids.Count, ids.Count, entries.Count);
+
+            // boot = 进程启动到「清单可用」花了多久（含 .NET 起来、窗体初始化），
+            // 这才是用户真正感觉到的那一截。
+            long boot = 0;
+            try
+            {
+                boot = (long)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+            }
+            catch (Exception)
+            {
+            }
+
             Trace($"ids={ids.Count} pending={pending.Count} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
                   $"list={afterList}ms stats={afterStats - afterList}ms cache={afterCache - afterStats}ms " +
-                  $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms");
+                  $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms boot={boot}ms");
 
             return entries;
+        }
+
+        /// <summary>
+        /// 上次扫描的快照：只读缓存文件、不碰磁盘名单，用来让窗口一打开就把表格铺出来。
+        /// 随后真正的扫描会把这份快照刷新掉。
+        /// </summary>
+        public static List<GameEntry> LoadSnapshot()
+        {
+            var snapshot = new List<GameEntry>();
+
+            foreach (LibraryEntry entry in ScanCache.Load().Values)
+            {
+                if (entry.HasStats == false)
+                {
+                    continue;
+                }
+
+                snapshot.Add(ToGameEntry(entry));
+            }
+
+            snapshot.Sort(CompareEntries);
+            return snapshot;
+        }
+
+        private static GameEntry ToGameEntry(LibraryEntry entry)
+        {
+            return new GameEntry
+            {
+                AppId = entry.AppId,
+                Name = string.IsNullOrWhiteSpace(entry.Name) == true
+                    ? entry.AppId.ToString(CultureInfo.InvariantCulture)
+                    : entry.Name,
+                HasAchievementData = entry.HasStats,
+            };
+        }
+
+        private static int CompareEntries(GameEntry a, GameEntry b)
+        {
+            if (a.HasAchievementData != b.HasAchievementData)
+            {
+                return a.HasAchievementData ? -1 : 1; // 有成就数据的排前面
+            }
+
+            // Ordinal 排序：CurrentCulture 首次比较要加载 ICU 区域数据，实测白吃 90 ms。
+            return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

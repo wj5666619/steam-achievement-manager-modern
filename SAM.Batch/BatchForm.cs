@@ -45,6 +45,7 @@ namespace SAM.Batch
             _client = client;
             _dryRun = dryRun;
             _autoStart = autoStart;
+            Mark("ctor-enter");
 
             SuspendLayout();
 
@@ -211,9 +212,38 @@ namespace SAM.Batch
             }
             else
             {
-                // 普通模式：窗口一出现就把清单扫好（本机几十毫秒），
-                // 免得停在「正在扫描本地成就数据…」上让人以为卡住了。
+                // 普通模式：先用上次扫描的快照把表格铺出来（读一个几十 KB 的 JSON，1~2 ms），
+                // 真正的扫描随后在后台刷新——用户看到的「有数据」几乎是瞬时的。
+                _entries = GameScanner.LoadSnapshot();
+                BuildRows();
+
+                if (_entries.Count > 0)
+                {
+                    SetStatus(Lang.T("batch.found", _entries.Count));
+                }
+
+                Mark("snapshot-painted");
+                // 窗口一出现就把清单重新扫一遍，免得停在「正在扫描本地成就数据…」上让人以为卡住了。
                 Shown += async (sender, e) => await ScanOnlyAsync();
+            }
+        }
+
+        /// <summary>阶段耗时（只在 SAM_SCAN_LOG 存在时写一行），用于看「进程起来到出清单」这 1 秒花在哪。</summary>
+        private static void Mark(string tag)
+        {
+            string path = Environment.GetEnvironmentVariable("SAM_SCAN_LOG");
+            if (string.IsNullOrEmpty(path) == true)
+            {
+                return;
+            }
+
+            try
+            {
+                long ms = (long)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+                System.IO.File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.fff} mark {tag}={ms}ms{Environment.NewLine}");
+            }
+            catch (Exception)
+            {
             }
         }
 
@@ -235,6 +265,7 @@ namespace SAM.Batch
 
             BuildRows();
             SetStatus(Lang.T("batch.found", _entries.Count));
+            Mark("scan-refreshed");
 
             if (_dryRun == false)
             {
