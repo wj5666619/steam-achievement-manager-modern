@@ -66,9 +66,11 @@ namespace SAM
                 return;
             }
 
+            // 命令行更新：静默会拿不到任何线索，所以进度照常输出，退出码交给脚本判断
+            // 0 = 已是最新或已更新，1 = 检查失败，2 = 下载失败，3 = 安装/自检失败。
             if (Is(command, Self.UpdateCommand) == true)
             {
-                SAM.Launcher.UpdateRunner.Run();
+                Environment.ExitCode = SAM.Launcher.UpdateRunner.Run(quiet: false);
                 return;
             }
 
