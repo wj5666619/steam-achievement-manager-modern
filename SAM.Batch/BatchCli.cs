@@ -84,39 +84,10 @@ namespace SAM.Batch
 
     internal static class BatchCli
     {
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool AttachConsole(int processId);
-
-        /// <summary>
-        /// 本程序是 WinExe，从 cmd / PowerShell 启动时没有自己的控制台，
-        /// Console.WriteLine 会静默丢掉。这里接管父进程的控制台再重开 stdout。
-        /// </summary>
+        /// <summary>接上父进程控制台并切 UTF-8，实现放在 SAM.UI.CliConsole（update 命令共用）。</summary>
         private static void EnableConsoleOutput()
         {
-            try
-            {
-                // 输出被重定向到文件/管道时，句柄本来就能用，别去抢控制台，否则会绕过重定向。
-                if (Console.IsOutputRedirected == false && AttachConsole(-1) == true)
-                {
-                    var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))
-                    {
-                        AutoFlush = true,
-                    };
-                    Console.SetOut(stdout);
-
-                    var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false))
-                    {
-                        AutoFlush = true,
-                    };
-                    Console.SetError(stderr);
-                }
-
-                Console.OutputEncoding = Encoding.UTF8;
-            }
-            catch (Exception)
-            {
-                // 接不上控制台（比如双击运行）就算了，结果照样写报告
-            }
+            SAM.UI.CliConsole.Enable();
         }
 
         public static int Run(API.Client client, BatchCliOptions options)
