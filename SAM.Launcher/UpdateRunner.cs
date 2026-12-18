@@ -17,6 +17,12 @@ namespace SAM.Launcher
         /// <summary>返回值：0 = 已是最新或已更新，1 = 检查失败，2 = 下载失败，3 = 安装失败。</summary>
         public static int Run(bool quiet = true)
         {
+            if (quiet == false)
+            {
+                // 命令行调用：先接上父进程控制台，否则 WinExe 的 Console.WriteLine 全丢
+                SAM.UI.CliConsole.Enable();
+            }
+
             void Say(string text)
             {
                 if (quiet == false)
