@@ -72,6 +72,9 @@ namespace SAM.Batch
     internal sealed class BatchCliOptions
     {
         public bool OnlyFailed { get; set; }
+
+        /// <summary>只列清单，不解锁（--dry-run）。</summary>
+        public bool DryRun { get; set; }
         public bool QuickOnly { get; set; }
         public bool Incremental { get; set; } = true;
         public int Limit { get; set; }
@@ -81,15 +84,44 @@ namespace SAM.Batch
 
     internal static class BatchCli
     {
-        public static int Run(API.Client client, BatchCliOptions options)
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool AttachConsole(int processId);
+
+        /// <summary>
+        /// 本程序是 WinExe，从 cmd / PowerShell 启动时没有自己的控制台，
+        /// Console.WriteLine 会静默丢掉。这里接管父进程的控制台再重开 stdout。
+        /// </summary>
+        private static void EnableConsoleOutput()
         {
             try
             {
+                // 输出被重定向到文件/管道时，句柄本来就能用，别去抢控制台，否则会绕过重定向。
+                if (Console.IsOutputRedirected == false && AttachConsole(-1) == true)
+                {
+                    var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))
+                    {
+                        AutoFlush = true,
+                    };
+                    Console.SetOut(stdout);
+
+                    var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false))
+                    {
+                        AutoFlush = true,
+                    };
+                    Console.SetError(stderr);
+                }
+
                 Console.OutputEncoding = Encoding.UTF8;
             }
             catch (Exception)
             {
+                // 接不上控制台（比如双击运行）就算了，结果照样写报告
             }
+        }
+
+        public static int Run(API.Client client, BatchCliOptions options)
+        {
+            EnableConsoleOutput();
 
             var state = BatchState.Load();
             string exePath = Environment.GetEnvironmentVariable("SAM_BATCH_GAME_EXE");
@@ -130,6 +162,17 @@ namespace SAM.Batch
             if (options.Limit > 0 && work.Count > options.Limit)
             {
                 work = work.Take(options.Limit).ToList();
+            }
+
+            if (options.DryRun == true)
+            {
+                foreach (GameEntry entry in work)
+                {
+                    Console.WriteLine($"{entry.AppId}\t{entry.Name}");
+                }
+
+                Console.WriteLine($"共 {work.Count} 款（dry-run，未做任何修改）");
+                return 0;
             }
 
             int total = work.Count;
