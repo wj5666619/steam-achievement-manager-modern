@@ -21,12 +21,12 @@
  */
 
 using System;
-using System.Runtime.Serialization;
 
 namespace SAM.Game.Stats
 {
-    [Serializable]
-    internal class StatIsProtectedException : Exception
+    // 上移自 SAM.Game 的旧实现：.NET 8+ 已废弃 BinaryFormatter 序列化构造函数（SYSLIB0051），
+    // 本异常只在进程内传递，不需要序列化支持，因此去掉 [Serializable] 与 (SerializationInfo, StreamingContext) 构造。
+    internal sealed class StatIsProtectedException : Exception
     {
         public StatIsProtectedException()
         {
@@ -39,11 +39,6 @@ namespace SAM.Game.Stats
 
         public StatIsProtectedException(string message, Exception innerException)
             : base(message, innerException)
-        {
-        }
-
-        protected StatIsProtectedException(SerializationInfo info, StreamingContext context)
-            : base(info, context)
         {
         }
     }
