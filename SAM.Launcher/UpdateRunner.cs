@@ -17,9 +17,18 @@ namespace SAM.Launcher
         /// <summary>返回值：0 = 已是最新或已更新，1 = 检查失败，2 = 下载失败，3 = 安装失败。</summary>
         public static int Run(bool quiet = true)
         {
+            void Say(string text)
+            {
+                if (quiet == false)
+                {
+                    Console.WriteLine(text);
+                }
+            }
+
             SAM.UI.UpdateInfo info = SAM.UI.UpdateService.Check();
             if (info == null || info.Version == null)
             {
+                Say("检查更新失败：所有更新源都没给出可用清单。");
                 return 1;
             }
 
@@ -27,8 +36,11 @@ namespace SAM.Launcher
             Version.TryParse(SAM.UI.Theme.FullVersion, out local);
             if (local != null && info.Version <= local)
             {
+                Say("已是最新 " + SAM.UI.Theme.FullVersion + "。");
                 return 0;
             }
+
+            Say("发现新版本 " + info.Version.ToString(3) + "。");
 
             // 轻量版装的就该下轻量包（0.6 MB），别为了一个补丁去拉 41 MB 的完整包。
             bool lite = SAM.UI.UpdateService.IsLiteInstall(SAM.UI.Self.ExecutablePath);
@@ -75,6 +87,7 @@ namespace SAM.Launcher
 
             if (ok == false)
             {
+                Say("下载失败：所有源都没拿到完整包。");
                 return 2;
             }
 
@@ -96,6 +109,7 @@ namespace SAM.Launcher
             string staged = SAM.UI.UpdateService.ExtractExe(pack, staging);
             if (string.IsNullOrEmpty(staged) == true || IsUsableExe(staged, lite) == false)
             {
+                Say("下载的包里没有可用的 SAM.exe。");
                 return 2;
             }
 
@@ -128,6 +142,7 @@ namespace SAM.Launcher
                     MessageBox.Show(error.Message, SAM.UI.Lang.T("update.failedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
+                Say("安装失败：" + error.Message + "（旧版本已还原）");
                 return 3;
             }
 
@@ -135,15 +150,18 @@ namespace SAM.Launcher
             if (IsUsableExe(exe, lite) == false)
             {
                 Restore(backup, exe);
+                Say("安装失败：新 exe 体积异常，已回滚到旧版本。");
                 return 3;
             }
 
             if (StartUpdated(exe) == false)
             {
                 Restore(backup, exe);
+                Say("安装失败：新版本启动不起来，已回滚到旧版本。");
                 return 3;
             }
 
+            Say("已更新到 " + info.Version.ToString(3) + "，正在启动新版本…");
             return 0;
         }
 
