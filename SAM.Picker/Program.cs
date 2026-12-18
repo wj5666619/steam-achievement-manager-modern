@@ -78,8 +78,7 @@ namespace SAM.Picker
                     return;
                 }
 
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
+                AppBootstrap.Init();
                 Application.Run(new GamePicker(client));
             }
         }
