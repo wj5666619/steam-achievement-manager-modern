@@ -78,7 +78,7 @@ namespace SAM.UI
             "https://gh-proxy.com/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
             "https://" + Owner + ".github.io/" + Repo + "/version.json",
             "https://gh.nxnow.top/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
-            "https://ghproxy.link/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
+            "https://ghfast.top/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
             "https://ghproxy.net/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
         };
 
@@ -92,6 +92,7 @@ namespace SAM.UI
             "https://gh-proxy.com/",
             "https://gh.nxnow.top/",
             "https://ghproxy.net/",
+            "https://ghfast.top/",
         };
 
 

@@ -45,6 +45,15 @@
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
 
   <section class="rel">
+    <h2>8.9.3</h2>
+    <div class="date">2026-12-18 · 换掉失效镜像</div>
+    <ul>
+      <li><b>ghproxy.link 失效</b>：它现在返回 HTML 错误页，清单解析直接失败。换成实测可用的 <code>ghfast.top</code>（国内直连、海外也通），资产下载镜像同时加到五家。</li>
+      <li>其余同 8.9.2：清单单一来源、CI 拦版本漂移、诊断日志、50 项测试。</li>
+    </ul>
+    <div class="kpi"><span>ghfast.top</span><span>五家下载镜像</span></div>
+  </section>
+  <section class="rel">
     <h2>8.9.2</h2>
     <div class="date">2026-12-18 · 清单单一来源 + 供应链与诊断补齐</div>
     <ul>
