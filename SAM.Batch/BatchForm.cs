@@ -34,7 +34,7 @@ namespace SAM.Batch
         private readonly bool _autoStart;
 
         // 只扫「本机已有成就数据」的游戏（快）；默认扫整个库
-        private bool _quickOnly;
+        private bool _quickOnly = true; // 默认只扫有成就数据的，几百款非游戏不用陪着等
 
         private CheckBox _quickOnlyBox;
         private string _lastReport;
@@ -126,6 +126,7 @@ namespace SAM.Batch
                 BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
+                Checked = true,
             };
 
             _statusLabel = new Label
@@ -216,7 +217,7 @@ namespace SAM.Batch
             SetStatus(Lang.T("batch.scanning"));
             _startButton.Enabled = false;
 
-            _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly));
+            _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
             BuildRows();
             SetStatus(Lang.T("batch.found", _entries.Count));
         }
@@ -325,7 +326,7 @@ namespace SAM.Batch
                 if (_entries == null)
                 {
                     SetStatus(Lang.T("batch.scanning"));
-                    _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly));
+                    _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
                     BuildRows();
 
                     if (_entries.Count == 0)
@@ -416,10 +417,19 @@ namespace SAM.Batch
                 return;
             }
 
-            foreach (GameEntry entry in _entries)
+            // 几百行一行行 Add 会明显卡；挂起布局再一次性铺进去。
+            _grid.SuspendLayout();
+            try
             {
-                int index = _grid.Rows.Add(entry.Name, "");
-                entry.RowIndex = index;
+                foreach (GameEntry entry in _entries)
+                {
+                    int index = _grid.Rows.Add(entry.Name, "");
+                    entry.RowIndex = index;
+                }
+            }
+            finally
+            {
+                _grid.ResumeLayout();
             }
         }
 
@@ -433,6 +443,22 @@ namespace SAM.Batch
             _grid.Rows[entry.RowIndex].Cells[1].Value = text;
         }
 
+        /// <summary>扫描进度：worker 线程回调，切回 UI 线程再动控件。</summary>
+        private void OnScanProgress(int done, int total, int found)
+        {
+            if (IsDisposed == true || _statusLabel.IsDisposed == true)
+            {
+                return;
+            }
+
+            try
+            {
+                BeginInvoke(new Action(() => SetStatus(Lang.T("batch.scanProgress", done, total, found))));
+            }
+            catch (Exception)
+            {
+            }
+        }
         private void SetStatus(string text)
         {
             _lastStatus = text;

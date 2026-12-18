@@ -1,13 +1,13 @@
 {
-  "version": "8.6.1",
-  "tag": "v8.6.1",
+  "version": "8.6.2",
+  "tag": "v8.6.2",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.6.1：公告新增电报群 t.me/wj5666619（点击直达），QQ 群与 GitHub Star 入口保留",
+  "notes": "8.6.2：全库扫描重做——默认只扫有成就的游戏、一次目录遍历定名单、结果缓存 7 天、3 路并行问 Steam，实测 332 毫秒出清单",
   "downloads": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.1/SAM-Modern-8.6.1-win-x86.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.1/SAM-Modern-8.6.1-win-x86.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.1/SAM-Modern-8.6.1-win-x86.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.1/SAM-Modern-8.6.1-win-x86.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.1/SAM-Modern-8.6.1-win-x86.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.2/SAM-Modern-8.6.2-win-x86.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.2/SAM-Modern-8.6.2-win-x86.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.2/SAM-Modern-8.6.2-win-x86.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.2/SAM-Modern-8.6.2-win-x86.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.6.2/SAM-Modern-8.6.2-win-x86.zip"
   ]
 }

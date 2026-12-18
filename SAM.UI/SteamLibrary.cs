@@ -357,5 +357,55 @@ namespace SAM.UI
 
             return false;
         }
+
+        /// <summary>
+        /// 一次性把「本地有成就数据」的 AppID 全收出来。
+        /// 逐款去查文件是 O(游戏数 × 阅读目录)，几百款要等好几秒；这里只扫两个目录，几十毫秒出结果。
+        /// </summary>
+        public static HashSet<uint> CollectLocalAchievementAppIds(string steamPath)
+        {
+            var ids = new HashSet<uint>();
+            if (string.IsNullOrEmpty(steamPath) == true)
+            {
+                return ids;
+            }
+
+            try
+            {
+                string stats = Path.Combine(steamPath, "appcache", "stats");
+                if (Directory.Exists(stats) == true)
+                {
+                    foreach (string file in Directory.EnumerateFiles(stats, "UserGameStatsSchema_*.bin"))
+                    {
+                        string name = Path.GetFileNameWithoutExtension(file);
+                        string number = name.Substring("UserGameStatsSchema_".Length);
+                        if (uint.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) == true && id > 0)
+                        {
+                            ids.Add(id);
+                        }
+                    }
+                }
+
+                string achievements = Path.Combine(steamPath, "appcache", "achievementscache");
+                if (Directory.Exists(achievements) == true)
+                {
+                    foreach (string file in Directory.EnumerateFiles(achievements))
+                    {
+                        string name = Path.GetFileName(file);
+                        int cut = name.IndexOf('_');
+                        string head = cut > 0 ? name.Substring(0, cut) : name;
+                        if (uint.TryParse(head, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) == true && id > 0)
+                        {
+                            ids.Add(id);
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            return ids;
+        }
     }
 }
