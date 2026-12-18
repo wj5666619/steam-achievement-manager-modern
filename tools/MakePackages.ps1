@@ -1,0 +1,71 @@
+# 生成三份发布包：自包含 zip / 轻量（依赖运行时）zip / 源码 zip，并写 SHA256SUMS.txt。
+#
+# 用法（在仓库根或任意位置）：
+#   pwsh -File tools\MakePackages.ps1 [-OutDir ..\..\发布\assets] [-SkipPublish]
+#
+# 前置：dist\SAM.exe（自包含 46 MB 左右）与 dist-fd\SAM.exe（1 MB 左右）已经 publish 好；
+#       加 -SkipPublish 表示直接打包现有产物。打包前会先结束占用 dist 的 SAM.exe 进程。
+
+[CmdletBinding()]
+param(
+    [string]$OutDir,
+    [switch]$SkipPublish
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+Set-Location -LiteralPath $root
+
+if (-not $OutDir) { $OutDir = Join-Path (Split-Path -Parent $root) "发布\assets" }
+$OutDir = [IO.Path]::GetFullPath($OutDir)
+
+$props = Get-Content (Join-Path $root "Directory.Build.props") -Raw -Encoding utf8
+if ($props -notmatch '<Version>\s*([0-9][^<]*?)\s*</Version>') { throw "Directory.Build.props 里没有 <Version>" }
+$version = $Matches[1]
+Write-Host "版本 $version -> $OutDir"
+
+if (-not $SkipPublish) {
+    Get-Process SAM -ErrorAction SilentlyContinue | Stop-Process -Force
+    foreach ($dir in @("dist", "dist-fd")) {
+        if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+    }
+    dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dist -v quiet --nologo
+    if ($LASTEXITCODE -ne 0) { throw "自包含 publish 失败" }
+    dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained false -o dist-fd -v quiet --nologo
+    if ($LASTEXITCODE -ne 0) { throw "轻量 publish 失败" }
+    Get-ChildItem dist, dist-fd -Filter *.pdb -ErrorAction SilentlyContinue | Remove-Item -Force
+}
+
+if (-not (Test-Path "dist\SAM.exe")) { throw "缺少 dist\SAM.exe" }
+if (-not (Test-Path "dist-fd\SAM.exe")) { throw "缺少 dist-fd\SAM.exe" }
+
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+
+$selfContained = Join-Path $OutDir "SAM-Modern-$version-win-x86.zip"
+$frameworkDep = Join-Path $OutDir "SAM-Modern-$version-win-x86-fd.zip"
+$sourceZip = Join-Path $OutDir "SAM-Modern-$version-source.zip"
+foreach ($f in @($selfContained, $frameworkDep, $sourceZip)) {
+    if (Test-Path $f) { Remove-Item -LiteralPath $f -Force }
+}
+
+Compress-Archive -Path "dist\*" -DestinationPath $selfContained -CompressionLevel Optimal
+Compress-Archive -Path "dist-fd\*" -DestinationPath $frameworkDep -CompressionLevel Optimal
+
+$stage = Join-Path ([IO.Path]::GetTempPath()) "sam-src-stage"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+robocopy . $stage /E /XD bin obj .vs dist dist-fd preview .git /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
+$rc = $LASTEXITCODE
+if ($rc -ge 8) { throw "robocopy 失败: $rc" }
+Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $sourceZip -CompressionLevel Optimal
+Remove-Item $stage -Recurse -Force
+
+$sums = Get-ChildItem $OutDir -Filter "SAM-Modern-*.zip" | Sort-Object Name | ForEach-Object {
+    $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    "{0}  {1}" -f $hash, $_.Name
+}
+$sums | Set-Content (Join-Path $OutDir "SHA256SUMS.txt") -Encoding utf8NoBOM
+
+Get-ChildItem $OutDir -Filter "SAM-Modern-*.zip" | Sort-Object Name | ForEach-Object {
+    "{0,-38} {1,12:N0} B  {2}" -f $_.Name, $_.Length, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+$sums
