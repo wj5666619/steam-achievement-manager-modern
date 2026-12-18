@@ -35,17 +35,23 @@ namespace SAM.Launcher
             bool domestic = SAM.UI.Lang.Current == "zh-Hans";
             string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic);
 
-            bool ok = false;
-
-            foreach (string url in urls)
-            {
-                long total = SAM.UI.UpdateService.GetRemoteSize(url, 12);
-                ok = SAM.UI.UpdateService.Download(url, pack, total, null, null, 900);
-
-                if (ok == true)
+            bool ok = SAM.UI.UpdateService.DownloadFast(
+                urls,
+                pack,
+                0,
+                (got, size) =>
                 {
-                    break;
-                }
+                    if (quiet == false && size > 0)
+                    {
+                        Console.Write("\r  " + (got * 100L / size) + "%   ");
+                    }
+                },
+                null,
+                1800);
+
+            if (quiet == false)
+            {
+                Console.WriteLine();
             }
 
             if (ok == false)

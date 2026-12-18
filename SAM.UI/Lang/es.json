@@ -159,6 +159,7 @@
   "update.failedTitle": "Error de actualización",
   "update.installing": "Instalando…",
   "update.downloading": "Descargando {0}%",
+    "update.speedLine": "Velocidad {0}",
   "update.failedText": "No se pudo actualizar a {0}. Descárgala en {1}",
   "update.install": "Instalar {0}"
 }

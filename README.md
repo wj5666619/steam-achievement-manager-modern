@@ -160,21 +160,24 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 启动器左下角原来的「项目主页」按钮换成了「检查更新」，启动时自动查一次，国内、国外都能连上：
 
-- **七路清单并行抢答**（`SAM.UI\UpdateService.cs`）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`ghproxy.net`，每一路单起一个任务，单源超时 6 秒、整体最多等 9 秒。国内实测 `gh-proxy.com`、Pages、jsDelivr 均可通，`api.github.com` 约 1.6 秒先回。
+- **十路清单并行抢答**（`SAM.UI\UpdateService.cs`）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.org`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`gh.nxnow.top`、`ghproxy.link`、`ghproxy.net`，每一路单起一个任务，单源超时 6 秒、整体最多等 9 秒。国内实测第 0 路（GitHub API）与 Pages、jsDelivr 均可通，1.5 秒内回结果。
 - **取最高版本号，不被 CDN 缓存骗**（8.5.3）：第一个回来的结果不当最终答案——再等 1.4 秒把同时能通的那几路也收回来，取 `version` 最大的那个。jsDelivr 这类 CDN 常常还缓存着上一个版本号，若「先到先用」就会误判成「已是最新」。实测整套 `Check()` 约 1.6 秒返回 8.5.1（当时 jsDelivr 仍返回 8.5.0，被正确覆盖）。
 - **版本比对用完整号**（8.5.3）：窗口标题只露主.次（8.5），但更新比对读 8.5.3.0 这样的完整版本；否则 8.5.3 会把自己当成 8.5.0，永远提示有新版本。下载开始前还会再核一次，远端不比本地新就绝不动手，杜绝退回旧版。
 - **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
-- **下载地址分国内 / 海外**：清单里的 `downloads` 是数组，中文界面从后往前取第一个镜像（`gh-proxy.com`），其他语言取第 0 个（GitHub 官方直链）。
+- **下载地址分国内 / 海外**（8.6.0 起按「组」划分）：清单里的 `downloads` 是数组，以 `github.com` / `objects.githubusercontent.com` 开头的是官方直链，其余是镜像；中文界面镜像组在前、官方组在后，其他语言反过来。只有 GitHub API 一路能给出带 tag 的资产地址时，再用内置的 `AssetMirrors`（`gh-proxy.org` / `gh-proxy.com` / `gh.nxnow.top` / `ghproxy.net`）现场拼出镜像链接。
 - **清单文件**：仓库根目录与 `site\` 各放一份 `version.json`（`version` / `tag` / `page` / `notes` / `downloads`），jsDelivr、raw、Pages 三路都读它，因此发版时**只改两份 json 就能让老版本发现新版本**。
-### 10. 在线下载与就地安装（8.5.1 起）
+### 10. 在线下载与就地安装（8.5.1 起，8.6.0 提速）
 
 以前点「下载」只是打开浏览器，现在整条链路都在 SAM 里走完：**下载 → 解包 → 替换 exe → 重启**。
 
-- **下载**：`UpdateService.Download` 起 `curl.exe` 子进程把 zip 写到 `%TEMP%\SAM-Modern-update\`，主程序每 150 毫秒读一次文件长度算进度，按钮上实时显示「下载中 42%」（总长未知时显示「下载中 3.7 MB」）。`--speed-limit 4096 --speed-time 20` 让卡死的连接自己退出，上层再换下一个镜像；再点一下按钮可以随时取消。
-- **多镜像依次重试**：中文界面按 `gh-proxy.com` → `ghproxy.net` → GitHub 官方 的顺序试，任何一个成功就停下；单源最长 5 分钟，30 秒没进展就直接换下一个源。
+- **多源分块并发**（8.6.0，`DownloadFast`）：先 `GetRemoteSize` 探总长（<4 MB 直接单源下），再用 `RankSources` 给每个源各取 64 KB 实测速度排序（14 秒上限，全失败就保留原序），然后开 `min(8, max(3, 源数×2))` 条线程，按 `max(1 MB, total/24)` 切块抢队列。每块按 `(块号+线程号+第几次)` 轮转换源重试，次数 = `max(3, 源数)`。实测 41.2 MB 安装包：单源最慢 31 KB/s（要 22 分钟），并发后 **161 秒、平均约 256 KB/s**，最快的一轮冲到 494 KB/s。
+- **断点续传**：块文件写在 `%TEMP%\SAM-Modern-update\SAM-Modern-<版本>.zip.parts\`，长度已经对上的块下次直接跳过；取消或断网后重开是从剩下的块接着下，不从头来。
+- **卡住就换源**：每块用 `curl.exe -r start-end` 单独取，`--speed-limit 12288 --speed-time 12`（低于 12 KB/s 撑 12 秒就退出）+ 退出码 0 且字节数精确相符才算成功，所以镜像返回 HTML 错误页、连接半死不活都会被立刻识别并换源重取；全部拼完之后再校验文件头必须是 `PK`，坏包直接丢。
+- **进度与速度**：主程序每 150 毫秒读一次 part 目录的总长度算进度，按钮上显示「下载中 42%」，底部状态栏显示「速度 256K/s」（0.4 秒采样、0.55/0.45 平滑，<1 MB/s 用 K/s）。再点一下按钮随时取消。
 - **安装**：从 zip 里取出 `SAM.exe`（`SAM.UI.UpdateService.ExtractExe`），把当前 exe 改名成 `SAM.exe.old`、新 exe 放到原位，然后拉起新版本并退出自己。Windows 允许重命名正在运行的 exe，所以不需要额外的更新器或管理员权限；下次启动会自动删掉 `.old`。
+- **按钮不会被“幽灵上弹”点中**（8.6.0）：`RoundedButton` 只认「先在本按钮按下、再在本按钮上弹起」，远程桌面 / 自动化 / HID 发来的孤立 `WM_LBUTTONUP` 不再触发点击（曾经因此自己开始下载）；键盘 Space / Enter 走单独通道。
 - **命令行同款**：`SAM.exe update` 无人值守跑完同一套流程，退出码 `0` 已是最新或已更新、`1` 检查失败、`2` 下载失败、`3` 安装失败。
-- **测试钩子**：环境变量 `SAM_UPDATE_MANIFEST` 可以把清单地址换成任意一个（支持 `file://`），配合 `tools\UpdateProbe` 就能离线验证下载与解包，不会真去改本地 exe。
+- **测试钩子**：环境变量 `SAM_UPDATE_MANIFEST` 可以把清单地址换成任意一个（支持 `file://`），配合 `tools\UpdateProbe check|fast|download` 就能离线验证下载与解包，不会真去改本地 exe。
 ## 二、整个游戏库一键解锁（受保护的游戏自动跳过）
 
 ### 怎么做到“一款一款自动跑”

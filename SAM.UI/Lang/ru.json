@@ -159,6 +159,7 @@
   "update.failedTitle": "Ошибка обновления",
   "update.installing": "Установка…",
   "update.downloading": "Загрузка {0}%",
+    "update.speedLine": "Скорость {0}",
   "update.failedText": "Не удалось обновить до {0}. Скачайте вручную: {1}",
   "update.install": "Установить {0}"
 }

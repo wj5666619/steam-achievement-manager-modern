@@ -46,6 +46,9 @@ namespace SAM.Launcher
         private string _updateStagedExe;
         private long _updateGot;
         private long _updateTotal;
+        private long _speedStamp;
+        private long _speedBytes;
+        private double _updateSpeed;
         private readonly Label _appIdLabel;
         private readonly Label _appIdPlaceholder;
         private readonly System.Windows.Forms.Timer _statusTimer;
@@ -467,6 +470,55 @@ namespace SAM.Launcher
             BeginUpdateCheck();
         }
 
+        /// <summary>
+        /// 估一下当前下载速度（字节/秒）。按 0.5 秒一个采样点算瞬时值，再和上一次平滑，避免数字乱跳。
+        /// 这个回调跑在后台线程上，字段都用 Interlocked 换，不碰 UI。
+        /// </summary>
+        private double SampleDownloadSpeed(long got)
+        {
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            long previousStamp = System.Threading.Interlocked.Read(ref _speedStamp);
+            long previousBytes = System.Threading.Interlocked.Read(ref _speedBytes);
+
+            if (previousStamp == 0)
+            {
+                System.Threading.Interlocked.Exchange(ref _speedStamp, now);
+                System.Threading.Interlocked.Exchange(ref _speedBytes, got);
+                return _updateSpeed;
+            }
+
+            double seconds = (now - previousStamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+
+            // 采样间隔不到 0.4 秒就先攒着，别每次回调都把基准点推掉，否则永远算不出速度。
+            if (seconds < 0.4)
+            {
+                return _updateSpeed;
+            }
+
+            System.Threading.Interlocked.Exchange(ref _speedStamp, now);
+            System.Threading.Interlocked.Exchange(ref _speedBytes, got);
+
+            double instant = Math.Max(0, got - previousBytes) / seconds;
+            double smoothed = _updateSpeed <= 0 ? instant : _updateSpeed * 0.55 + instant * 0.45;
+            return smoothed;
+        }
+
+        /// <summary>速度文案：低于 1 MB/s 用 K/s，其余用 M/s。</summary>
+        private static string FormatSpeed(double bytesPerSecond)
+        {
+            if (bytesPerSecond <= 0)
+            {
+                return "";
+            }
+
+            if (bytesPerSecond >= 1024 * 1024)
+            {
+                return Math.Round(bytesPerSecond / 1048576.0, 1).ToString("0.0") + "M/s";
+            }
+
+            return Math.Round(bytesPerSecond / 1024.0, 0).ToString("0") + "K/s";
+        }
+
         /// <summary>在线下载新版安装包：先试首选源，失败自动换下一个镜像，成功后解出新的 SAM.exe。</summary>
         private void BeginDownload()
         {
@@ -503,35 +555,20 @@ namespace SAM.Launcher
 
             Task.Run(() =>
             {
-                bool ok = false;
-
-                foreach (string url in urls)
-                {
-                    if (IsDisposed == true)
+                // 多源分块：直链 + 各镜像同时各取一块，单连接被限速也能叠出速度；某块卡住自动换源重取这一块。
+                bool ok = SAM.UI.UpdateService.DownloadFast(
+                    urls,
+                    pack,
+                    0,
+                    (got, size) =>
                     {
-                        break;
-                    }
-
-                    long total = SAM.UI.UpdateService.GetRemoteSize(url, 12);
-
-                    ok = SAM.UI.UpdateService.Download(
-                        url,
-                        pack,
-                        total,
-                        (got, size) =>
-                        {
-                            _updateGot = got;
-                            _updateTotal = size;
-                            PostUpdateText();
-                        },
-                        () => IsDisposed == true || System.Threading.Volatile.Read(ref _updateCancel) == 1,
-                        300);
-
-                    if (ok == true || System.Threading.Volatile.Read(ref _updateCancel) == 1)
-                    {
-                        break;
-                    }
-                }
+                        _updateGot = got;
+                        _updateTotal = size;
+                        _updateSpeed = SampleDownloadSpeed(got);
+                        PostUpdateText();
+                    },
+                    () => IsDisposed == true || System.Threading.Volatile.Read(ref _updateCancel) == 1,
+                    900);
 
                 string staged = ok == true ? SAM.UI.UpdateService.ExtractExe(pack, staging) : null;
 
@@ -683,6 +720,13 @@ namespace SAM.Launcher
                         // 刚起步时百分比还是 0，先按体积显示，免得看着像卡住。
                         _githubButton.Text = Lang.T("update.downloadingMb", Math.Round(_updateGot / 1048576.0, 1));
                     }
+
+                    // 速度放在底部那行小字里（按钮宽度有限，多语言容易撑破）。
+                    string speed = FormatSpeed(_updateSpeed);
+                    if (string.IsNullOrEmpty(speed) == false && _footerLabel != null)
+                    {
+                        _footerLabel.Text = Lang.T("update.speedLine", speed);
+                    }
                 }
                 else
                 {
@@ -702,6 +746,7 @@ namespace SAM.Launcher
 
             if (string.IsNullOrEmpty(_updateStagedExe) == false && File.Exists(_updateStagedExe) == true)
             {
+                RestoreFooterText();
                 Version target = _updateAvailable == null || _updateAvailable.Version == null
                     ? null
                     : _updateAvailable.Version;
@@ -712,6 +757,7 @@ namespace SAM.Launcher
 
             if (_updateAvailable != null && _updateAvailable.Version != null)
             {
+                RestoreFooterText();
                 Version local = null;
                 Version.TryParse(current + ".0", out local);
 
@@ -730,7 +776,17 @@ namespace SAM.Launcher
             }
 
             _githubButton.Text = Lang.T("launcher.update");
+            RestoreFooterText();
             _githubButton.Invalidate();
+        }
+
+        /// <summary>下载结束/取消后，把底部那行小字从「速度」还原成许可说明。</summary>
+        private void RestoreFooterText()
+        {
+            if (_footerLabel != null)
+            {
+                _footerLabel.Text = Lang.T("launcher.footer");
+            }
         }
         /// <summary>上次更新留下的 SAM.exe.old / 临时包，启动时清掉。</summary>
         private static void RemoveStaleUpdateFiles()

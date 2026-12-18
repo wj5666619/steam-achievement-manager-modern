@@ -48,11 +48,24 @@ namespace SAM.UI
             "https://cdn.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/version.json",
             "https://fastly.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/version.json",
             "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
-            // 国内镜像 / 反代
+            // 国内镜像 / 反代（多家，能在国内连上的那家先应答）
+            "https://gh-proxy.org/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
             "https://gh-proxy.com/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
             "https://" + Owner + ".github.io/" + Repo + "/version.json",
+            "https://gh.nxnow.top/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
+            "https://ghproxy.link/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
             "https://ghproxy.net/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
         };
+
+        /// <summary>下载镜像前缀，官方直链之外的备用路线（国内可直连的反代）。</summary>
+        private static readonly string[] AssetMirrors =
+        {
+            "https://gh-proxy.org/",
+            "https://gh-proxy.com/",
+            "https://gh.nxnow.top/",
+            "https://ghproxy.net/",
+        };
+
 
         private static string _curlPath;
 
@@ -145,27 +158,48 @@ namespace SAM.UI
                 return new[] { ReleasesPage };
             }
 
+            var mirrors = new List<string>();
+            var official = new List<string>();
+
+            foreach (string candidate in info.Downloads)
+            {
+                if (string.IsNullOrWhiteSpace(candidate) == true)
+                {
+                    continue;
+                }
+
+                bool isOfficial = candidate.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) == true ||
+                                  candidate.StartsWith("https://objects.githubusercontent.com/", StringComparison.OrdinalIgnoreCase) == true;
+
+                if (isOfficial == true)
+                {
+                    if (official.Contains(candidate) == false)
+                    {
+                        official.Add(candidate);
+                    }
+                }
+                else if (mirrors.Contains(candidate) == false)
+                {
+                    mirrors.Add(candidate);
+                }
+            }
+
             var ordered = new List<string>();
 
             if (preferMirror == true)
             {
-                for (int index = info.Downloads.Length - 1; index >= 0; index--)
-                {
-                    string candidate = info.Downloads[index];
-                    if (string.IsNullOrWhiteSpace(candidate) == false &&
-                        candidate.StartsWith("https://gh", StringComparison.OrdinalIgnoreCase) == true)
-                    {
-                        ordered.Add(candidate);
-                    }
-                }
+                ordered.AddRange(mirrors);
+                ordered.AddRange(official);
+            }
+            else
+            {
+                ordered.AddRange(official);
+                ordered.AddRange(mirrors);
             }
 
-            foreach (string candidate in info.Downloads)
+            if (ordered.Count == 0)
             {
-                if (string.IsNullOrWhiteSpace(candidate) == false && ordered.Contains(candidate) == false)
-                {
-                    ordered.Add(candidate);
-                }
+                ordered.Add(ReleasesPage);
             }
 
             return ordered.ToArray();
@@ -297,6 +331,474 @@ namespace SAM.UI
             catch (Exception)
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// 多源分块下载：把安装包切成若干块，同时从 GitHub 直链和各镜像各取一块，谁快谁多干。
+        /// 单连接只有几十 KB/s 的环境（国内直连被限速）能叠出数倍吞吐；某块卡住就自动换下一个源重试同一块，不用从头再来。
+        /// 全部完成后再按顺序拼回整包，并校验是不是真的 zip。
+        /// </summary>
+        public static bool DownloadFast(string[] urls, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds)
+        {
+            try
+            {
+                var sources = new List<string>();
+                foreach (string url in urls ?? Array.Empty<string>())
+                {
+                    if (string.IsNullOrWhiteSpace(url) == false && sources.Contains(url) == false)
+                    {
+                        sources.Add(url);
+                    }
+                }
+
+                if (sources.Count == 0)
+                {
+                    return false;
+                }
+
+                string directory = Path.GetDirectoryName(destPath);
+                if (string.IsNullOrEmpty(directory) == false && Directory.Exists(directory) == false)
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                if (total <= 0)
+                {
+                    foreach (string url in sources)
+                    {
+                        total = GetRemoteSize(url, 8);
+                        if (total > 0)
+                        {
+                            break;
+                        }
+                    }
+                }
+
+                // 总大小都问不到，或者文件太小，就没必要分块，退回单源顺序下载。
+                if (total < 4L * 1024 * 1024)
+                {
+                    foreach (string url in sources)
+                    {
+                        if (Download(url, destPath, total, progress, cancelled, timeoutSeconds) == true && IsZip(destPath) == true)
+                        {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
+                string partsDirectory = destPath + ".parts";
+
+                // 上一次没下完留下的分块接着用：长度对得上的块直接算完成，断了也不用从头再来。
+                try
+                {
+                    if (Directory.Exists(partsDirectory) == false)
+                    {
+                        Directory.CreateDirectory(partsDirectory);
+                    }
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+
+                // 先各取 64 KB 摸一下每家镜像的真实速度，慢的、挂掉的直接排掉，别让它们拖后腿。
+                sources = RankSources(sources, total);
+
+                // 块小一点、并发多一点：镜像单连接通常只有 30–90 KB/s，多开几条能叠上去，
+                // 而且最后剩下的块越小，「尾巴」拖得越短。
+                int workers = Math.Min(8, Math.Max(3, sources.Count * 2));
+                long chunkSize = Math.Max(1L * 1024 * 1024, total / 24);
+                int chunkCount = (int)((total + chunkSize - 1) / chunkSize);
+
+                var queue = new List<int>();
+                for (int index = 0; index < chunkCount; index++)
+                {
+                    queue.Add(index);
+                }
+
+                var done = new bool[chunkCount];
+                var failed = false;
+                var resultLock = new object();
+                var workersList = new List<System.Threading.Thread>();
+                var clock = Stopwatch.StartNew();
+
+                // 先把「上次已经下完的块」认出来，剩下的才排队。
+                for (int index = 0; index < chunkCount; index++)
+                {
+                    long start = index * chunkSize;
+                    long expected = Math.Min(total - start, chunkSize);
+                    string part = Path.Combine(partsDirectory, index.ToString("000"));
+                    if (FileLength(part) == expected)
+                    {
+                        done[index] = true;
+                        queue.Remove(index);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            if (File.Exists(part) == true)
+                            {
+                                File.Delete(part);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    }
+                }
+
+                for (int worker = 0; worker < workers; worker++)
+                {
+                    int seed = worker;
+                    var thread = new System.Threading.Thread(() =>
+                    {
+                        while (true)
+                        {
+                            if (cancelled != null && cancelled() == true)
+                            {
+                                return;
+                            }
+
+                            int index = -1;
+                            lock (resultLock)
+                            {
+                                if (failed == true || queue.Count == 0)
+                                {
+                                    return;
+                                }
+
+                                index = queue[0];
+                                queue.RemoveAt(0);
+                            }
+
+                            long start = index * chunkSize;
+                            long end = Math.Min(total - 1, start + chunkSize - 1);
+                            long expected = end - start + 1;
+                            string part = Path.Combine(partsDirectory, index.ToString("000"));
+
+                            bool ok = false;
+                            int attempts = Math.Max(3, sources.Count);
+                            for (int attempt = 0; attempt < attempts && ok == false; attempt++)
+                            {
+                                if (cancelled != null && cancelled() == true)
+                                {
+                                    return;
+                                }
+
+                                // 第 0 次用离自己最近的快源，之后逐个换，避免所有人和慢源死磕。
+                                string url = sources[(index + seed + attempt) % sources.Count];
+                                ok = DownloadRange(url, part, start, end, expected, timeoutSeconds);
+                            }
+
+                            if (ok == true)
+                            {
+                                lock (resultLock)
+                                {
+                                    done[index] = true;
+                                }
+                            }
+                            else
+                            {
+                                lock (resultLock)
+                                {
+                                    failed = true;
+                                }
+
+                                return;
+                            }
+                        }
+                    });
+
+                    thread.IsBackground = true;
+                    workersList.Add(thread);
+                    thread.Start();
+                }
+
+                while (true)
+                {
+                    bool alive = false;
+                    foreach (var thread in workersList)
+                    {
+                        if (thread.IsAlive == true)
+                        {
+                            alive = true;
+                            break;
+                        }
+                    }
+
+                    if (progress != null)
+                    {
+                        long got = 0;
+                        for (int index = 0; index < chunkCount; index++)
+                        {
+                            if (done[index] == true)
+                            {
+                                long start = index * chunkSize;
+                                got += Math.Min(total - start, chunkSize);
+                            }
+                            else
+                            {
+                                got += FileLength(Path.Combine(partsDirectory, index.ToString("000")));
+                            }
+                        }
+
+                        progress(Math.Min(got, total), total);
+                    }
+
+                    if (cancelled != null && cancelled() == true)
+                    {
+                        return false;
+                    }
+
+                    if (alive == false)
+                    {
+                        break;
+                    }
+
+                    if (clock.Elapsed.TotalSeconds > timeoutSeconds)
+                    {
+                        return false;
+                    }
+
+                    System.Threading.Thread.Sleep(160);
+                }
+
+                if (failed == true)
+                {
+                    return false;
+                }
+
+                // 按块序拼回整包。
+                try
+                {
+                    if (File.Exists(destPath) == true)
+                    {
+                        File.Delete(destPath);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+
+                using (var output = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    for (int index = 0; index < chunkCount; index++)
+                    {
+                        string part = Path.Combine(partsDirectory, index.ToString("000"));
+                        using var input = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                        input.CopyTo(output);
+                    }
+                }
+
+                ResetDirectory(partsDirectory);
+
+                if (progress != null)
+                {
+                    progress(FileLength(destPath), total);
+                }
+
+                return IsZip(destPath);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 给每个源各取 64 KB，按实测速度从快到慢排序；一 KB 都拿不到的源直接扔掉。
+        /// 这一步只花几秒，却能避免让挂掉/极慢的镜像拖垮整体速度。全都没测通就退回原顺序。
+        /// </summary>
+        private static List<string> RankSources(List<string> sources, long total)
+        {
+            if (sources.Count <= 1)
+            {
+                return sources;
+            }
+
+            long probeBytes = Math.Min(65536L, Math.Max(4096L, total / 32));
+            var scored = new List<KeyValuePair<string, double>>();
+            var tasks = new List<System.Threading.Tasks.Task<KeyValuePair<string, double>>>();
+            var probeLock = new object();
+            int counter = 0;
+
+            foreach (string url in sources)
+            {
+                string captured = url;
+                int slot = System.Threading.Interlocked.Increment(ref counter);
+                tasks.Add(System.Threading.Tasks.Task.Run(() =>
+                {
+                    string temp = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "probe-" + slot + ".bin");
+                    var watch = Stopwatch.StartNew();
+                    bool ok = DownloadRange(captured, temp, 0, probeBytes - 1, probeBytes, 10);
+                    watch.Stop();
+
+                    try
+                    {
+                        if (File.Exists(temp) == true)
+                        {
+                            File.Delete(temp);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    double speed = ok == true ? probeBytes / Math.Max(0.001, watch.Elapsed.TotalSeconds) : 0;
+                    return new KeyValuePair<string, double>(captured, speed);
+                }));
+            }
+
+            try
+            {
+                System.Threading.Tasks.Task.WaitAll(tasks.ToArray(), TimeSpan.FromSeconds(14));
+            }
+            catch (Exception)
+            {
+            }
+
+            foreach (var task in tasks)
+            {
+                try
+                {
+                    if (task.IsCompleted == true && task.Result.Value > 0)
+                    {
+                        scored.Add(task.Result);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            if (scored.Count == 0)
+            {
+                return sources;
+            }
+
+            scored.Sort((left, right) => right.Value.CompareTo(left.Value));
+
+            var ranked = new List<string>();
+            foreach (var item in scored)
+            {
+                if (ranked.Contains(item.Key) == false)
+                {
+                    ranked.Add(item.Key);
+                }
+            }
+
+            return ranked;
+        }
+
+        /// <summary>只取一段字节写到 part 文件；退出码 0 且长度刚好等于期望值才算这一块成功。</summary>
+        private static bool DownloadRange(string url, string partPath, long start, long end, long expected, int timeoutSeconds)
+        {
+            try
+            {
+                try
+                {
+                    if (File.Exists(partPath) == true)
+                    {
+                        File.Delete(partPath);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+
+                var startInfo = new ProcessStartInfo(ResolveCurl())
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = false,
+                    RedirectStandardOutput = false,
+                };
+
+                startInfo.ArgumentList.Add("-sS");
+                startInfo.ArgumentList.Add("-L");
+                startInfo.ArgumentList.Add("--ssl-no-revoke");
+                startInfo.ArgumentList.Add("--connect-timeout");
+                startInfo.ArgumentList.Add("10");
+                startInfo.ArgumentList.Add("--max-time");
+                startInfo.ArgumentList.Add(timeoutSeconds.ToString());
+                // 单块低于 12 KB/s 持续 12 秒就放弃，换源重取这一块（实测可用镜像都能稳在 30 KB/s 以上，
+                // 真正卡死的连接会在这里被砍掉，不会让整个下载在最后一兆字节上磨几分钟）。
+                startInfo.ArgumentList.Add("--speed-limit");
+                startInfo.ArgumentList.Add("12288");
+                startInfo.ArgumentList.Add("--speed-time");
+                startInfo.ArgumentList.Add("12");
+                startInfo.ArgumentList.Add("-A");
+                startInfo.ArgumentList.Add("SAM-Modern-Updater");
+                startInfo.ArgumentList.Add("-r");
+                startInfo.ArgumentList.Add(start.ToString() + "-" + end.ToString());
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(partPath);
+                startInfo.ArgumentList.Add(url);
+
+                using var process = Process.Start(startInfo);
+                if (process == null)
+                {
+                    return false;
+                }
+
+                if (process.WaitForExit((timeoutSeconds + 20) * 1000) == false)
+                {
+                    Kill(process);
+                    return false;
+                }
+
+                return process.ExitCode == 0 && FileLength(partPath) == expected;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>确认下到手的东西真的是 zip（镜像挂掉时常返回一个 HTML 错误页，大小对不上但内容是网页）。</summary>
+        public static bool IsZip(string path)
+        {
+            try
+            {
+                if (File.Exists(path) == false || FileLength(path) < 1024)
+                {
+                    return false;
+                }
+
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                int first = stream.ReadByte();
+                int second = stream.ReadByte();
+                return first == 'P' && second == 'K';
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void ResetDirectory(string path)
+        {
+            try
+            {
+                if (Directory.Exists(path) == true)
+                {
+                    Directory.Delete(path, true);
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            try
+            {
+                Directory.CreateDirectory(path);
+            }
+            catch (Exception)
+            {
             }
         }
 
@@ -443,11 +945,14 @@ namespace SAM.UI
 
                 if (downloads.Count == 0 && string.IsNullOrEmpty(tag) == false)
                 {
-                    // GitHub API 只给 tag，这里按发布约定补全地址：官方直链 + 两个国内反代。
+                    // GitHub API 只给 tag，这里按发布约定补全地址：官方直链 + 国内能连上的几家反代。
                     string asset = "https://github.com/" + Owner + "/" + Repo + "/releases/download/" + tag + "/SAM-Modern-" + version.ToString(3) + "-win-x86.zip";
                     downloads.Add(asset);
-                    downloads.Add("https://ghproxy.net/" + asset);
-                    downloads.Add("https://gh-proxy.com/" + asset);
+
+                    foreach (string mirror in AssetMirrors)
+                    {
+                        downloads.Add(mirror + asset);
+                    }
                 }
 
                 return new UpdateInfo

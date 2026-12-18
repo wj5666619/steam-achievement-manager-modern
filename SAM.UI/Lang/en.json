@@ -159,6 +159,7 @@
   "update.failedTitle": "Update failed",
   "update.installing": "Installing…",
   "update.downloading": "Downloading {0}%",
+    "update.speedLine": "Speed {0}",
   "update.failedText": "Could not update to {0}. Download it manually from {1}",
   "update.install": "Install {0}"
 }

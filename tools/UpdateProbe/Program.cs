@@ -31,31 +31,59 @@ namespace UpdateProbe
             }
 
             bool ok = false;
+            string mode = args.Length > 0 ? args[0] : "check";
 
-            foreach (string url in urls)
+            if (mode == "fast")
             {
-                long total = UpdateService.GetRemoteSize(url, 12);
-                Console.WriteLine("head: total=" + total + "  " + url);
-
                 clock.Restart();
                 long lastPrint = 0;
-
-                ok = UpdateService.Download(url, zip, total, (got, size) =>
+                long started = 0;
+                ok = UpdateService.DownloadFast(urls, zip, 0, (got, size) =>
                 {
-                    if (clock.ElapsedMilliseconds - lastPrint < 500)
+                    if (clock.ElapsedMilliseconds - lastPrint < 1000)
                     {
                         return;
                     }
 
                     lastPrint = clock.ElapsedMilliseconds;
-                    Console.WriteLine("  got " + got + " / " + size);
-                }, () => false, 900);
+                    if (started == 0)
+                    {
+                        started = clock.ElapsedMilliseconds;
+                    }
 
-                Console.WriteLine("download: " + ok + "  (" + clock.ElapsedMilliseconds + " ms, " + (File.Exists(zip) ? new FileInfo(zip).Length : 0) + " bytes)");
+                    double seconds = Math.Max(0.001, (clock.ElapsedMilliseconds - started) / 1000.0);
+                    Console.WriteLine("  got " + got + " / " + size + "   " + Math.Round(got / 1024.0 / seconds, 0) + " KB/s");
+                }, () => false, 1800);
 
-                if (ok == true)
+                Console.WriteLine("fast: " + ok + "  (" + clock.ElapsedMilliseconds + " ms, " + (File.Exists(zip) ? new FileInfo(zip).Length : 0) + " bytes)");
+            }
+            else
+            {
+                foreach (string url in urls)
                 {
-                    break;
+                    long total = UpdateService.GetRemoteSize(url, 12);
+                    Console.WriteLine("head: total=" + total + "  " + url);
+
+                    clock.Restart();
+                    long lastPrint = 0;
+
+                    ok = UpdateService.Download(url, zip, total, (got, size) =>
+                    {
+                        if (clock.ElapsedMilliseconds - lastPrint < 500)
+                        {
+                            return;
+                        }
+
+                        lastPrint = clock.ElapsedMilliseconds;
+                        Console.WriteLine("  got " + got + " / " + size);
+                    }, () => false, 900);
+
+                    Console.WriteLine("download: " + ok + "  (" + clock.ElapsedMilliseconds + " ms, " + (File.Exists(zip) ? new FileInfo(zip).Length : 0) + " bytes)");
+
+                    if (ok == true)
+                    {
+                        break;
+                    }
                 }
             }
 

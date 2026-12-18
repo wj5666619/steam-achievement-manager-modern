@@ -159,6 +159,7 @@
   "update.failedTitle": "Échec de la mise à jour",
   "update.installing": "Installation…",
   "update.downloading": "Téléchargement {0} %",
+    "update.speedLine": "Vitesse {0}",
   "update.failedText": "Mise à jour vers {0} impossible. Téléchargez-la ici : {1}",
   "update.install": "Installer {0}"
 }
