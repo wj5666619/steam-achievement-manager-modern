@@ -74,8 +74,7 @@ namespace SAM.Batch
 
             options.DryRun = dryRun;
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            AppBootstrap.Init();
 
             if (API.Steam.GetInstallPath() == Self.Directory)
             {
