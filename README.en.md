@@ -18,7 +18,7 @@ to the **whole library**.
 | Package | Size | Needs |
 |---|---|---|
 | `SAM-Modern-<ver>-win-x86.zip` | ~41 MB | nothing else — self-contained single exe (x86, required for 32-bit `steamclient.dll`) |
-| `SAM-Modern-<ver>-win-x86-fd.zip` | ~2 MB | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| `SAM-Modern-<ver>-win-x86-fd.zip` | ~0.6 MB | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | `SAM-Modern-<ver>-source.zip` | ~8 MB | build it yourself |
 
 Grab them from [Releases](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest).
