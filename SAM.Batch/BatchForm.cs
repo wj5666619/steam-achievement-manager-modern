@@ -209,6 +209,12 @@ namespace SAM.Batch
                 // 自动化用：窗口一出现就直接开跑
                 Shown += (sender, e) => OnStart(this, EventArgs.Empty);
             }
+            else
+            {
+                // 普通模式：窗口一出现就把清单扫好（本机几十毫秒），
+                // 免得停在「正在扫描本地成就数据…」上让人以为卡住了。
+                Shown += async (sender, e) => await ScanOnlyAsync();
+            }
         }
 
         /// <summary>--dry-run：扫描并列出游戏清单，不启动任何子进程。</summary>
@@ -217,9 +223,24 @@ namespace SAM.Batch
             SetStatus(Lang.T("batch.scanning"));
             _startButton.Enabled = false;
 
-            _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
+            try
+            {
+                _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
+            }
+            catch (Exception)
+            {
+                // Steam 没起来 / 管道建不起来时不要弹异常框，退回空清单让用户看到提示。
+                _entries = new List<GameEntry>();
+            }
+
             BuildRows();
             SetStatus(Lang.T("batch.found", _entries.Count));
+
+            if (_dryRun == false)
+            {
+                _startButton.Enabled = true;
+                UpdateButtons();
+            }
         }
 
         protected override void Dispose(bool disposing)
