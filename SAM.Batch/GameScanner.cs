@@ -64,10 +64,26 @@ namespace SAM.Batch
                 return entries;
             }
 
-            List<uint> ids = SteamLibrary.GetCandidateAppIds(steamPath);
+            // 快速模式没必要读注册表里那堆「见过的 App」，它们绝大多数是 DLC / 商店残留。
+            List<uint> ids = SteamLibrary.GetCandidateAppIds(steamPath, quickOnly == false);
             long afterList = watch.ElapsedMilliseconds;
 
-            HashSet<uint> withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath);
+            HashSet<uint> withStats = null;
+            Dictionary<uint, string> localNames = null;
+            System.Threading.Tasks.Parallel.Invoke(
+                () => withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath),
+                () => localNames = SteamLibrary.CollectLocalNames(steamPath));
+
+            if (withStats == null)
+            {
+                withStats = new HashSet<uint>();
+            }
+
+            if (localNames == null)
+            {
+                localNames = new Dictionary<uint, string>();
+            }
+
             long afterStats = watch.ElapsedMilliseconds;
 
             if (quickOnly == true)
@@ -96,6 +112,17 @@ namespace SAM.Batch
                 if (cache.TryGetValue(appId, out LibraryEntry known) == true && string.IsNullOrEmpty(known.Name) == false)
                 {
                     resolved[appId] = known;
+                }
+                else if (localNames.TryGetValue(appId, out string installedName) == true && string.IsNullOrWhiteSpace(installedName) == false)
+                {
+                    // 已安装的游戏，appmanifest 里就有名字，不用再问 Steam。
+                    resolved[appId] = new LibraryEntry
+                    {
+                        AppId = appId,
+                        Name = installedName,
+                        Owned = true,
+                        HasStats = withStats.Contains(appId),
+                    };
                 }
                 else
                 {
@@ -235,11 +262,12 @@ namespace SAM.Batch
                     return a.HasAchievementData ? -1 : 1; // 有成就数据的排前面
                 }
 
-                return string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+                // Ordinal 排序：CurrentCulture 首次比较要加载 ICU 区域数据，实测白吃 90 ms。
+                return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
             });
 
             progress?.Invoke(ids.Count, ids.Count, entries.Count);
-            Trace($"ids={ids.Count} pending={pending.Count} kept={entries.Count} connections={connections} " +
+            Trace($"ids={ids.Count} pending={pending.Count} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
                   $"list={afterList}ms stats={afterStats - afterList}ms cache={afterCache - afterStats}ms " +
                   $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms");
 

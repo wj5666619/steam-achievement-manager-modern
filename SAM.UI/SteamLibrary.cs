@@ -24,6 +24,7 @@ namespace SAM.UI
     public static class SteamLibrary
     {
         private static readonly Regex AppsKeyRegex = new("^\\s*\"(\\d{1,8})\"\\s*$", RegexOptions.Compiled);
+        private static readonly Regex ManifestNameRegex = new("^\\s*\"name\"\\s+\"([^\"]+)\"", RegexOptions.Compiled);
 
         /// <summary>Steam 安装目录：优先注册表，其次常见的几个位置。</summary>
         public static string GetInstallPath()
@@ -59,21 +60,107 @@ namespace SAM.UI
         /// <summary>候选 AppID：库封面缓存目录 + 本地配置 + 已安装 + 有成就定义的。</summary>
         public static List<uint> GetCandidateAppIds(string steamPath)
         {
+            return GetCandidateAppIds(steamPath, true);
+        }
+
+        /// <summary>
+        /// 候选 AppID。四个本地来源并行枚举（各扫各的、最后合并），
+        /// includeRegistry=false 时不读 HKCU\Software\Valve\Steam\Apps——
+        /// 那个键里存的是「这台机器见过的所有 App」，DLC / 原声 / 商店残留全在里面，
+        /// 实测会让候选从 3595 涨到 4000+ 且绝大部分是垃圾，快速模式下没必要。
+        /// </summary>
+        public static List<uint> GetCandidateAppIds(string steamPath, bool includeRegistry)
+        {
             var ids = new HashSet<uint>();
 
             if (string.IsNullOrEmpty(steamPath) == false)
             {
-                AddLibraryCacheIds(steamPath, ids);
-                AddLocalConfigIds(steamPath, ids);
-                AddManifestIds(steamPath, ids);
-                AddStatsSchemaIds(steamPath, ids);
+                var sources = new[]
+                {
+                    new HashSet<uint>(),
+                    new HashSet<uint>(),
+                    new HashSet<uint>(),
+                    new HashSet<uint>(),
+                };
+
+                System.Threading.Tasks.Parallel.Invoke(
+                    () => AddLibraryCacheIds(steamPath, sources[0]),
+                    () => AddLocalConfigIds(steamPath, sources[1]),
+                    () => AddManifestIds(steamPath, sources[2]),
+                    () => AddStatsSchemaIds(steamPath, sources[3]));
+
+                foreach (HashSet<uint> source in sources)
+                {
+                    ids.UnionWith(source);
+                }
             }
 
-            AddRegistryIds(ids);
+            if (includeRegistry == true)
+            {
+                AddRegistryIds(ids);
+            }
 
             var list = new List<uint>(ids);
             list.Sort();
             return list;
+        }
+
+        /// <summary>
+        /// 已安装游戏的本地名字（steamapps\appmanifest_*.acf），不用问 Steam 就能填表格。
+        /// </summary>
+        public static Dictionary<uint, string> CollectLocalNames(string steamPath)
+        {
+            var names = new Dictionary<uint, string>();
+            if (string.IsNullOrEmpty(steamPath) == true)
+            {
+                return names;
+            }
+
+            string apps = Path.Combine(steamPath, "steamapps");
+            if (Directory.Exists(apps) == false)
+            {
+                return names;
+            }
+
+            try
+            {
+                foreach (string file in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
+                {
+                    string raw = Path.GetFileNameWithoutExtension(file).Substring("appmanifest_".Length);
+                    if (uint.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) == false || id == 0)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        foreach (string line in File.ReadLines(file))
+                        {
+                            Match match = ManifestNameRegex.Match(line);
+                            if (match.Success == false)
+                            {
+                                continue;
+                            }
+
+                            string name = match.Groups[1].Value;
+                            if (string.IsNullOrWhiteSpace(name) == false)
+                            {
+                                names[id] = name;
+                            }
+
+                            break;
+                        }
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            return names;
         }
 
         /// <summary>本地已有的库封面（宽图优先），用于免网络出图。</summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace SAM.UI
@@ -114,7 +115,12 @@ namespace SAM.UI
                     Directory.CreateDirectory(directory);
                 }
 
-                var payload = new Dictionary<string, object>();
+                // 手写 JSON：JsonSerializer 第一次序列化要反射建契约，实测要 250 ms，
+                // 而这份缓存只有几十~几千条，手拼比它快两个数量级。
+                var builder = new System.Text.StringBuilder(256 + entries.Count() * 96);
+                builder.Append('{');
+                bool first = true;
+
                 foreach (LibraryEntry entry in entries)
                 {
                     if (string.IsNullOrEmpty(entry.Name) == true)
@@ -122,20 +128,63 @@ namespace SAM.UI
                         continue;
                     }
 
-                    payload[entry.AppId.ToString(CultureInfo.InvariantCulture)] = new
+                    if (first == false)
                     {
-                        name = entry.Name,
-                        type = entry.Type,
-                        owned = entry.Owned,
-                        stamp = entry.Stamp,
-                    };
+                        builder.Append(',');
+                    }
+
+                    first = false;
+                    builder.Append('"').Append(entry.AppId.ToString(CultureInfo.InvariantCulture)).Append("\":{");
+                    builder.Append("\"name\":").Append(Quote(entry.Name)).Append(',');
+                    builder.Append("\"type\":").Append(Quote(entry.Type)).Append(',');
+                    builder.Append("\"owned\":").Append(entry.Owned == true ? "true" : "false").Append(',');
+                    builder.Append("\"stamp\":").Append(entry.Stamp.ToString(CultureInfo.InvariantCulture));
+                    builder.Append('}');
                 }
 
-                File.WriteAllText(path, JsonSerializer.Serialize(payload));
+                builder.Append('}');
+                File.WriteAllText(path, builder.ToString());
             }
             catch (Exception)
             {
             }
+        }
+
+        private static string Quote(string value)
+        {
+            if (string.IsNullOrEmpty(value) == true)
+            {
+                return "null";
+            }
+
+            var builder = new System.Text.StringBuilder(value.Length + 8);
+            builder.Append('"');
+
+            foreach (char c in value)
+            {
+                switch (c)
+                {
+                    case '"': builder.Append("\\\""); break;
+                    case '\\': builder.Append("\\\\"); break;
+                    case '\n': builder.Append("\\n"); break;
+                    case '\r': builder.Append("\\r"); break;
+                    case '\t': builder.Append("\\t"); break;
+                    default:
+                        if (c < ' ')
+                        {
+                            builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            builder.Append(c);
+                        }
+
+                        break;
+                }
+            }
+
+            builder.Append('"');
+            return builder.ToString();
         }
     }
 }
