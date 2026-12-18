@@ -72,6 +72,8 @@ namespace SAM.Batch
                 }
             }
 
+            options.DryRun = dryRun;
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
