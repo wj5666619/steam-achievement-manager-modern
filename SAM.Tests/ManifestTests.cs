@@ -52,8 +52,8 @@ namespace SAM.Tests
             Assert.NotNull(info);
             Assert.Equal(new Version(9, 9, 9), info.Version);
             Assert.Equal("v9.9.9", info.Tag);
-            // 官方直链 1 条 + 内置反代 4 条
-            Assert.Equal(5, info.Downloads.Length);
+            // 官方直链 1 条 + 内置反代 5 条
+            Assert.Equal(6, info.Downloads.Length);
             Assert.StartsWith("https://github.com/", info.Downloads[0]);
             Assert.EndsWith("-9.9.9-win-x86.zip", info.Downloads[0]);
             Assert.False(string.IsNullOrEmpty(info.PageUrl));
@@ -73,7 +73,7 @@ namespace SAM.Tests
 
             Assert.NotNull(info);
             Assert.True(info.HasLite);
-            Assert.Equal(5, info.DownloadsLite.Length);
+            Assert.Equal(6, info.DownloadsLite.Length);
             Assert.EndsWith("-9.9.9-win-x86-fd.zip", info.DownloadsLite[0]);
         }
 
