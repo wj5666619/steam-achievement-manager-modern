@@ -45,6 +45,34 @@
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
 
   <section class="rel">
+    <h2>8.9.1</h2>
+    <div class="date">2026-12-18 · 更新器按形态取包</div>
+    <ul>
+      <li><b>轻量版只下轻量包</b>：exe 小于 10 MB 判定为轻量版，更新时拉 <code>-win-x86-fd.zip</code>（0.6 MB 而不是 41 MB）；完整版照旧下完整包。</li>
+      <li><b>清单两个包各有指纹</b>：<code>sha256Lite</code> / <code>bytesLite</code> / <code>downloadsLite</code>，缺轻量包哈希时自动退回完整包，不会拿错哈希去校验。</li>
+      <li><b>自检门槛按形态给</b>：完整包 &gt; 1 MB，轻量包 &gt; 300 KB。</li>
+      <li><b>命令行更新有反馈</b>：<code>SAM.exe update</code> 现在输出下载进度并回传退出码（0 最新/已更新，1 检查失败，2 下载失败，3 安装失败）。</li>
+      <li><b>打包脚本回写清单</b>：<code>tools/MakePackages.ps1</code> 出包后直接把两个包的哈希与体积写进 <code>version.json</code>。</li>
+      <li>单元测试 31 → 38 项。</li>
+    </ul>
+    <div class="kpi"><span>轻量更新 0.6 MB</span><span>按形态选包</span><span>哈希自动回写</span><span>38 项测试</span></div>
+  </section>
+
+  <section class="rel">
+    <h2>8.9.0</h2>
+    <div class="date">2026-12-18 · 工程与分发</div>
+    <ul>
+      <li><b>命令行无人值守</b>：<code>SAM.exe batch --headless --yes --report out.json</code> 全程不出窗口，进度走 stdout，退出码 0/1/2；<code>--only-failed</code> 只补跑失败的。</li>
+      <li><b>更新器更稳</b>：记住上次供上数据的镜像主机、下载后「长度 + SHA-256」双校验、新 exe 起不来自动回滚。</li>
+      <li><b>动态并发</b>：按可用内存与 CPU 核数算，范围 2–12，<code>SAM_BATCH_WORKERS</code> 仍可覆盖。</li>
+      <li><b>新增 0.6 MB 轻量包</b>（依赖 .NET 10 桌面运行时），自包含包仍是解压即用。</li>
+      <li><b>仓库规范化</b>：<code>.editorconfig</code>、<code>global.json</code>、Issue/PR 模板、SECURITY / CONTRIBUTING / CHANGELOG、英文 README、winget / scoop 清单、CI 缓存与依赖漏洞扫描。</li>
+      <li><b>官网</b>：分享卡、canonical、hreflang、robots、sitemap、404 页与法/俄/西落地页；字体不再依赖第三方 CDN。</li>
+    </ul>
+    <div class="kpi"><span>无人值守 CLI</span><span>下载双校验</span><span>自动回滚</span><span>三份报告</span></div>
+  </section>
+
+  <section class="rel">
     <h2>8.8.0</h2>
     <div class="date">2026-12-18 · 可靠性、可撤销、可续跑</div>
     <ul>
