@@ -199,8 +199,7 @@ namespace SAM.Game
                     return;
                 }
 
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
+                AppBootstrap.Init();
 
                 // 批量模式：库里有不少「已经下架 / 试玩结束 / 家庭共享收回」的条目，
                 // 它们的 RequestUserStats 要等十几秒才回 not-owned。先花一毫秒问一句
