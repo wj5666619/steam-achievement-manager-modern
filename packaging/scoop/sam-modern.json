@@ -5,7 +5,7 @@
   "homepage": "https://github.com/wj5666619/steam-achievement-manager-modern",
   "license": "MIT",
   "url": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.0/SAM-Modern-8.9.0-win-x86.zip",
-  "hash": "03451596ea8f3cd5eef9f24e1a73ea80455dc436128911ba6475ce3f0bab8591",
+  "hash": "5b4bfe33b00bf1796c98629a3d2dcba37de5c041b0bfe77e5d9e0fdd28c75713",
   "bin": "SAM.exe",
   "shortcuts": [["SAM.exe", "Steam Achievement Manager"]],
   "checkver": {
