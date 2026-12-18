@@ -17,6 +17,7 @@ namespace SAM.UI
         public const string PickerCommand = "picker";
         public const string GameCommand = "game";
         public const string BatchCommand = "batch";
+        public const string UpdateCommand = "update";
 
         /// <summary>当前可执行文件。单文件发布下 Environment.ProcessPath 才是真身。</summary>
         public static string ExecutablePath => Environment.ProcessPath ?? Application.ExecutablePath;

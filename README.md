@@ -18,8 +18,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.5.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.5.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.5.1-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.5.1-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 
 ## 界面预览
 
@@ -70,7 +70,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 | 目标框架 | `net48` | `net10.0-windows` |
 | 平台 | x86 | x86（`PlatformTarget=x86`，`RuntimeIdentifier=win-x86`） |
 | 语言版本 | 9.0 | latest |
-| 版本号 | 7.0.x | 8.5.0 |
+| 版本号 | 7.0.x | 8.5.1 |
 | 输出 | 两个独立 exe | **一个单文件 `SAM.exe`**（四个窗口合并） |
 | app.config / 包依赖 | 有 / 无 | 移除（.NET Core 下无用），仍保持**零 NuGet 依赖** |
 
@@ -114,7 +114,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ### 5. 版本与上游同步
 
-当前版本 **8.4.1**（`FileVersion=8.4.1.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
+当前版本 **8.5.1**（`FileVersion=8.5.1.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
 
 与上游的对齐情况（2026-12-17 核对）：
 
@@ -133,7 +133,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **一键进入**：主按钮拉起选择器；下方大按钮「一键解锁全部游戏」。
 - **AppID 直达**：填数字直接进管理器。
 - **打完自动回位**：启动器隐藏后监听子进程退出，子窗口关掉自动回到启动器。
-- **左下角「检查更新」**（8.5.0）：启动时自动查一次，按状态显示「已是最新 8.5」「下载 8.5.1」，点一下要么重查、要么直接拉新版本。
+- **左下角「检查更新」**（8.5.0 起）：启动时自动查一次，按状态显示「已是最新 8.5」「下载 8.5.2」「下载中 42%」；点一下在应用内下载，下完自动替换并重启（再点一下可取消）。
 - 单实例运行，右上角可切换界面语言。
 
 ---
@@ -164,6 +164,15 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
 - **下载地址分国内 / 海外**：清单里的 `downloads` 是数组，中文界面从后往前取第一个镜像（`gh-proxy.com`），其他语言取第 0 个（GitHub 官方直链）。
 - **清单文件**：仓库根目录与 `site\` 各放一份 `version.json`（`version` / `tag` / `page` / `notes` / `downloads`），jsDelivr、raw、Pages 三路都读它，因此发版时**只改两份 json 就能让老版本发现新版本**。
+### 10. 在线下载与就地安装（8.5.1）
+
+以前点「下载」只是打开浏览器，现在整条链路都在 SAM 里走完：**下载 → 解包 → 替换 exe → 重启**。
+
+- **下载**：`UpdateService.Download` 起 `curl.exe` 子进程把 zip 写到 `%TEMP%\SAM-Modern-update\`，主程序每 150 毫秒读一次文件长度算进度，按钮上实时显示「下载中 42%」（总长未知时显示「下载中 3.7 MB」）。`--speed-limit 4096 --speed-time 20` 让卡死的连接自己退出，上层再换下一个镜像；再点一下按钮可以随时取消。
+- **多镜像依次重试**：中文界面按 `gh-proxy.com` → `ghproxy.net` → GitHub 官方 的顺序试，任何一个成功就停下；单源最长 5 分钟，整体不会无限等。
+- **安装**：从 zip 里取出 `SAM.exe`（`SAM.UI.UpdateService.ExtractExe`），把当前 exe 改名成 `SAM.exe.old`、新 exe 放到原位，然后拉起新版本并退出自己。Windows 允许重命名正在运行的 exe，所以不需要额外的更新器或管理员权限；下次启动会自动删掉 `.old`。
+- **命令行同款**：`SAM.exe update` 无人值守跑完同一套流程，退出码 `0` 已是最新或已更新、`1` 检查失败、`2` 下载失败、`3` 安装失败。
+- **测试钩子**：环境变量 `SAM_UPDATE_MANIFEST` 可以把清单地址换成任意一个（支持 `file://`），配合 `tools\UpdateProbe` 就能离线验证下载与解包，不会真去改本地 exe。
 ## 二、整个游戏库一键解锁（受保护的游戏自动跳过）
 
 ### 怎么做到“一款一款自动跑”
@@ -200,6 +209,7 @@ The Witcher 3	292030	protected	0	12	受保护，已跳过
 | `SAM.exe batch --auto-start` | 窗口出现即开始 |
 | `SAM.exe game <appId> --auto-unlock --report <path>` | 单款无人值守解锁，结果写 JSON |
 | `SAM.exe picker` | 直接开选择器 |
+| `SAM.exe update` | 检查并自动下载安装新版本，完成后重启 |
 | `SAM.exe <appId>` | 直接开管理器 |
 
 JSON 契约：`{appId, name, result, unlocked, protectedSkipped, total, message}`，`result` 取 `ok / protected / empty / not-owned / failed`。

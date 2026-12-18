@@ -59,6 +59,12 @@ namespace SAM
                 return;
             }
 
+            if (Is(command, Self.UpdateCommand) == true)
+            {
+                SAM.Launcher.UpdateRunner.Run();
+                return;
+            }
+
             if (Is(command, Self.BatchCommand) == true)
             {
                 SAM.Batch.Program.Run(rest);

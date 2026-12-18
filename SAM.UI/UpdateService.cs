@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 
@@ -67,7 +68,11 @@ namespace SAM.UI
             // 先回来的那个有效结果直接用，其余子进程由 curl 自己超时退出。
             var tasks = new List<System.Threading.Tasks.Task<UpdateInfo>>();
 
-            foreach (string url in ManifestSources)
+            // 测试钩子：设了 SAM_UPDATE_MANIFEST 就只问这一个地址（本地 file:// 也能用），正常使用不会设置。
+            string custom = Environment.GetEnvironmentVariable("SAM_UPDATE_MANIFEST");
+            string[] sources = string.IsNullOrWhiteSpace(custom) == true ? ManifestSources : new[] { custom };
+
+            foreach (string url in sources)
             {
                 string captured = url;
                 tasks.Add(System.Threading.Tasks.Task.Run(() =>
@@ -110,29 +115,251 @@ namespace SAM.UI
         /// <summary>国内优先返回镜像地址，海外优先返回官方地址。</summary>
         public static string PickDownload(UpdateInfo info, bool preferMirror)
         {
-            if (info == null)
+            string[] all = PickDownloads(info, preferMirror);
+            return all.Length == 0 ? ReleasesPage : all[0];
+        }
+
+        /// <summary>按偏好排好序的下载地址：首选在前，其余作为失败后的备用。</summary>
+        public static string[] PickDownloads(UpdateInfo info, bool preferMirror)
+        {
+            if (info == null || info.Downloads == null || info.Downloads.Length == 0)
             {
-                return ReleasesPage;
+                return new[] { ReleasesPage };
             }
 
-            if (info.Downloads != null && info.Downloads.Length > 0)
+            var ordered = new List<string>();
+
+            if (preferMirror == true)
             {
-                if (preferMirror == true)
+                for (int index = info.Downloads.Length - 1; index >= 0; index--)
                 {
-                    for (int index = info.Downloads.Length - 1; index >= 0; index--)
+                    string candidate = info.Downloads[index];
+                    if (string.IsNullOrWhiteSpace(candidate) == false &&
+                        candidate.StartsWith("https://gh", StringComparison.OrdinalIgnoreCase) == true)
                     {
-                        string candidate = info.Downloads[index];
-                        if (string.IsNullOrWhiteSpace(candidate) == false && candidate.StartsWith("https://gh", StringComparison.OrdinalIgnoreCase) == true)
+                        ordered.Add(candidate);
+                    }
+                }
+            }
+
+            foreach (string candidate in info.Downloads)
+            {
+                if (string.IsNullOrWhiteSpace(candidate) == false && ordered.Contains(candidate) == false)
+                {
+                    ordered.Add(candidate);
+                }
+            }
+
+            return ordered.ToArray();
+        }
+
+        /// <summary>问一下远端文件多大，拿不到就返回 0（进度改成按体积显示）。</summary>
+        public static long GetRemoteSize(string url, int timeoutSeconds)
+        {
+            string text = FetchText(url, timeoutSeconds, true);
+            if (string.IsNullOrEmpty(text) == true)
+            {
+                return 0;
+            }
+
+            foreach (string line in text.Split('\n'))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.StartsWith("content-length:", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    if (long.TryParse(trimmed.Substring("content-length:".Length).Trim(), out long size) == true)
+                    {
+                        return size;
+                    }
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// 在线下载安装包：走 curl.exe 子进程写到目标文件，边下边回进度（已下载字节 / 总字节，总字节未知时为 0）。
+        /// 返回是否成功；<paramref name="cancelled"/> 返回 true 时中止。
+        /// </summary>
+        public static bool Download(string url, string destPath, long total, Action<long, long> progress, Func<bool> cancelled, int timeoutSeconds)
+        {
+            try
+            {
+                string directory = Path.GetDirectoryName(destPath);
+                if (string.IsNullOrEmpty(directory) == false && Directory.Exists(directory) == false)
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                try
+                {
+                    File.Delete(destPath);
+                }
+                catch (Exception)
+                {
+                }
+
+                string curl = ResolveCurl();
+
+                var startInfo = new ProcessStartInfo(curl)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = false,
+                    RedirectStandardOutput = false,
+                };
+
+                startInfo.ArgumentList.Add("-sS");
+                startInfo.ArgumentList.Add("-L");
+                startInfo.ArgumentList.Add("--ssl-no-revoke");
+                startInfo.ArgumentList.Add("--max-time");
+                startInfo.ArgumentList.Add(timeoutSeconds.ToString());
+                // 卡住（低于 4 KB/s 超过 20 秒）就自己退出，好让上层换下一个源。
+                startInfo.ArgumentList.Add("--speed-limit");
+                startInfo.ArgumentList.Add("4096");
+                startInfo.ArgumentList.Add("--speed-time");
+                startInfo.ArgumentList.Add("20");
+                startInfo.ArgumentList.Add("-A");
+                startInfo.ArgumentList.Add("SAM-Modern-Updater");
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(destPath);
+                startInfo.ArgumentList.Add(url);
+
+                using (var process = Process.Start(startInfo))
+                {
+                    if (process == null)
+                    {
+                        return false;
+                    }
+
+                    var clock = Stopwatch.StartNew();
+                    long previous = -1;
+                    var still = Stopwatch.StartNew();
+
+                    while (process.WaitForExit(150) == false)
+                    {
+                        long now = FileLength(destPath);
+                        if (now != previous)
                         {
-                            return candidate;
+                            previous = now;
+                            still.Restart();
                         }
+                        else if (still.Elapsed.TotalSeconds > 30)
+                        {
+                            Kill(process);
+                            return false;
+                        }
+
+                        if (cancelled != null && cancelled() == true)
+                        {
+                            Kill(process);
+                            return false;
+                        }
+
+                        if (clock.Elapsed.TotalSeconds > timeoutSeconds + 5)
+                        {
+                            Kill(process);
+                            return false;
+                        }
+
+                        if (progress != null)
+                        {
+                            progress(FileLength(destPath), total);
+                        }
+                    }
+
+                    if (progress != null)
+                    {
+                        progress(FileLength(destPath), total);
+                    }
+
+                    return process.ExitCode == 0 && FileLength(destPath) > 0;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>从下载好的 zip 里取出新的 SAM.exe（解到独立目录，避免覆盖正在运行的旧文件）。</summary>
+        public static string ExtractExe(string zipPath, string destDirectory)
+        {
+            try
+            {
+                if (File.Exists(zipPath) == false)
+                {
+                    return null;
+                }
+
+                if (Directory.Exists(destDirectory) == true)
+                {
+                    try
+                    {
+                        Directory.Delete(destDirectory, true);
+                    }
+                    catch (Exception)
+                    {
                     }
                 }
 
-                return info.Downloads[0];
+                Directory.CreateDirectory(destDirectory);
+
+                using var archive = System.IO.Compression.ZipFile.OpenRead(zipPath);
+                foreach (var entry in archive.Entries)
+                {
+                    string name = entry.FullName.Replace('\\', '/');
+                    if (name.EndsWith("SAM.exe", StringComparison.OrdinalIgnoreCase) == false)
+                    {
+                        continue;
+                    }
+
+                    string target = Path.Combine(destDirectory, "SAM.exe");
+                    entry.ExtractToFile(target, true);
+                    return target;
+                }
+
+                return null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static void Kill(Process process)
+        {
+            try
+            {
+                process.Kill(true);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static long FileLength(string path)
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                return info.Exists == true ? info.Length : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        private static string ResolveCurl()
+        {
+            if (_curlPath == null)
+            {
+                string system = Path.Combine(Environment.SystemDirectory, "curl.exe");
+                _curlPath = File.Exists(system) ? system : "curl.exe";
             }
 
-            return string.IsNullOrWhiteSpace(info.PageUrl) == true ? ReleasesPage : info.PageUrl;
+            return _curlPath;
         }
 
         private static UpdateInfo Parse(string text)
@@ -198,9 +425,11 @@ namespace SAM.UI
 
                 if (downloads.Count == 0 && string.IsNullOrEmpty(tag) == false)
                 {
+                    // GitHub API 只给 tag，这里按发布约定补全地址：官方直链 + 两个国内反代。
                     string asset = "https://github.com/" + Owner + "/" + Repo + "/releases/download/" + tag + "/SAM-Modern-" + version.ToString(3) + "-win-x86.zip";
                     downloads.Add(asset);
                     downloads.Add("https://ghproxy.net/" + asset);
+                    downloads.Add("https://gh-proxy.com/" + asset);
                 }
 
                 return new UpdateInfo
@@ -239,20 +468,16 @@ namespace SAM.UI
             return null;
         }
 
-        /// <summary>用系统 curl.exe 取文本：单独进程，不碰本进程的 TLS。</summary>
-        private static string FetchText(string url, int timeoutSeconds)
+        /// <summary>用系统 curl.exe 取文本：单独进程，不碰本进程的 TLS。headOnly=true 时只取响应头（用于问文件大小）。</summary>
+        private static string FetchText(string url, int timeoutSeconds, bool headOnly = false)
         {
             try
             {
-                if (_curlPath == null)
-                {
-                    string system = Path.Combine(Environment.SystemDirectory, "curl.exe");
-                    _curlPath = File.Exists(system) ? system : "curl.exe";
-                }
+                string curl = ResolveCurl();
 
                 string temp = Path.Combine(Path.GetTempPath(), "sam-update-" + Guid.NewGuid().ToString("N") + ".json");
 
-                var startInfo = new ProcessStartInfo(_curlPath)
+                var startInfo = new ProcessStartInfo(curl)
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true,
@@ -262,6 +487,11 @@ namespace SAM.UI
 
                 startInfo.ArgumentList.Add("-sS");
                 startInfo.ArgumentList.Add("-L");
+                if (headOnly == true)
+                {
+                    startInfo.ArgumentList.Add("-I");
+                }
+
                 startInfo.ArgumentList.Add("--ssl-no-revoke");
                 startInfo.ArgumentList.Add("--max-time");
                 startInfo.ArgumentList.Add(timeoutSeconds.ToString());

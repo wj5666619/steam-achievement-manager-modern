@@ -154,5 +154,11 @@
   "update.checking": "正在检查…",
   "update.check": "检查更新",
   "update.latest": "已是最新 {0}",
-  "update.download": "下载 {0}"
+  "update.download": "下载 {0}",
+  "update.downloadingMb": "下载中 {0} MB",
+  "update.failedTitle": "更新失败",
+  "update.installing": "正在安装…",
+  "update.downloading": "下载中 {0}%",
+  "update.failedText": "更新到 {0} 时出错，可以到发布页手动下载：{1}",
+  "update.install": "安装 {0}"
 }

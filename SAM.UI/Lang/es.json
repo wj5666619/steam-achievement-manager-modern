@@ -154,5 +154,11 @@
   "update.checking": "Comprobando…",
   "update.check": "Actualizar",
   "update.latest": "Actualizado {0}",
-  "update.download": "Descargar {0}"
+  "update.download": "Descargar {0}",
+  "update.downloadingMb": "Descargando {0} MB",
+  "update.failedTitle": "Error de actualización",
+  "update.installing": "Instalando…",
+  "update.downloading": "Descargando {0}%",
+  "update.failedText": "No se pudo actualizar a {0}. Descárgala en {1}",
+  "update.install": "Instalar {0}"
 }

@@ -41,6 +41,11 @@ namespace SAM.Launcher
 
         private SAM.UI.UpdateInfo _updateAvailable;
         private int _updateChecking;
+        private int _updateDownloading;
+        private int _updateCancel;
+        private string _updateStagedExe;
+        private long _updateGot;
+        private long _updateTotal;
         private readonly Label _appIdLabel;
         private readonly Label _appIdPlaceholder;
         private readonly System.Windows.Forms.Timer _statusTimer;
@@ -50,6 +55,8 @@ namespace SAM.Launcher
         public LauncherForm()
         {
             SuspendLayout();
+
+            RemoveStaleUpdateFiles();
 
             Font = Theme.FontBase;
             BackColor = Theme.Window;
@@ -438,17 +445,211 @@ namespace SAM.Launcher
 
         private void OnUpdateClicked(object sender, EventArgs e)
         {
+            if (System.Threading.Volatile.Read(ref _updateDownloading) == 1)
+            {
+                // 正在下载时再点一下 = 取消，按钮回到「下载 x.y.z」。
+                System.Threading.Interlocked.Exchange(ref _updateCancel, 1);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_updateStagedExe) == false && File.Exists(_updateStagedExe) == true)
+            {
+                InstallAndRestart();
+                return;
+            }
+
             if (_updateAvailable != null && _updateAvailable.Version != null)
             {
-                bool domestic = Lang.Current == "zh-Hans";
-                OpenUrl(SAM.UI.UpdateService.PickDownload(_updateAvailable, domestic));
+                BeginDownload();
                 return;
             }
 
             BeginUpdateCheck();
         }
 
-        /// <summary>按「正在检查 / 发现新版本 / 已是最新 / 检查失败」四种状态刷新这一行。</summary>
+        /// <summary>在线下载新版安装包：先试首选源，失败自动换下一个镜像，成功后解出新的 SAM.exe。</summary>
+        private void BeginDownload()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _updateDownloading, 1) == 1)
+            {
+                return;
+            }
+
+            var info = _updateAvailable;
+            if (info == null || info.Version == null)
+            {
+                System.Threading.Interlocked.Exchange(ref _updateDownloading, 0);
+                return;
+            }
+
+            _updateGot = 0;
+            _updateTotal = 0;
+            UpdateActionText();
+
+            bool domestic = Lang.Current == "zh-Hans";
+            string[] urls = SAM.UI.UpdateService.PickDownloads(info, domestic);
+            string pack = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "SAM-Modern-" + info.Version.ToString(3) + "-win-x86.zip");
+            string staging = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "staged");
+
+            Task.Run(() =>
+            {
+                bool ok = false;
+
+                foreach (string url in urls)
+                {
+                    if (IsDisposed == true)
+                    {
+                        break;
+                    }
+
+                    long total = SAM.UI.UpdateService.GetRemoteSize(url, 12);
+
+                    ok = SAM.UI.UpdateService.Download(
+                        url,
+                        pack,
+                        total,
+                        (got, size) =>
+                        {
+                            _updateGot = got;
+                            _updateTotal = size;
+                            PostUpdateText();
+                        },
+                        () => IsDisposed == true || System.Threading.Volatile.Read(ref _updateCancel) == 1,
+                        300);
+
+                    if (ok == true || System.Threading.Volatile.Read(ref _updateCancel) == 1)
+                    {
+                        break;
+                    }
+                }
+
+                string staged = ok == true ? SAM.UI.UpdateService.ExtractExe(pack, staging) : null;
+
+                if (IsDisposed == true)
+                {
+                    return;
+                }
+
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        int wasCancelled = System.Threading.Volatile.Read(ref _updateCancel);
+                        System.Threading.Interlocked.Exchange(ref _updateDownloading, 0);
+                        System.Threading.Interlocked.Exchange(ref _updateCancel, 0);
+
+                        if (string.IsNullOrEmpty(staged) == false)
+                        {
+                            _updateStagedExe = staged;
+                            UpdateActionText();
+                            InstallAndRestart();
+                            return;
+                        }
+
+                        UpdateActionText();
+
+                        if (wasCancelled == 1)
+                        {
+                            return;
+                        }
+
+                        MessageBox.Show(
+                            this,
+                            Lang.T("update.failedText", info.Version.ToString(3), SAM.UI.UpdateService.ReleasesPage),
+                            Lang.T("update.failedTitle"),
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }));
+                }
+                catch (Exception)
+                {
+                    System.Threading.Interlocked.Exchange(ref _updateDownloading, 0);
+                }
+            });
+        }
+
+        /// <summary>把当前 exe 改名成 .old，把新 exe 放到原位，然后拉起新版本、退出自己。</summary>
+        private void InstallAndRestart()
+        {
+            string exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe) == true || File.Exists(exe) == false)
+            {
+                exe = Application.ExecutablePath;
+            }
+
+            try
+            {
+                _githubButton.Text = Lang.T("update.installing");
+                _githubButton.Enabled = false;
+                _githubButton.Invalidate();
+                Application.DoEvents();
+
+                string backup = exe + ".old";
+                if (File.Exists(backup) == true)
+                {
+                    try
+                    {
+                        File.Delete(backup);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+
+                File.Move(exe, backup);
+
+                try
+                {
+                    File.Move(_updateStagedExe, exe);
+                }
+                catch (Exception)
+                {
+                    try
+                    {
+                        File.Move(backup, exe);
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    throw;
+                }
+
+                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
+                Application.Exit();
+            }
+            catch (Exception error)
+            {
+                _githubButton.Enabled = true;
+                _updateStagedExe = null;
+                UpdateActionText();
+                MessageBox.Show(
+                    this,
+                    Lang.T("update.failedText", _updateAvailable == null ? "" : _updateAvailable.Version.ToString(3), SAM.UI.UpdateService.ReleasesPage) + "\n\n" + error.Message,
+                    Lang.T("update.failedTitle"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>下载线程里更新文案：切回 UI 线程再刷。</summary>
+        private void PostUpdateText()
+        {
+            if (IsDisposed == true || IsHandleCreated == false)
+            {
+                return;
+            }
+
+            try
+            {
+                BeginInvoke((Action)UpdateActionText);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        /// <summary>按「正在检查 / 下载中 / 待安装 / 发现新版本 / 已是最新」刷新左下角那颗按钮。</summary>
         private void UpdateActionText()
         {
             if (_githubButton == null)
@@ -458,9 +659,43 @@ namespace SAM.Launcher
 
             string current = Theme.TitleVersion;
 
+            if (System.Threading.Volatile.Read(ref _updateDownloading) == 1)
+            {
+                if (_updateTotal > 0)
+                {
+                    int percent = (int)Math.Min(100, (_updateGot * 100L) / _updateTotal);
+                    if (percent >= 1)
+                    {
+                        _githubButton.Text = Lang.T("update.downloading", percent);
+                    }
+                    else
+                    {
+                        // 刚起步时百分比还是 0，先按体积显示，免得看着像卡住。
+                        _githubButton.Text = Lang.T("update.downloadingMb", Math.Round(_updateGot / 1048576.0, 1));
+                    }
+                }
+                else
+                {
+                    _githubButton.Text = Lang.T("update.downloadingMb", Math.Round(_updateGot / 1048576.0, 1));
+                }
+
+                _githubButton.Invalidate();
+                return;
+            }
+
             if (System.Threading.Volatile.Read(ref _updateChecking) == 1)
             {
                 _githubButton.Text = Lang.T("update.checking");
+                _githubButton.Invalidate();
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_updateStagedExe) == false && File.Exists(_updateStagedExe) == true)
+            {
+                Version target = _updateAvailable == null || _updateAvailable.Version == null
+                    ? null
+                    : _updateAvailable.Version;
+                _githubButton.Text = Lang.T("update.install", target == null ? current : target.ToString(3));
                 _githubButton.Invalidate();
                 return;
             }
@@ -487,6 +722,38 @@ namespace SAM.Launcher
             _githubButton.Text = Lang.T("launcher.update");
             _githubButton.Invalidate();
         }
+        /// <summary>上次更新留下的 SAM.exe.old / 临时包，启动时清掉。</summary>
+        private static void RemoveStaleUpdateFiles()
+        {
+            try
+            {
+                string exe = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exe) == false)
+                {
+                    string backup = exe + ".old";
+                    if (File.Exists(backup) == true)
+                    {
+                        File.Delete(backup);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            try
+            {
+                string staging = Path.Combine(Path.GetTempPath(), "SAM-Modern-update", "staged");
+                if (Directory.Exists(staging) == true)
+                {
+                    Directory.Delete(staging, true);
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         private static bool IsSteamRunning()
         {
             try
