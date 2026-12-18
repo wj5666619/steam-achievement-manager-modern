@@ -106,6 +106,123 @@ namespace SAM.Tests
 
             Assert.Contains("ghproxy.net", ordered[0]);
         }
+
+        private static UpdateInfo LiteInfo(string[] full, string[] lite, string liteHash)
+        {
+            return new UpdateInfo
+            {
+                Version = new Version(9, 1, 0),
+                Downloads = full,
+                Sha256 = new string('0', 64),
+                Bytes = 100,
+                DownloadsLite = lite,
+                Sha256Lite = liteHash,
+                BytesLite = 42,
+            };
+        }
+
+        [Fact]
+        public void LiteInstallGetsLiteAsset()
+        {
+            var info = LiteInfo(
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86.zip" },
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86-fd.zip" },
+                new string('a', 64));
+
+            Assert.True(info.HasLite);
+
+            string[] ordered = UpdateService.PickDownloads(info, preferMirror: false, preferredHost: null, lite: true);
+            Assert.Single(ordered);
+            Assert.EndsWith("-win-x86-fd.zip", ordered[0]);
+        }
+
+        [Fact]
+        public void FullInstallKeepsFullAsset()
+        {
+            var info = LiteInfo(
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86.zip" },
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86-fd.zip" },
+                new string('a', 64));
+
+            string[] ordered = UpdateService.PickDownloads(info, preferMirror: false, preferredHost: null, lite: false);
+            Assert.Single(ordered);
+            Assert.EndsWith("-win-x86.zip", ordered[0]);
+        }
+
+        [Fact]
+        public void LiteWithoutHashFallsBackToFullAsset()
+        {
+            // 清单只有地址、没有轻量包哈希：不能拿完整包的哈希去校验轻量包，直接退回完整包
+            var info = LiteInfo(
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86.zip" },
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86-fd.zip" },
+                null);
+
+            Assert.False(info.HasLite);
+
+            string[] ordered = UpdateService.PickDownloads(info, preferMirror: false, preferredHost: null, lite: true);
+            Assert.EndsWith("-win-x86.zip", ordered[0]);
+        }
+
+        [Fact]
+        public void LiteMirrorOrderFollowsPreference()
+        {
+            var info = LiteInfo(
+                new[] { "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86.zip" },
+                new[]
+                {
+                    "https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86-fd.zip",
+                    "https://ghproxy.net/https://github.com/wj5666619/x/releases/download/v9.1/SAM-Modern-9.1.0-win-x86-fd.zip",
+                },
+                new string('a', 64));
+
+            string[] domestic = UpdateService.PickDownloads(info, preferMirror: true, preferredHost: null, lite: true);
+            Assert.Contains("ghproxy.net", domestic[0]);
+            Assert.Equal(2, domestic.Length);
+        }
+    }
+
+    public class InstallShapeTests
+    {
+        [Fact]
+        public void MissingExeIsNotLite()
+        {
+            Assert.False(UpdateService.IsLiteInstall(Path.Combine(Path.GetTempPath(), "definitely-missing-sam.exe")));
+        }
+
+        [Fact]
+        public void SmallExeCountsAsLite()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "sam-lite-" + Guid.NewGuid().ToString("N") + ".exe");
+            File.WriteAllBytes(path, new byte[2 * 1024 * 1024]);
+            try
+            {
+                Assert.True(UpdateService.IsLiteInstall(path));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void BigExeIsNotLite()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "sam-full-" + Guid.NewGuid().ToString("N") + ".exe");
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write))
+                {
+                    stream.SetLength(20L * 1024 * 1024); // 稀疏文件，不真写 20 MB
+                }
+
+                Assert.False(UpdateService.IsLiteInstall(path));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
     }
 
     public class PackageHashTests
