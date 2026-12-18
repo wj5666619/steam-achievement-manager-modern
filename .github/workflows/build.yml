@@ -48,12 +48,26 @@ jobs:
           dotnet build tools\IconBuilder\IconBuilder.csproj -c Release -v minimal --nologo
           dotnet build tools\Preview\SAM.Preview.csproj -c Release -v minimal --nologo
           dotnet build tools\WindowShot\WindowShot.csproj -c Release -v minimal --nologo
+          # 性能基准只编译不运行：CI 机器没有 Steam 库
+          dotnet build tools\Bench\Bench.csproj -c Release -v minimal --nologo
 
       - name: 单元测试（纯逻辑，不连 Steam）
         shell: pwsh
         run: |
-          dotnet test SAM.Tests\SAM.Tests.csproj -c Release --nologo -v minimal
+          dotnet test SAM.Tests\SAM.Tests.csproj -c Release --nologo -v minimal `
+            --collect:"XPlat Code Coverage" --results-directory TestResults
           if ($LASTEXITCODE -ne 0) { throw "单元测试失败" }
+          Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml |
+            ForEach-Object { "{0}  {1:N0} B" -f $_.FullName.Replace("$PWD\", ""), $_.Length }
+
+      - name: 上传覆盖率产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ github.run_id }}
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: 校验语言包键集一致
         shell: pwsh
@@ -144,7 +158,21 @@ jobs:
           $m = Select-String -Path Directory.Build.props -Pattern '<Version>\s*([0-9][^<]*)\s*</Version>'
           if (-not $m) { throw "Directory.Build.props 里没有 <Version>" }
           $v = $m.Matches[0].Groups[1].Value.Trim()
-          Write-Host "version = $v"
+
+          # 清单单一来源：根目录不许再有第二份，site/version.json 的版本必须与程序版本一致
+          if (Test-Path version.json) { throw "仓库根目录不该存在 version.json（清单只留 site/version.json）" }
+          $manifest = Get-Content "site\version.json" -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($manifest.version -ne $v) { throw "清单版本 $($manifest.version) 与程序版本 $v 不一致" }
+          if ($manifest.downloadsLite[0] -notlike "*-$v-win-x86-fd.zip") { throw "清单里的轻量包不是 $v 的文件名" }
+          if ($manifest.downloads[0] -notlike "*-$v-win-x86.zip") { throw "清单里的完整包不是 $v 的文件名" }
+
+          # 打 tag 发版时 tag 必须等于 v + 版本号
+          if ($env:GITHUB_REF -like "refs/tags/*") {
+            $tag = $env:GITHUB_REF.Substring("refs/tags/".Length)
+            if ($tag -ne "v$v") { throw "tag $tag 与版本号 v$v 不一致" }
+          }
+
+          Write-Host "version = $v，清单一致"
           "value=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: 打包（win-x86 + 源码）

@@ -2,6 +2,22 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.9.2 — 2026-12-18 · 清单单一来源 + 供应链与诊断补齐
+
+> 一次「把体检出来的隐患全修掉」的版本：更新链路只留一份清单，许可证写对，错误有日志，CI 会自己拦版本漂移。
+
+- **清单只留一份**：仓库根的 `version.json` 删掉了。以前 jsDelivr、raw、四家反代读的是根目录那份，Pages 与 GitHub API 读 `site/`，根目录停在 8.8.0 时只有两个源知道 8.9.1——只是恰好没暴露。现在十路清单源统一指向 `site/version.json`。
+- **CI 拦版本漂移**：构建时断言「`site/version.json` 的版本 == `Directory.Build.props` 的版本 == `v` + tag」，且两个包名对得上；以后再忘记同步会直接红。
+- **同版本多源交叉核对**：同一版本号被多个源复述时，取「哈希被最多源确认」的那份；某个源被投毒或缓存错乱时不再可能悄悄胜出。
+- **清单源健康记忆**：上次真正应答的清单源主机写进设置，下次排最前面，省掉每轮从头的超时等待。
+- **许可证统一为 zlib**：`packaging/scoop` 与 winget 两份 locale 清单原来写 MIT，与 `LICENSE.txt`（zlib）和官网不一致，已改。
+- **命令行输出本地化**：`SAM.exe update` 的九条提示原来硬编码中文，现在走语言包（五语言同步）。
+- **诊断日志**：`%LOCALAPPDATA%\SAM-Modern\logs\app-YYYYMMDD.log`，按天分文件、留 7 天；启动、更新失败、回滚、未处理异常都会写进去。出错时界面照旧只弹一句人话。
+- **测试 38 → 50 项**：清单解析（完整/轻量/GitHub API 兜底/坏 JSON）、仓库「只能有一份清单」守卫、日志落盘路径。
+- **CI 补齐**：Dependabot（NuGet + Actions）、CodeQL（security-and-quality）、`XPlat Code Coverage` 覆盖率产物。
+- **性能基准**：`tools/Bench` 单独给「库里有什么」的四段本地枚举计时，3 次取中位数出 JSON（本机 3656 款：全库候选 5.9 ms、库目录 2.8 ms、只看有成就的 0.7 ms）。
+- **仓库再瘦 2.2 MB**：设计源图 1024 → 512（图标最大只到 256），三张共 3.0 MB → 0.86 MB。
+
 ## 8.9.1 — 2026-12-18 · 更新器按形态取包
 
 > 8.9.0 加了轻量包，但更新器还只会下 41 MB 的完整包。这一版让轻量版用户拿到轻量包。

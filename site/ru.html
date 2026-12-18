@@ -4,95 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Steam Achievement Manager · современная сборка</title>
-<meta name="description" content="Современная сборка Steam Achievement Manager: один exe, тёмный интерфейс, разблокировка всей библиотеки одним щелчком, пять языков, встроенное обновление.">
+<meta name="description" content="Современная сборка Steam Achievement Manager: один exe, тёмный интерфейс, разблокировка всей библиотеки одним щелчком, пять языков, встроенное обновление с проверкой SHA-256.">
 <link rel="canonical" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Steam Achievement Manager · современная сборка">
+<meta property="og:description" content="Один exe, тёмный интерфейс, разблокировка всей библиотеки, пять языков, встроенные обновления.">
+<meta property="og:url" content="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
 <meta property="og:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
 <link rel="alternate" hreflang="zh-CN" href="https://wj5666619.github.io/steam-achievement-manager-modern/">
 <link rel="alternate" hreflang="en" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
 <link rel="alternate" hreflang="fr" href="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
 <link rel="alternate" hreflang="ru" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
 <link rel="alternate" hreflang="es" href="https://wj5666619.github.io/steam-achievement-manager-modern/es.html">
-<link rel="icon" href="assets/logo.png">
 <style>
   :root{--bg:#0b1016;--panel:#111922;--line:rgba(255,255,255,.08);--text:#e7eef6;--dim:#9db0c2;--accent:#4fa3ff}
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(900px 520px at 10% -10%,rgba(79,163,255,.13),transparent 60%),var(--bg);color:var(--text);
-    font-family:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;line-height:1.7}
-  .wrap{max-width:1040px;margin:0 auto;padding:28px 22px 70px}
-  nav{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--dim)}
-  nav a{color:var(--dim);text-decoration:none}
-  nav .brand{display:flex;gap:10px;align-items:center;color:var(--text);font-weight:700;margin-right:auto}
-  nav img{width:28px;height:28px;border-radius:8px}
-  .btn{display:inline-block;padding:11px 20px;border-radius:10px;background:linear-gradient(180deg,#5aaaff,#3f8ee0);color:#04121f;font-weight:700;text-decoration:none}
-  .ghost{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none}
-  header{padding:52px 0 30px}
-  h1{font-size:clamp(28px,4vw,44px);margin:0 0 14px;letter-spacing:-.5px}
-  .lead{color:var(--dim);font-size:17px;max-width:680px;margin:0 0 26px}
-  h2{font-size:21px;margin:44px 0 14px}
-  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .card{border:1px solid var(--line);background:rgba(17,25,34,.72);border-radius:14px;padding:18px}
-  .card h3{margin:0 0 8px;font-size:15.5px}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  .wrap{max-width:900px;margin:0 auto;padding:56px 22px 88px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:.2px}
+  .lead{color:var(--dim);margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
+  .btn{border:1px solid var(--line);border-radius:10px;padding:11px 20px;font-weight:600}
+  .btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin:0 0 6px;font-size:16px}
   .card p{margin:0;color:var(--dim);font-size:14px}
-  img.shot{width:100%;border:1px solid var(--line);border-radius:14px;margin-top:10px}
-  code{background:#0d141b;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
-  footer{margin-top:56px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
-  .langs a{margin-right:10px;color:var(--dim);text-decoration:none;font-size:13px}
+  h2{font-size:20px;margin:34px 0 12px}
+  ul{padding-left:20px}
+  li{margin:6px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:600}
+  code{background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:14px}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--dim);font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav>
-    <span class="brand"><img src="assets/logo.png" alt="">SAM · modern</span>
-    <a href="index.html">中文</a>
-    <a href="en.html">EN</a>
-    <a href="fr.html">FR</a>
-    <a href="ru.html" style="color:var(--text)">RU</a>
-    <a href="es.html">ES</a>
-    <a href="changelog.html">Изменения</a>
-  </nav>
+  <h1>Steam Achievement Manager · современная сборка</h1>
+  <p class="lead">Один <code>SAM.exe</code>. Тёмный интерфейс. Разблокировка всей библиотеки. Пять языков. Встроенные обновления с проверкой SHA-256.
+    Нужен запущенный клиент Steam с выполненным входом.</p>
 
-  <header>
-    <h1>Steam Achievement Manager<br>современная сборка</h1>
-    <p class="lead">Та же логика, что и в оригинале Gibbed, перенесённая на .NET 10: один exe, тёмный интерфейс,
-    разблокировка всей библиотеки одним щелчком. Защищённые достижения пропускаются с пояснением, обработка идёт дальше.</p>
-    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Скачать</a>
-    <a class="ghost" href="https://github.com/wj5666619/steam-achievement-manager-modern">Исходный код</a>
-  </header>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Скачать v8.9.2</a>
+    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Исходный код</a>
+    <a class="btn" href="index.html">中文</a>
+    <a class="btn" href="en.html">English</a>
+    <a class="btn" href="fr.html">Français</a>
+    <a class="btn" href="es.html">Español</a>
+  </div>
 
-  <h2>Что умеет</h2>
   <div class="grid">
-    <div class="card"><h3>Вся библиотека</h3><p>Читает реальную библиотеку Steam (librarycache, localconfig, манифесты) и отбрасывает DLC, саундтреки и инструменты по типу приложения.</p></div>
-    <div class="card"><h3>Продолжение после сбоя</h3><p>Журнал <code>batch-state.json</code> хранит результаты: остановили или пропало питание — следующий запуск продолжит с места.</p></div>
-    <div class="card"><h3>Снимок и откат</h3><p>Перед записью сохраняется снимок состояния (последние 5). Откат всей серии — кнопкой или командой <code>SAM.exe restore &lt;appId&gt;</code>.</p></div>
-    <div class="card"><h3>Встроенное обновление</h3><p>Десять источников манифеста опрашиваются параллельно, загрузка блоками с разных зеркал, проверка SHA-256 и откат на старый exe, если новый не запускается.</p></div>
+    <div class="card"><h3>Вся библиотека одним щелчком</h3><p>Сканирует реальную библиотеку Steam и запускает каждую игру в отдельном дочернем процессе — от 2 до 12 параллельно, в зависимости от свободной памяти и CPU. Защищённые достижения и игры без статистики пропускаются с указанием причины.</p></div>
+    <div class="card"><h3>Безопасно по умолчанию</h3><p>Перед любыми изменениями пишется снимок, поэтому весь прогон можно отменить. Отчёты в txt, csv и json.</p></div>
+    <div class="card"><h3>Можно продолжить</h3><p>Прогресс хранится в <code>batch-state.json</code>. Остановитесь в любой момент, закройте программу и вернитесь позже — прогон продолжится с места остановки, неудачные элементы можно повторить отдельно.</p></div>
+    <div class="card"><h3>Быстрые обновления</h3><p>Десять источников манифеста опрашиваются одновременно (API GitHub, jsDelivr, Pages, четыре прокси). Загрузка идёт кусками с нескольких зеркал, каждый пакет проверяется по SHA-256.</p></div>
   </div>
 
-  <h2>Скриншоты</h2>
-  <img class="shot" src="assets/launcher.png" alt="Лаунчер">
-  <img class="shot" src="assets/batch-run.png" alt="Пакетная разблокировка">
+  <h2>Загрузка</h2>
+  <table>
+    <tr><th>Пакет</th><th>Размер</th><th>Когда использовать</th></tr>
+    <tr>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.9.2-win-x86.zip">SAM-Modern-8.9.2-win-x86.zip</a></td>
+      <td>≈41 МБ</td>
+      <td>Самодостаточный одиночный exe. Ничего дополнительно ставить не нужно — рекомендуется.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.9.2-win-x86-fd.zip">SAM-Modern-8.9.2-win-x86-fd.zip</a></td>
+      <td>≈0,7 МБ</td>
+      <td>Лёгкая сборка. Нужен .NET 10 Desktop Runtime (x86). Обновлятор продолжит присылать именно эту сборку.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.9.2-source.zip">SAM-Modern-8.9.2-source.zip</a></td>
+      <td>≈4 МБ</td>
+      <td>Полные исходники. Сборка: <code>dotnet build SAM.sln -c Release</code>.</td>
+    </tr>
+  </table>
+  <p class="lead" style="font-size:14px">В каждом релизе есть <code>SHA256SUMS.txt</code>. Проверьте до запуска:
+    <code>certutil -hashfile SAM-Modern-8.9.2-win-x86.zip SHA256</code> или <code>sha256sum -c SHA256SUMS.txt</code> в Linux/WSL.</p>
 
-  <h2>Командная строка</h2>
-  <div class="card">
-    <p><code>SAM.exe batch --headless --yes --report out.json</code><br>
-    Без окна, прогресс в stdout, код возврата 0/1/2. <code>--only-failed</code> повторяет только неудачные.<br>
-    <code>SAM.exe update</code> — проверить, скачать и установить обновление.</p>
-  </div>
+  <h2>Что изменила ветка 8.9</h2>
+  <ul>
+    <li>Пакетный режим без окна: пик памяти на игру <b>138,6 → 113,6 МБ</b>, время на игру <b>1269 → 855 мс</b>.</li>
+    <li>Пакет обновления выбирается по форме установки: лёгкая установка тянет 0,7 МБ, полная — 41 МБ.</li>
+    <li>Контрольная сумма для каждого пакета (<code>site/version.json</code> содержит <code>sha256</code> / <code>bytes</code> для обеих форм).</li>
+    <li>Единственный источник манифеста: jsDelivr, raw и все прокси читают один файл — зеркало больше не может показать устаревшую версию.</li>
+    <li>Диагностический журнал в <code>%LOCALAPPDATA%\SAM-Modern\logs\app-ГГГГММДД.log</code>, хранится семь дней.</li>
+    <li>Снимок перед разблокировкой + откат одним щелчком (<code>SAM.exe restore &lt;appId&gt;</code>), инкрементальный пропуск, повтор неудач, отчёты для машинной обработки.</li>
+  </ul>
 
   <h2>Требования</h2>
-  <div class="card">
-    <p>Windows 10/11 x64, установленный и запущенный Steam. Основной архив — 41 МБ (автономный, x86). Есть лёгкий
-    пакет ~2 МБ (нужен .NET 10 Desktop Runtime). Exe не подписан: при первом запуске SmartScreen попросит подтверждение.</p>
-  </div>
+  <ul>
+    <li>Windows 10 1809 или новее, 64 бита. Сама программа x86, чтобы загружать 32-битный API Steam.</li>
+    <li>Клиент Steam установлен, <b>запущен и выполнен вход</b> — SAM общается с локальным Steam и никогда не спрашивает пароль.</li>
+    <li>Только для лёгкой сборки: .NET 10 Desktop Runtime (x86).</li>
+    <li>Разблокировка достижений в играх с VAC или соревновательным античитом может быть рискованной. Риск ваш; программа пишет только в локальные данные пользователя.</li>
+  </ul>
+
+  <h2>Командная строка</h2>
+  <ul>
+    <li><code>SAM.exe</code> — лаунчер (выбор игры, разблокировать всё, язык, проверка обновлений)</li>
+    <li><code>SAM.exe game &lt;appId&gt;</code> — менеджер достижений одной игры</li>
+    <li><code>SAM.exe game &lt;appId&gt; --auto-unlock --report out.json</code> — разблокировка без участия человека</li>
+    <li><code>SAM.exe restore &lt;appId&gt; [--from snapshot.json] --report out.json</code> — откат</li>
+    <li><code>SAM.exe batch</code> — окно всей библиотеки; <code>SAM.exe batch --yes --report out.json</code> для скриптов</li>
+    <li><code>SAM.exe update</code> — проверить/скачать/установить; код 0 — актуально или обновлено, 1 — ошибка проверки, 2 — ошибка загрузки, 3 — ошибка установки (откат выполнен)</li>
+  </ul>
+
+  <h2>Как работают обновления</h2>
+  <ul>
+    <li>Десять источников опрашиваются разом — API GitHub, jsDelivr (два CDN), raw.githubusercontent, четыре зеркала вида gh-proxy и копия Pages. Побеждает старшая версия; если два источника дают разные хеши, берётся тот, что подтвердило большинство.</li>
+    <li>Источник, который реально ответил, запоминается и опрашивается первым при следующем запуске.</li>
+    <li>Загрузка идёт кусками с нескольких зеркал; зависшее зеркало отбрасывается, кусок берётся с другого.</li>
+    <li>Новый exe подменяется на месте и проверяется запуском. Если не стартует, прежний <code>SAM.exe.old</code> восстанавливается автоматически.</li>
+  </ul>
 
   <footer>
-    <div class="langs">
-      <a href="index.html">中文</a><a href="en.html">English</a><a href="fr.html">Français</a><a href="ru.html">Русский</a><a href="es.html">Español</a>
-    </div>
-    <p>На основе <a href="https://github.com/gibbed/SteamAchievementManager" style="color:var(--accent)">gibbed/SteamAchievementManager</a>.
-    Все скриншоты на сайте — концептуальные макеты, личные библиотеки не публикуются.</p>
+    Пакеты не подписаны; SmartScreen может показать «Неизвестный издатель» при первом запуске.
+    Лицензия zlib, как у исходного проекта Rick (gibbed) — см. <a href="https://github.com/wj5666619/steam-achievement-manager-modern/blob/main/LICENSE.txt">LICENSE.txt</a>.
+    Обратная связь: <a href="https://t.me/wj5666619">Telegram</a> · группа QQ 1090095824.
+    Список изменений: <a href="changelog.html">中文更新日志</a>.
   </footer>
 </div>
 </body>

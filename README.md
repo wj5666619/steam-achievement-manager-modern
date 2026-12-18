@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.1-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.1-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.1-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.2-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.2-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.2-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.1-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.2-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -180,7 +180,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：
 
 - **扫描仍是毫秒级**：整库候选名单 → 合并成真实游戏清单，`list=16ms stats=12ms cache=1ms query=75ms`，合计 **163 毫秒**。名字全部来自 7 天的 `library-cache.json`，只有缓存缺的才问 Steam（3 条并行连接）。
-- **8 路并发**：Steam 的 AppID 是进程级的（`Client.Initialize(appId)` 会校验 `SteamUtils.GetAppId()`，一个进程只能处理一款），所以每款游戏必须单起子进程。以前串行跑整库要四十分钟，现在开 8 条流水线抢队列，实测 **60 款 28.6 秒**（约 2.1 款/秒），整库首轮约 **20 分钟**，环境变量 `SAM_BATCH_WORKERS` 可调并发数。
+- **动态并发（2–12 路）**：Steam 的 AppID 是进程级的（`Client.Initialize(appId)` 会校验 `SteamUtils.GetAppId()`，一个进程只能处理一款），所以每款游戏必须单起子进程。8.6.0 起不再写死 8 路，而是按 `min(可用内存 × 0.55 ÷ 单款峰值 130 MB, 核数 × 2, 12)` 现算，环境变量 `SAM_BATCH_WORKERS` 可以覆盖（上限 16）。实测 **60 款 28.6 秒**（约 2.1 款/秒），整库首轮约 **20 分钟**。
 - **单款开销砍一半**：子进程带 `DOTNET_BUNDLE_EXTRACT_BASE_DIR` 指向固定的 `%LOCALAPPDATA%\SAM-Modern\bundle`，46 MB 运行时只解包一次；批量模式不再下载成就图标、不再构建统计数据表 —— 单款从 **1.6–2.0 秒降到 0.5–0.9 秒**。
 - **自动跳过的三类**（都不算失败，进度条继续走）：
   - 受保护 / 禁止写入的成就：`permission & 3 != 0` 的条目一律不动（例：刺客信条·大革命 57 项全受保护）。
@@ -209,7 +209,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **版本比对用完整号**（8.5.3）：窗口标题只露主.次（8.5），但更新比对读 8.5.3.0 这样的完整版本；否则 8.5.3 会把自己当成 8.5.0，永远提示有新版本。下载开始前还会再核一次，远端不比本地新就绝不动手，杜绝退回旧版。
 - **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
 - **下载地址分国内 / 海外**（8.6.0 起按「组」划分）：清单里的 `downloads` 是数组，以 `github.com` / `objects.githubusercontent.com` 开头的是官方直链，其余是镜像；中文界面镜像组在前、官方组在后，其他语言反过来。只有 GitHub API 一路能给出带 tag 的资产地址时，再用内置的 `AssetMirrors`（`gh-proxy.org` / `gh-proxy.com` / `gh.nxnow.top` / `ghproxy.net`）现场拼出镜像链接。
-- **清单文件**：仓库根目录与 `site\` 各放一份 `version.json`（`version` / `tag` / `page` / `notes` / `downloads`），jsDelivr、raw、Pages 三路都读它，因此发版时**只改两份 json 就能让老版本发现新版本**。
+- **清单文件**：全仓只有一份 `site\version.json`（`version` / `tag` / `page` / `notes` / `downloads` / `sha256` / `bytes` / `sha256Lite` / `bytesLite` / `downloadsLite`）。jsDelivr、raw、各家反代都指向 `site/version.json`，Pages 的 `/version.json` 就是它的部署副本；8.9.2 起仓库根目录不再放第二份，避免"镜像源读到旧版本"这种自伤。CI 里另有一条断言：清单版本必须等于 `Directory.Build.props` 的版本，打 tag 发版时 tag 必须等于 `v` + 版本号。
 ### 10. 在线下载与就地安装（8.5.1 起，8.6.0 提速）
 
 以前点「下载」只是打开浏览器，现在整条链路都在 SAM 里走完：**下载 → 解包 → 替换 exe → 重启**。
@@ -359,14 +359,27 @@ dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dis
 
 `.github/workflows/build.yml` 在 `windows-latest` 上跑，`push` / `pull_request` / 手动触发都会执行：
 
-1. 编译 `SAM.sln` 与三个 `tools` 项目（Release）；
+1. 编译 `SAM.sln` 与四个 `tools` 项目（Release）；
 2. 校验 `SAM.UI\Lang` 五份语言包**键集一致**（缺键直接失败）；
-3. 单文件发布 `SAM.exe`，回读 `FileVersion` 是否为 `8.*`；
-4. 跑 `tools\run-tools-test.ps1 -SkipWindow`；
-5. 打出 `SAM-Modern-<版本>-win-x86.zip` 与 `-source.zip` 作为 artifact；
-6. 推送 `v*` 标签时自动建 Release 并附这两个 zip。
+3. 跑单元测试并带 `XPlat Code Coverage`，产物上传为 `coverage-<run>`；
+4. **拦版本漂移**：`site/version.json` 的版本必须等于 `Directory.Build.props`，打 tag 时 tag 必须是 `v` + 版本号，两个包名也要对得上；
+5. 单文件发布 `SAM.exe`，回读 `FileVersion` 是否为 `8.*`；
+6. 跑 `tools\run-tools-test.ps1 -SkipWindow`；
+7. 打出 `SAM-Modern-<版本>-win-x86.zip`、`-win-x86-fd.zip` 与 `-source.zip` 作为 artifact；
+8. 推送 `v*` 标签时自动建 Release 并附三个 zip 与 `SHA256SUMS.txt`。
 
-`.github/workflows/pages.yml` 在 `site/**` 变更时把官网部署到 GitHub Pages。
+另有两条独立流水线：`pages.yml` 在 `site/**` 变更时部署官网；`codeql.yml` 对 C# 跑 security-and-quality 查询，结果进 Security 面板。`.github/dependabot.yml` 每周一检查 NuGet、每月检查 Actions。
+
+### 诊断日志与性能基准
+
+- **日志**：`%LOCALAPPDATA%\SAM-Modern\logs\app-YYYYMMDD.log`，按天分文件、自动清理 7 天前的。启动版本、更新检查失败、下载失败、安装回滚、未处理异常都会记一行；界面上仍然只有一句人话，排查时把这个文件发出来就够。
+- **基准**：`tools/Bench` 单独给「库里有什么」的四段本地枚举计时，每项 3 次取中位数，输出 JSON 并落到 `%TEMP%\sam-bench\`：
+
+  ```powershell
+  dotnet run -c Release --project tools\Bench      # 本机 3656 款：全库候选 5.9 ms / 库目录 2.8 ms / 只看有成就的 0.7 ms
+  ```
+
+  CI 没有 Steam 库，只编译不运行；改扫描相关代码后在本机跑一次，和上一次的 JSON 对比。
 
 ## 七、已知说明
 

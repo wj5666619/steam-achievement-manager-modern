@@ -76,8 +76,16 @@ Replace-InFile "site\index.html" @(
 )
 
 Replace-InFile "site\en.html" @(
-    @("Download v$old", "Download v$Version")
+    @("v$old", "v$Version")
 )
+
+# 其余语种页面（en / fr / ru / es）：下载按钮与三个包名一起换
+foreach ($page in @("en.html", "fr.html", "ru.html", "es.html")) {
+    Replace-InFile "site\$page" @(
+        @("v$old", "v$Version"),
+        @("SAM-Modern-$old-", "SAM-Modern-$Version-")
+    )
+}
 
 # 4) README（中英）
 foreach ($readme in @("README.md", "README.en.md")) {

@@ -16,6 +16,8 @@ namespace SAM.UI
             TrySetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Log.AttachGlobalHandlers();
+            Log.Write("app", "启动 " + Theme.FullVersion + " · " + Environment.OSVersion.VersionString);
         }
 
         private static void TrySetHighDpiMode(HighDpiMode mode)

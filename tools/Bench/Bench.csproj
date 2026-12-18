@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 性能基准：只测「库里有什么」这段纯本地枚举，3 次取中位数出 JSON。
+       不参与发布；CI 只编译不运行（CI 机器没有 Steam 库）。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>SAM.Bench</AssemblyName>
+    <RootNamespace>SAM.Bench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SAM.UI\SAM.UI.csproj" />
+  </ItemGroup>
+</Project>

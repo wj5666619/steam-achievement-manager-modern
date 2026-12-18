@@ -34,7 +34,7 @@ namespace SAM.Launcher
             SAM.UI.UpdateInfo info = SAM.UI.UpdateService.Check();
             if (info == null || info.Version == null)
             {
-                Say("检查更新失败：所有更新源都没给出可用清单。");
+                SAM.UI.Log.Write("update", "检查更新失败：所有源都没给出清单");
                 return 1;
             }
 
@@ -42,11 +42,11 @@ namespace SAM.Launcher
             Version.TryParse(SAM.UI.Theme.FullVersion, out local);
             if (local != null && info.Version <= local)
             {
-                Say("已是最新 " + SAM.UI.Theme.FullVersion + "。");
+                Say(SAM.UI.Lang.T("update.cli.upToDate", SAM.UI.Theme.FullVersion));
                 return 0;
             }
 
-            Say("发现新版本 " + info.Version.ToString(3) + "。");
+            Say(SAM.UI.Lang.T("update.cli.found", info.Version.ToString(3)));
 
             // 轻量版装的就该下轻量包（0.6 MB），别为了一个补丁去拉 41 MB 的完整包。
             bool lite = SAM.UI.UpdateService.IsLiteInstall(SAM.UI.Self.ExecutablePath);
@@ -93,7 +93,7 @@ namespace SAM.Launcher
 
             if (ok == false)
             {
-                Say("下载失败：所有源都没拿到完整包。");
+                SAM.UI.Log.Write("update", "下载失败：" + string.Join(" | ", urls));
                 return 2;
             }
 
@@ -115,7 +115,7 @@ namespace SAM.Launcher
             string staged = SAM.UI.UpdateService.ExtractExe(pack, staging);
             if (string.IsNullOrEmpty(staged) == true || IsUsableExe(staged, lite) == false)
             {
-                Say("下载的包里没有可用的 SAM.exe。");
+                SAM.UI.Log.Write("update", "包内无可用 exe：" + pack);
                 return 2;
             }
 
@@ -148,7 +148,7 @@ namespace SAM.Launcher
                     MessageBox.Show(error.Message, SAM.UI.Lang.T("update.failedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
-                Say("安装失败：" + error.Message + "（旧版本已还原）");
+                SAM.UI.Log.Write("update", "安装失败，已回滚", error);
                 return 3;
             }
 
@@ -156,18 +156,18 @@ namespace SAM.Launcher
             if (IsUsableExe(exe, lite) == false)
             {
                 Restore(backup, exe);
-                Say("安装失败：新 exe 体积异常，已回滚到旧版本。");
+                Say(SAM.UI.Lang.T("update.cli.installFailedSize"));
                 return 3;
             }
 
             if (StartUpdated(exe) == false)
             {
                 Restore(backup, exe);
-                Say("安装失败：新版本启动不起来，已回滚到旧版本。");
+                Say(SAM.UI.Lang.T("update.cli.installFailedStart"));
                 return 3;
             }
 
-            Say("已更新到 " + info.Version.ToString(3) + "，正在启动新版本…");
+            Say(SAM.UI.Lang.T("update.cli.updated", info.Version.ToString(3)));
             return 0;
         }
 

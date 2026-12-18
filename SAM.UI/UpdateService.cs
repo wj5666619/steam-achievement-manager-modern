@@ -59,24 +59,31 @@ namespace SAM.UI
         private const string Repo = "steam-achievement-manager-modern";
         private const string Branch = "main";
 
+        /// <summary>清单在仓库里的唯一位置。曾经根目录还放过一份，那份一旦忘了更新就会让镜像源报旧版本。</summary>
+        private const string ManifestPath = "site/version.json";
+
         /// <summary>
         /// 清单地址：国内可用的镜像与海外直连混着排，运行时并行抢答，谁先回来用谁。
+        /// 全部指向 site/version.json（Pages 的 /version.json 就是它的部署副本）。
         /// </summary>
         private static readonly string[] ManifestSources =
         {
             // 海外直连 / 全球 CDN
             "https://api.github.com/repos/" + Owner + "/" + Repo + "/releases/latest",
-            "https://cdn.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/version.json",
-            "https://fastly.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/version.json",
-            "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
+            "https://cdn.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/" + ManifestPath,
+            "https://fastly.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/" + ManifestPath,
+            "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
             // 国内镜像 / 反代（多家，能在国内连上的那家先应答）
-            "https://gh-proxy.org/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
-            "https://gh-proxy.com/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
+            "https://gh-proxy.org/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
+            "https://gh-proxy.com/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
             "https://" + Owner + ".github.io/" + Repo + "/version.json",
-            "https://gh.nxnow.top/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
-            "https://ghproxy.link/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
-            "https://ghproxy.net/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json",
+            "https://gh.nxnow.top/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
+            "https://ghproxy.link/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
+            "https://ghproxy.net/https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/" + ManifestPath,
         };
+
+        /// <summary>上次真的应答过的清单源主机，启动时先问它（和下载源记忆同一套思路）。</summary>
+        public static string LastManifestHost { get; private set; }
 
         /// <summary>下载镜像前缀，官方直链之外的备用路线（国内可直连的反代）。</summary>
         private static readonly string[] AssetMirrors =
@@ -117,19 +124,19 @@ namespace SAM.UI
         {
             // 并行抢答：被墙的源最多耗掉自己的 6 秒，不会拖住整体；
             // 先回来的那个有效结果直接用，其余子进程由 curl 自己超时退出。
-            var tasks = new List<System.Threading.Tasks.Task<UpdateInfo>>();
+            var tasks = new List<System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>>>();
 
             // 测试钩子：设了 SAM_UPDATE_MANIFEST 就只问这一个地址（本地 file:// 也能用），正常使用不会设置。
             string custom = Environment.GetEnvironmentVariable("SAM_UPDATE_MANIFEST");
-            string[] sources = string.IsNullOrWhiteSpace(custom) == true ? ManifestSources : new[] { custom };
+            string[] sources = string.IsNullOrWhiteSpace(custom) == true ? OrderManifestSources() : new[] { custom };
 
             foreach (string url in sources)
             {
                 string captured = url;
                 tasks.Add(System.Threading.Tasks.Task.Run(() =>
                 {
-                    string text = FetchText(captured, 6);
-                    return string.IsNullOrWhiteSpace(text) == true ? null : Parse(text);
+                    UpdateInfo parsed = FetchManifest(captured);
+                    return new KeyValuePair<string, UpdateInfo>(captured, parsed);
                 }));
             }
 
@@ -137,8 +144,8 @@ namespace SAM.UI
             // CDN 可能还缓存着上一个版本号，所以第一个到的结果不当最终答案：
             // 再等 1.4 秒把其它源也收回来，取版本号最大的那个。
             var settle = DateTime.UtcNow.AddMilliseconds(1400);
-            var pending = new List<System.Threading.Tasks.Task<UpdateInfo>>(tasks);
-            var found = new List<UpdateInfo>();
+            var pending = new List<System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>>>(tasks);
+            var found = new List<KeyValuePair<string, UpdateInfo>>();
 
             while (pending.Count > 0)
             {
@@ -153,10 +160,10 @@ namespace SAM.UI
 
                 try
                 {
-                    var info = finished.GetAwaiter().GetResult();
-                    if (info != null && info.Version != null)
+                    var pair = finished.GetAwaiter().GetResult();
+                    if (pair.Value != null && pair.Value.Version != null)
                     {
-                        found.Add(info);
+                        found.Add(pair);
                     }
                 }
                 catch (Exception)
@@ -169,16 +176,90 @@ namespace SAM.UI
                 }
             }
 
-            UpdateInfo best = null;
-            foreach (UpdateInfo candidate in found)
+            if (found.Count == 0)
             {
-                if (best == null || candidate.Version > best.Version)
+                return null;
+            }
+
+            // 版本号取最大；同版本里谁的 sha256 被更多源复述就用谁（单个源被投毒时至少要对不上其他源）。
+            int bestVotes = 0;
+            KeyValuePair<string, UpdateInfo> best = default;
+            foreach (var candidate in found)
+            {
+                int votes = 0;
+                foreach (var other in found)
+                {
+                    if (other.Value.Version == candidate.Value.Version &&
+                        string.Equals(other.Value.Sha256, candidate.Value.Sha256, StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        votes++;
+                    }
+                }
+
+                if (best.Value == null ||
+                    candidate.Value.Version > best.Value.Version ||
+                    (candidate.Value.Version == best.Value.Version && votes > bestVotes))
                 {
                     best = candidate;
+                    bestVotes = votes;
                 }
             }
 
-            return best;
+            RecordManifestSource(best.Key);
+            return best.Value;
+        }
+
+        /// <summary>把上次应答过的清单源提到最前面，省掉每次从头的超时等待。</summary>
+        private static string[] OrderManifestSources()
+        {
+            string warm = AppSettings.UpdateManifestSource;
+            if (string.IsNullOrWhiteSpace(warm) == true)
+            {
+                return ManifestSources;
+            }
+
+            var ordered = new List<string>(ManifestSources.Length);
+            foreach (string candidate in ManifestSources)
+            {
+                if (candidate.IndexOf(warm, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    ordered.Add(candidate);
+                }
+            }
+
+            foreach (string candidate in ManifestSources)
+            {
+                if (ordered.Contains(candidate) == false)
+                {
+                    ordered.Add(candidate);
+                }
+            }
+
+            return ordered.ToArray();
+        }
+
+        /// <summary>记下这次真正供上数据的清单源主机（写设置，下次优先）。</summary>
+        private static void RecordManifestSource(string url)
+        {
+            try
+            {
+                if (Uri.TryCreate(url, UriKind.Absolute, out Uri parsed) == false)
+                {
+                    return;
+                }
+
+                LastManifestHost = parsed.Host;
+                if (string.Equals(AppSettings.UpdateManifestSource, parsed.Host, StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    return;
+                }
+
+                AppSettings.UpdateManifestSource = parsed.Host;
+                AppSettings.Save();
+            }
+            catch (Exception)
+            {
+            }
         }
 
         /// <summary>国内优先返回镜像地址，海外优先返回官方地址。</summary>
@@ -1024,6 +1105,34 @@ namespace SAM.UI
             }
 
             return _curlPath;
+        }
+
+        /// <summary>取一个清单地址并解析；拿不到或解析不了都返回 null。</summary>
+        private static UpdateInfo FetchManifest(string url)
+        {
+            try
+            {
+                string text = FetchText(url, 6);
+                return ParseManifest(text);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 解析清单一小段 JSON（公开、可单测）：既接受自建的 site/version.json，
+        /// 也接受 GitHub API 的 releases/latest（只有 tag_name）。
+        /// </summary>
+        public static UpdateInfo ParseManifest(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) == true)
+            {
+                return null;
+            }
+
+            return Parse(text);
         }
 
         private static UpdateInfo Parse(string text)

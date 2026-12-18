@@ -1,0 +1,23 @@
+# 依赖自动升级：只开「安全更新 + NuGet 补丁」，避免被大版本 PR 淹没
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      nuget-patch:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # .NET 10 内的官方包按目标框架走，不跟 major 跳
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3

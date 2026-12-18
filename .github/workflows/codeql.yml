@@ -1,0 +1,48 @@
+name: codeql
+
+# 代码扫描：C# 的注入 / 路径穿越 / 不安全反序列化这类问题，人工 review 容易漏。
+# 只在 main 与 PR 上跑，周更一次兜底；结果进 Security 面板。
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: analyze · csharp
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 初始化 CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: manual
+          queries: security-and-quality
+
+      - name: 编译（供 CodeQL 建数据库）
+        shell: pwsh
+        run: dotnet build SAM.sln -c Release -v minimal --nologo
+
+      - name: 分析并上传结果
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:csharp"

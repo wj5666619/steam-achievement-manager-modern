@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+  "version": "8.9.2",
+  "description": "Steam achievement manager: whole-library one-click unlock, resumable batches, undoable unlocks.",
+  "homepage": "https://github.com/wj5666619/steam-achievement-manager-modern",
+  "license": "Zlib",
+  "url": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.9.2/SAM-Modern-8.9.2-win-x86.zip",
+  "hash": "c85ba76fd6e3319eeaeb1b2b1969635cf64b3d2ad217cb8546d3ac897e9a9984",
+  "bin": "SAM.exe",
+  "shortcuts": [["SAM.exe", "Steam Achievement Manager"]],
+  "checkver": {
+    "github": "https://github.com/wj5666619/steam-achievement-manager-modern"
+  },
+  "autoupdate": {
+    "url": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v$version/SAM-Modern-$version-win-x86.zip"
+  }
+}

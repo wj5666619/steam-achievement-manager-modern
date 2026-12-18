@@ -45,6 +45,24 @@
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
 
   <section class="rel">
+    <h2>8.9.2</h2>
+    <div class="date">2026-12-18 · 清单单一来源 + 供应链与诊断补齐</div>
+    <ul>
+      <li><b>清单只留一份</b>：删掉仓库根的 <code>version.json</code>。以前 jsDelivr、raw 与四家反代读根目录那份、Pages 与 GitHub API 读 <code>site/</code> 那份，两份没同步时镜像会报旧版本；现在十路清单源统一指向 <code>site/version.json</code>。</li>
+      <li><b>CI 自己拦版本漂移</b>：清单版本、<code>Directory.Build.props</code> 版本、tag 三者必须一致，两个包名也要对得上，否则构建直接失败。</li>
+      <li><b>同版本多源交叉核对</b>：多个源复述同一版本时，取「哈希被最多源确认」的那份；单一源被投毒不再可能悄悄胜出。</li>
+      <li><b>清单源记住上次成功的</b>：上次真正应答的主机排到最前面，少等一轮超时。</li>
+      <li><b>许可证统一 zlib</b>：scoop 与 winget 清单原来写 MIT，与 <code>LICENSE.txt</code> 不符，已改。</li>
+      <li><b>命令行提示五语言化</b>：<code>SAM.exe update</code> 的九条提示不再硬编码中文。</li>
+      <li><b>诊断日志</b>：<code>%LOCALAPPDATA%\SAM-Modern\logs\app-日期.log</code>，按天分文件、留 7 天，启动/更新失败/回滚/未处理异常都留证据。</li>
+      <li><b>CI 补齐</b>：Dependabot（NuGet + Actions）、CodeQL 安全扫描、覆盖率产物。</li>
+      <li><b>性能基准工具</b>：<code>tools/Bench</code> 给「库里有什么」的四段枚举单独计时。</li>
+      <li><b>仓库再瘦 2.2 MB</b>：设计源图 1024 → 512（图标最大只到 256）。</li>
+    </ul>
+    <div class="kpi"><span>清单单一来源</span><span>50 项测试</span><span>CodeQL</span><span>诊断日志</span></div>
+  </section>
+
+  <section class="rel">
     <h2>8.9.1</h2>
     <div class="date">2026-12-18 · 更新器按形态取包</div>
     <ul>

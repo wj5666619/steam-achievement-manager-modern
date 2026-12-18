@@ -18,6 +18,10 @@ namespace SAM.UI
             /// <summary>上次成功下载更新的源主机（例如 gh-proxy.org），下次排到前面。</summary>
             [JsonPropertyName("updateSource")]
             public string UpdateSource { get; set; }
+
+            /// <summary>上次成功应答的清单源主机（例如 cdn.jsdelivr.net），检查更新时先问它。</summary>
+            [JsonPropertyName("updateManifestSource")]
+            public string UpdateManifestSource { get; set; }
         }
 
         private static Model _Model;
@@ -70,6 +74,13 @@ namespace SAM.UI
         {
             get => Instance.UpdateSource;
             set => Instance.UpdateSource = value;
+        }
+
+        /// <summary>上次成功应答过的清单源主机；没有就是 null。</summary>
+        public static string UpdateManifestSource
+        {
+            get => Instance.UpdateManifestSource;
+            set => Instance.UpdateManifestSource = value;
         }
 
         public static void Save()
