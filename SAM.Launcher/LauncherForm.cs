@@ -482,6 +482,16 @@ namespace SAM.Launcher
                 return;
             }
 
+            // 远端不比本地新就别下，避免把已经更新的版本又换回旧版。
+            Version localVersion = null;
+            Version.TryParse(SAM.UI.Theme.FullVersion, out localVersion);
+            if (localVersion != null && info.Version <= localVersion)
+            {
+                System.Threading.Interlocked.Exchange(ref _updateDownloading, 0);
+                UpdateActionText();
+                return;
+            }
+
             _updateGot = 0;
             _updateTotal = 0;
             UpdateActionText();
@@ -657,7 +667,7 @@ namespace SAM.Launcher
                 return;
             }
 
-            string current = Theme.TitleVersion;
+            string current = Theme.FullVersion;
 
             if (System.Threading.Volatile.Read(ref _updateDownloading) == 1)
             {

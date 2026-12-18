@@ -269,6 +269,27 @@ namespace SAM.UI
             }
         }
 
+        /// <summary>
+        /// 完整版本号（主.次.修订），更新比对用。
+        /// 标题里只露主.次，但比版本必须用完整号，否则 8.5.2 会把自己当成 8.5.0，永远「发现新版本」。
+        /// </summary>
+        public static string FullVersion
+        {
+            get
+            {
+                try
+                {
+                    string version = Application.ProductVersion;
+                    string[] parts = version.Split('.');
+                    return parts.Length >= 3 ? parts[0] + "." + parts[1] + "." + parts[2] : version;
+                }
+                catch (Exception)
+                {
+                    return "8.0.0";
+                }
+            }
+        }
+
         /// <summary>给窗口套上系统级深色标题栏（Win10 2004+ / Win11 生效，其余系统静默忽略）。</summary>
         public static void EnableDarkFrame(Form form)
         {

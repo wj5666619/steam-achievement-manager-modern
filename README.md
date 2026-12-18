@@ -18,8 +18,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.5.2-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 源码：[SAM-Modern-8.5.2-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.5.3-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 源码：[SAM-Modern-8.5.3-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 
 ## 界面预览
 
@@ -70,7 +70,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 | 目标框架 | `net48` | `net10.0-windows` |
 | 平台 | x86 | x86（`PlatformTarget=x86`，`RuntimeIdentifier=win-x86`） |
 | 语言版本 | 9.0 | latest |
-| 版本号 | 7.0.x | 8.5.2 |
+| 版本号 | 7.0.x | 8.5.3 |
 | 输出 | 两个独立 exe | **一个单文件 `SAM.exe`**（四个窗口合并） |
 | app.config / 包依赖 | 有 / 无 | 移除（.NET Core 下无用），仍保持**零 NuGet 依赖** |
 
@@ -114,7 +114,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ### 5. 版本与上游同步
 
-当前版本 **8.5.2**（`FileVersion=8.5.2.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
+当前版本 **8.5.3**（`FileVersion=8.5.3.0`）。标题里的版本号不硬编码，运行时读 `Application.ProductVersion` 的「主.次」（`Theme.TitleVersion`）。
 
 与上游的对齐情况（2026-12-17 核对）：
 
@@ -133,7 +133,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **一键进入**：主按钮拉起选择器；下方大按钮「一键解锁全部游戏」。
 - **AppID 直达**：填数字直接进管理器。
 - **打完自动回位**：启动器隐藏后监听子进程退出，子窗口关掉自动回到启动器。
-- **左下角「检查更新」**（8.5.0 起）：启动时自动查一次，按状态显示「已是最新 8.5」「下载 8.5.2」「下载中 42%」；点一下在应用内下载，下完自动替换并重启（再点一下可取消）。
+- **左下角「检查更新」**（8.5.0 起）：启动时自动查一次，按状态显示「已是最新 8.5」「下载 8.5.3」「下载中 42%」；点一下在应用内下载，下完自动替换并重启（再点一下可取消）。
 - 单实例运行，右上角可切换界面语言。
 
 ---
@@ -161,7 +161,8 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 启动器左下角原来的「项目主页」按钮换成了「检查更新」，启动时自动查一次，国内、国外都能连上：
 
 - **七路清单并行抢答**（`SAM.UI\UpdateService.cs`）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`ghproxy.net`，每一路单起一个任务，单源超时 6 秒、整体最多等 9 秒。国内实测 `gh-proxy.com`、Pages、jsDelivr 均可通，`api.github.com` 约 1.6 秒先回。
-- **取最高版本号，不被 CDN 缓存骗**（8.5.2）：第一个回来的结果不当最终答案——再等 1.4 秒把同时能通的那几路也收回来，取 `version` 最大的那个。jsDelivr 这类 CDN 常常还缓存着上一个版本号，若「先到先用」就会误判成「已是最新」。实测整套 `Check()` 约 1.6 秒返回 8.5.1（当时 jsDelivr 仍返回 8.5.0，被正确覆盖）。
+- **取最高版本号，不被 CDN 缓存骗**（8.5.3）：第一个回来的结果不当最终答案——再等 1.4 秒把同时能通的那几路也收回来，取 `version` 最大的那个。jsDelivr 这类 CDN 常常还缓存着上一个版本号，若「先到先用」就会误判成「已是最新」。实测整套 `Check()` 约 1.6 秒返回 8.5.1（当时 jsDelivr 仍返回 8.5.0，被正确覆盖）。
+- **版本比对用完整号**（8.5.3）：窗口标题只露主.次（8.5），但更新比对读 8.5.3.0 这样的完整版本；否则 8.5.3 会把自己当成 8.5.0，永远提示有新版本。下载开始前还会再核一次，远端不比本地新就绝不动手，杜绝退回旧版。
 - **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
 - **下载地址分国内 / 海外**：清单里的 `downloads` 是数组，中文界面从后往前取第一个镜像（`gh-proxy.com`），其他语言取第 0 个（GitHub 官方直链）。
 - **清单文件**：仓库根目录与 `site\` 各放一份 `version.json`（`version` / `tag` / `page` / `notes` / `downloads`），jsDelivr、raw、Pages 三路都读它，因此发版时**只改两份 json 就能让老版本发现新版本**。

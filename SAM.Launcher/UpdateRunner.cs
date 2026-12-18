@@ -23,7 +23,7 @@ namespace SAM.Launcher
             }
 
             Version local = null;
-            Version.TryParse(SAM.UI.Theme.TitleVersion + ".0", out local);
+            Version.TryParse(SAM.UI.Theme.FullVersion, out local);
             if (local != null && info.Version <= local)
             {
                 return 0;
