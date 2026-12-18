@@ -98,6 +98,32 @@ namespace SAM.UI
 
         private static string _curlPath;
 
+        /// <summary>正在跑的清单抓取子进程。检查一结束就全部清掉，否则它们会被家宽拖到 3 秒超时，
+        /// 命令行的 stdout 管道要等它们退出才 EOF，用户看到的就是「明明 1.3 秒有结论，却 4 秒才回到提示符」。</summary>
+        private static readonly List<Process> _manifestProcs = new List<Process>();
+
+        private static void KillManifestProcs()
+        {
+            lock (_manifestProcs)
+            {
+                foreach (var process in _manifestProcs)
+                {
+                    try
+                    {
+                        if (process.HasExited == false)
+                        {
+                            process.Kill(true);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+
+                _manifestProcs.Clear();
+            }
+        }
+
         public static string ReleasesPage => "https://github.com/" + Owner + "/" + Repo + "/releases/latest";
 
         /// <summary>
@@ -123,30 +149,27 @@ namespace SAM.UI
         /// </summary>
         public static UpdateInfo Check()
         {
-            // 并行抢答：被墙的源最多耗掉自己的 6 秒，不会拖住整体；
-            // 先回来的那个有效结果直接用，其余子进程由 curl 自己超时退出。
-            var tasks = new List<System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>>>();
-
             // 测试钩子：设了 SAM_UPDATE_MANIFEST 就只问这一个地址（本地 file:// 也能用），正常使用不会设置。
             string custom = Environment.GetEnvironmentVariable("SAM_UPDATE_MANIFEST");
             string[] sources = string.IsNullOrWhiteSpace(custom) == true ? OrderManifestSources() : new[] { custom };
 
-            foreach (string url in sources)
+            var deadline = DateTime.UtcNow.AddSeconds(3.5);
+            // CDN 可能还缓存着上一个版本号，所以第一个到的结果不当最终答案：
+            // 首答之后再留 0.7 秒窗口收其它源；只要有第二个源复述同一份版本+哈希就立刻收敛。
+            DateTime settle = DateTime.MaxValue;
+            var pending = new List<System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>>>();
+            var found = new List<KeyValuePair<string, UpdateInfo>>();
+
+            // 分段起跑：先放最有希望的三路（上次成功的主机 + 官网 Pages + 官方 rawAPI），
+            // 家宽并发建 TLS 会互相抢，全十路一起上反而把首答时间拖到 1.3 秒以上。
+            int launched = 0;
+            int firstWave = Math.Min(3, sources.Length);
+            for (; launched < firstWave; launched++)
             {
-                string captured = url;
-                tasks.Add(System.Threading.Tasks.Task.Run(() =>
-                {
-                    UpdateInfo parsed = FetchManifest(captured);
-                    return new KeyValuePair<string, UpdateInfo>(captured, parsed);
-                }));
+                pending.Add(Launch(sources[launched]));
             }
 
-            var deadline = DateTime.UtcNow.AddSeconds(9);
-            // CDN 可能还缓存着上一个版本号，所以第一个到的结果不当最终答案：
-            // 再等 1.4 秒把其它源也收回来，取版本号最大的那个。
-            var settle = DateTime.UtcNow.AddMilliseconds(1400);
-            var pending = new List<System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>>>(tasks);
-            var found = new List<KeyValuePair<string, UpdateInfo>>();
+            var clock = Stopwatch.StartNew();
 
             while (pending.Count > 0)
             {
@@ -156,8 +179,36 @@ namespace SAM.UI
                     break;
                 }
 
-                var finished = System.Threading.Tasks.Task.WhenAny(pending).GetAwaiter().GetResult();
-                pending.Remove(finished);
+                // 首波 0.7 秒还没人应答（或已经有答案需要交叉核对）就把剩下的源全放出去。
+                if (launched < sources.Length && (found.Count > 0 || clock.ElapsedMilliseconds > 700))
+                {
+                    for (; launched < sources.Length; launched++)
+                    {
+                        pending.Add(Launch(sources[launched]));
+                    }
+                }
+
+                // 关键：这里必须带超时等待。以前是不带超时的 WhenAny，只要还有一个被墙的源
+                // 在 curl 里挂着，整个检查就得等它 6 秒超时才返回，用户看到的就是「转圈半天」。
+                int waitMs = remaining;
+                if (found.Count > 0)
+                {
+                    waitMs = Math.Min(remaining, Math.Max(0, (int)(settle - DateTime.UtcNow).TotalMilliseconds));
+                }
+
+                if (waitMs <= 0)
+                {
+                    break;
+                }
+
+                int index = System.Threading.Tasks.Task.WaitAny(pending.ToArray(), waitMs);
+                if (index < 0)
+                {
+                    break;
+                }
+
+                var finished = pending[index];
+                pending.RemoveAt(index);
 
                 try
                 {
@@ -165,6 +216,14 @@ namespace SAM.UI
                     if (pair.Value != null && pair.Value.Version != null)
                     {
                         found.Add(pair);
+                        if (settle == DateTime.MaxValue)
+                        {
+                            settle = DateTime.UtcNow.AddMilliseconds(700);
+                        }
+                        else if (Agrees(found))
+                        {
+                            break;
+                        }
                     }
                 }
                 catch (Exception)
@@ -177,9 +236,20 @@ namespace SAM.UI
                 }
             }
 
+            KillManifestProcs();
+
+            Log.Write("update", "清单检查用时 " + clock.ElapsedMilliseconds + " ms，应答 " + found.Count + " 路，已放 " + launched + "/" + sources.Length);
+
             if (found.Count == 0)
             {
-                return null;
+                // 全源都失败（断网 / 全部被拦）时退回上次成功的清单，至少还能告诉用户「当前已是最新」。
+                UpdateInfo cached = LoadManifestCache();
+                if (cached != null)
+                {
+                    Log.Write("update", "全部清单源失败，用上次缓存的 " + cached.Version);
+                }
+
+                return cached;
             }
 
             // 版本号取最大；同版本里谁的 sha256 被更多源复述就用谁（单个源被投毒时至少要对不上其他源）。
@@ -207,7 +277,44 @@ namespace SAM.UI
             }
 
             RecordManifestSource(best.Key);
+            SaveManifestCache(best.Value);
             return best.Value;
+        }
+
+        /// <summary>把一路清单源丢到线程池上取，返回可等待的任务。</summary>
+        private static System.Threading.Tasks.Task<KeyValuePair<string, UpdateInfo>> Launch(string url)
+        {
+            string captured = url;
+            return System.Threading.Tasks.Task.Run(() =>
+            {
+                UpdateInfo parsed = FetchManifest(captured);
+                return new KeyValuePair<string, UpdateInfo>(captured, parsed);
+            });
+        }
+
+        /// <summary>已有两路以上应答、且版本号与哈希完全一致 —— 可以不再等其它源。</summary>
+        private static bool Agrees(List<KeyValuePair<string, UpdateInfo>> found)
+        {
+            if (found.Count < 2)
+            {
+                return false;
+            }
+
+            var first = found[0].Value;
+            foreach (var item in found)
+            {
+                if (item.Value.Version != first.Version)
+                {
+                    return false;
+                }
+
+                if (string.Equals(item.Value.Sha256 ?? string.Empty, first.Sha256 ?? string.Empty, StringComparison.OrdinalIgnoreCase) == false)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>把上次应答过的清单源提到最前面，省掉每次从头的超时等待。</summary>
@@ -260,6 +367,79 @@ namespace SAM.UI
             }
             catch (Exception)
             {
+            }
+        }
+
+        /// <summary>清单缓存文件：全源都失败时拿来兜底，省得界面只能显示「检查失败」。</summary>
+        public static string ManifestCachePath =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SAM-Modern", "manifest-cache.json");
+
+        /// <summary>把这次成功的清单写进缓存（带时间戳，7 天内才算有效）。</summary>
+        public static void SaveManifestCache(UpdateInfo info)
+        {
+            try
+            {
+                if (info == null || info.Version == null)
+                {
+                    return;
+                }
+
+                string path = ManifestCachePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+
+                var payload = new Dictionary<string, object>
+                {
+                    { "savedAt", DateTimeOffset.UtcNow.ToUnixTimeSeconds() },
+                    { "version", info.Version.ToString() },
+                    { "tag", info.Tag },
+                    { "pageUrl", info.PageUrl },
+                    { "sha256", info.Sha256 },
+                    { "bytes", info.Bytes },
+                    { "sha256Lite", info.Sha256Lite },
+                    { "bytesLite", info.BytesLite },
+                    { "downloads", info.Downloads ?? Array.Empty<string>() },
+                    { "downloadsLite", info.DownloadsLite ?? Array.Empty<string>() },
+                };
+
+                File.WriteAllText(path, JsonSerializer.Serialize(payload), new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                Log.Write("update", "写清单缓存失败 " + ex.Message);
+            }
+        }
+
+        /// <summary>读缓存清单；文件不存在、坏掉或超过 7 天都返回 null。</summary>
+        public static UpdateInfo LoadManifestCache()
+        {
+            try
+            {
+                string path = ManifestCachePath;
+                if (File.Exists(path) == false)
+                {
+                    return null;
+                }
+
+                using var document = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+                var root = document.RootElement;
+
+                if (root.TryGetProperty("savedAt", out var stamp) == false || stamp.ValueKind != JsonValueKind.Number)
+                {
+                    return null;
+                }
+
+                var age = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(stamp.GetInt64());
+                if (age > TimeSpan.FromDays(7) || age < TimeSpan.FromDays(-1))
+                {
+                    return null;
+                }
+
+                return Parse(File.ReadAllText(path, Encoding.UTF8));
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
@@ -1113,7 +1293,7 @@ namespace SAM.UI
         {
             try
             {
-                string text = FetchText(url, 6);
+                string text = FetchText(url, 3, false, true);
                 return ParseManifest(text);
             }
             catch (Exception)
@@ -1300,7 +1480,7 @@ namespace SAM.UI
         }
 
         /// <summary>用系统 curl.exe 取文本：单独进程，不碰本进程的 TLS。headOnly=true 时只取响应头（用于问文件大小）。</summary>
-        private static string FetchText(string url, int timeoutSeconds, bool headOnly = false)
+        private static string FetchText(string url, int timeoutSeconds, bool headOnly = false, bool track = false)
         {
             try
             {
@@ -1339,6 +1519,14 @@ namespace SAM.UI
                     if (process == null)
                     {
                         return null;
+                    }
+
+                    if (track == true)
+                    {
+                        lock (_manifestProcs)
+                        {
+                            _manifestProcs.Add(process);
+                        }
                     }
 
                     var errorTask = process.StandardError.ReadToEndAsync();

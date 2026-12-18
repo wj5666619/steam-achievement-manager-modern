@@ -131,6 +131,53 @@ namespace SAM.Tests
             Assert.Contains("日志落盘检查", File.ReadAllText(file));
         }
 
+        [Fact]
+        public void ManifestCacheRoundTripsAndExpires()
+        {
+            string path = UpdateService.ManifestCachePath;
+            string backup = File.Exists(path) ? File.ReadAllText(path) : null;
+
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+
+                UpdateInfo info = UpdateService.ParseManifest(@"{
+                  ""version"": ""9.9.9"",
+                  ""tag"": ""v9.9.9"",
+                  ""sha256"": ""aa11"",
+                  ""bytes"": 123,
+                  ""sha256Lite"": ""bb22"",
+                  ""bytesLite"": 45
+                }");
+                UpdateService.SaveManifestCache(info);
+
+                UpdateInfo cached = UpdateService.LoadManifestCache();
+                Assert.NotNull(cached);
+                Assert.Equal(new Version(9, 9, 9), cached.Version);
+                Assert.Equal(45, cached.BytesLite);
+                Assert.Equal(6, cached.Downloads.Length);
+
+                // 把时间戳改到 8 天前，缓存应视为过期
+                string text = File.ReadAllText(path);
+                long old = DateTimeOffset.UtcNow.AddDays(-8).ToUnixTimeSeconds();
+                text = System.Text.RegularExpressions.Regex.Replace(text, "\"savedAt\":\\s*-?\\d+", "\"savedAt\":" + old);
+                File.WriteAllText(path, text);
+
+                Assert.Null(UpdateService.LoadManifestCache());
+            }
+            finally
+            {
+                if (backup == null)
+                {
+                    if (File.Exists(path)) { File.Delete(path); }
+                }
+                else
+                {
+                    File.WriteAllText(path, backup);
+                }
+            }
+        }
+
         /// <summary>从测试输出目录往上找 SAM.sln，找到就是仓库根。</summary>
         private static string FindRepositoryRoot()
         {

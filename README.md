@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.3-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.3-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.3-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.4-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.4-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.4-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.3-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.4-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -204,8 +204,9 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 启动器左下角原来的「项目主页」按钮换成了「检查更新」，启动时自动查一次，国内、国外都能连上：
 
-- **十路清单并行抢答**（`SAM.UI\UpdateService.cs`）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.org`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`gh.nxnow.top`、`ghproxy.link`、`ghproxy.net`，每一路单起一个任务，单源超时 6 秒、整体最多等 9 秒。国内实测第 0 路（GitHub API）与 Pages、jsDelivr 均可通，1.5 秒内回结果。
-- **取最高版本号，不被 CDN 缓存骗**（8.5.3）：第一个回来的结果不当最终答案——再等 1.4 秒把同时能通的那几路也收回来，取 `version` 最大的那个。jsDelivr 这类 CDN 常常还缓存着上一个版本号，若「先到先用」就会误判成「已是最新」。实测整套 `Check()` 约 1.6 秒返回 8.5.1（当时 jsDelivr 仍返回 8.5.0，被正确覆盖）。
+- **十路清单分段抢答**（`SAM.UI\UpdateService.cs`，8.9.4 起）：`api.github.com` 的 `releases/latest`、`cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com`、`gh-proxy.org`、`gh-proxy.com`、GitHub Pages（`wj5666619.github.io`）、`gh.nxnow.top`、`ghfast.top`、`ghproxy.net`。先放最有希望的三路，0.7 秒没人应答或需要交叉核对再放剩下七路；单源超时 3 秒、整体预算 3.5 秒。实测（家宽，5 次）整条 `SAM.exe update` 从 6.2 秒降到 **1.5–2.1 秒**，清单本身 1.2–2.6 秒就有结论。
+- **取最高版本号，不被 CDN 缓存骗**（8.5.3，8.9.4 收紧窗口）：第一个回来的结果不当最终答案——再留 0.7 秒收其它源，取 `version` 最大的那个；只要有第二个源复述同一份「版本号 + SHA-256」就立刻返回，不再空等。jsDelivr 这类 CDN 常常还缓存着上一个版本号，若「先到先用」就会误判成「已是最新」。结论出来后仍在跑的 `curl` 子进程会被立即结束，命令行不会「有结论了还要再等两秒」。
+- **清单缓存兜底**（8.9.4）：检查成功就把清单写进 `%LOCALAPPDATA%\SAM-Modern\manifest-cache.json`；十路全失败且缓存 7 天内有效时，仍能给出「当前已是最新」，不会只剩一句「检查失败」。
 - **版本比对用完整号**（8.5.3）：窗口标题只露主.次（8.5），但更新比对读 8.5.3.0 这样的完整版本；否则 8.5.3 会把自己当成 8.5.0，永远提示有新版本。下载开始前还会再核一次，远端不比本地新就绝不动手，杜绝退回旧版。
 - **取数仍走 `curl.exe` 子进程**：本进程加载 `steamclient.dll` 之后 schannel 的 TLS 会卡死（`CRYPT_E_REVOCATION_OFFLINE`），`HttpClient` / `SslStream` 全部会挂住，所以更新检查与取图一样调系统 `curl.exe --ssl-no-revoke`。
 - **下载地址分国内 / 海外**（8.6.0 起按「组」划分）：清单里的 `downloads` 是数组，以 `github.com` / `objects.githubusercontent.com` 开头的是官方直链，其余是镜像；中文界面镜像组在前、官方组在后，其他语言反过来。只有 GitHub API 一路能给出带 tag 的资产地址时，再用内置的 `AssetMirrors`（`gh-proxy.org` / `gh-proxy.com` / `gh.nxnow.top` / `ghproxy.net`）现场拼出镜像链接。
