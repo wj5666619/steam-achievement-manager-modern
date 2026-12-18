@@ -11,5 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+    <!-- 全库一键解锁的窗口直接跑在启动器进程里：省掉一次 .NET 进程启动（本机约 0.75 s）。 -->
+    <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
   </ItemGroup>
 </Project>

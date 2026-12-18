@@ -12,7 +12,7 @@ using SAM.UI;
 namespace SAM.Batch
 {
     /// <summary>全库一键解锁：逐款处理，受保护 / 无法写入的游戏跳过并继续。</summary>
-    internal sealed class BatchForm : Form
+    public sealed class BatchForm : Form
     {
         private readonly API.Client _client;
 
@@ -370,6 +370,7 @@ namespace SAM.Batch
                 return;
             }
 
+            Mark("onstart-sender=" + (sender == null ? "null" : sender.GetType().Name) + "-" + (sender is Control c ? c.Text : ""));
             _running = true;
             UpdateButtons();
 

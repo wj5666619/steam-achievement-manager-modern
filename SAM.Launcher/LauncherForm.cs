@@ -370,6 +370,12 @@ namespace SAM.Launcher
             _statusTimer.Start();
 
             Shown += (sender, e) => BeginUpdateCheck();
+
+            // 自动化验证用：设 SAM_OPEN_BATCH=1 直接开批量窗口，跳过确认弹窗。
+            if (Environment.GetEnvironmentVariable("SAM_OPEN_BATCH") == "1")
+            {
+                Shown += (sender, e) => OpenBatchInline();
+            }
         }
 
         protected override void Dispose(bool disposing)
@@ -956,7 +962,59 @@ namespace SAM.Launcher
                 return;
             }
 
-            Launch(Self.BatchCommand);
+            OpenBatchInline();
+        }
+
+        /// <summary>
+        /// 直接在本进程里打开「全库一键解锁」：省掉再拉一个 SAM.exe 的 .NET 启动开销（本机约 0.75 s）。
+        /// 解锁动作本身照样是逐款起子进程——Steam 的 AppID 是进程级的，这一点不能变。
+        /// 万一这边连不上 Steam，退回独立进程那条老路。
+        /// </summary>
+        private void OpenBatchInline()
+        {
+            SAM.API.Client client = null;
+
+            try
+            {
+                client = new SAM.API.Client();
+                client.Initialize(0);
+            }
+            catch (Exception)
+            {
+                client?.Dispose();
+                Launch(Self.BatchCommand);
+                return;
+            }
+
+            try
+            {
+                Hide();
+
+                using (var batch = new SAM.Batch.BatchForm(client, false, false))
+                {
+                    batch.ShowDialog();
+                }
+            }
+            catch (Exception)
+            {
+                Launch(Self.BatchCommand);
+            }
+            finally
+            {
+                try
+                {
+                    client.Dispose();
+                }
+                catch (Exception)
+                {
+                }
+
+                if (IsDisposed == false)
+                {
+                    Show();
+                    Activate();
+                }
+            }
         }
 
         private void OnAppIdKeyPress(object sender, KeyPressEventArgs e)
