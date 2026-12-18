@@ -10,8 +10,7 @@ namespace SAM.Launcher
         /// <summary>角色：默认 / launcher。单 exe 下由 SAM.Program 分发到这里。</summary>
         public static void Run()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            AppBootstrap.Init();
 
             using (var mutex = new Mutex(true, "SAM.Launcher.SingleInstance", out bool created))
             {
