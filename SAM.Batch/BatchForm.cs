@@ -36,7 +36,7 @@ namespace SAM.Batch
         private readonly bool _autoStart;
 
         // 只扫「本机已有成就数据」的游戏（快）；默认列整个库
-        private bool _quickOnly = false; // 8.7.0：默认整库（2789 款），点一下会把库里的游戏全过一遍
+        private bool _quickOnly = false; // 8.7.0：默认整库，点一下会把库里的游戏全过一遍
 
         // 断点续跑 / 增量：上次明确「没成就 / 不是自己的」30 天内不再白跑
         private readonly BatchState _state = BatchState.Load();
@@ -478,7 +478,7 @@ namespace SAM.Batch
                 var gate = new object();
 
                 // 每款游戏都要单独起一个子进程（Steam 的 AppID 是进程级的），
-                // 串行跑 2789 款要四十分钟，所以开几条流水线同时推。
+                // 串行跑整库要四十分钟，所以开几条流水线同时推。
                 int workers = ResolveWorkerCount(total);
                 var jobs = new List<Task>(workers);
 
