@@ -64,7 +64,8 @@ Replace-InFile "site\version.json" @(
     @("`"version`": `"$old`"", "`"version`": `"$Version`""),
     @("`"tag`": `"v$old`"", "`"tag`": `"v$Version`""),
     @("download/v$old/", "download/v$Version/"),
-    @("SAM-Modern-$old-win-x86.zip", "SAM-Modern-$Version-win-x86.zip")
+    @("SAM-Modern-$old-win-x86.zip", "SAM-Modern-$Version-win-x86.zip"),
+    @("SAM-Modern-$old-win-x86-fd.zip", "SAM-Modern-$Version-win-x86-fd.zip")
 )
 
 # 3) 页面
