@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -67,6 +68,7 @@ namespace SAM.Batch
         private ImageList _covers;
         private string _searchText = string.Empty;
         private int _sortMode;
+        private System.Windows.Forms.Timer _searchTimer;
 
         public BatchForm(API.Client client, bool dryRun = false, bool autoStart = false)
         {
@@ -81,11 +83,14 @@ namespace SAM.Batch
             BackColor = Theme.Window;
             ForeColor = Theme.Text;
             ClientSize = new Size(720, 566);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
+            // 8.12.0：可以拉大看长名字，也可以缩小；位置和大小下次沿用。
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimumSize = new Size(720, 566);
             StartPosition = FormStartPosition.CenterScreen;
             DoubleBuffered = true;
             Icon = Theme.AppIcon;
+            KeyPreview = true;
 
             _titleLabel = new Label
             {
@@ -304,6 +309,25 @@ namespace SAM.Batch
             Controls.Add(_restoreButton);
             Controls.Add(_closeButton);
 
+            // 8.12.0：窗口能拉大之后，表格吃满中间，底部那一摞贴着下边缘。
+            _grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            _progress.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            _statusLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _quickOnlyBox.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _incrementalBox.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _onlyPendingBox.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _startButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _stopButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _retryButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _restoreButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _rescanButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _reportButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _closeButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _searchBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _coverBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _countsLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _languageButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
             _startButton.Click += OnStart;
             _stopButton.Click += (sender, e) => _cts?.Cancel();
             _retryButton.Click += OnRetryFailed;
@@ -315,13 +339,38 @@ namespace SAM.Batch
             _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
             _onlyPendingBox.CheckedChanged += OnToggleShowAll;
 
-            // 8.11.0：搜索、排序、右键菜单、可选封面
+            // 8.11.0：搜索、排序、右键菜单、可选封面；8.12.0 打字时不再每敲一个字母就重排 2777 行
             _searchText = string.Empty;
-            _searchBox.TextChanged += (sender, e) =>
+            _searchTimer = new System.Windows.Forms.Timer { Interval = 180 };
+            _searchTimer.Tick += (sender, e) =>
             {
-                _searchText = _searchBox.Text == null ? string.Empty : _searchBox.Text.Trim();
+                _searchTimer.Stop();
+                string next = _searchBox.Text == null ? string.Empty : _searchBox.Text.Trim();
+                if (next == _searchText)
+                {
+                    return;
+                }
+
+                _searchText = next;
                 BuildRows();
             };
+            _searchBox.TextChanged += (sender, e) =>
+            {
+                _searchTimer.Stop();
+                _searchTimer.Start();
+            };
+
+            // 8.12.0：键盘流 —— F5 重扫、Ctrl+F 搜、Ctrl+Enter 开跑、Esc 关（跑的时候不关）
+            KeyDown += OnFormKeyDown;
+            _reportButton.MouseDown += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Right && _lastReport != null)
+                {
+                    ShowReportMenu();
+                }
+            };
+
+            ApplySavedBounds();
 
             _coverBox.Text = Lang.T("batch.showCovers");
             _coverBox.CheckedChanged += (sender, e) => ApplyCoverMode();
@@ -340,6 +389,7 @@ namespace SAM.Batch
             };
 
             Theme.UseDarkScrollBars(this);
+            FormClosing += (sender, e) => SaveBounds();
 
             Lang.Changed += OnLanguageChanged;
             ApplyLanguage();
@@ -1719,6 +1769,174 @@ namespace SAM.Batch
             }
         }
 
+        /// <summary>8.12.0：F5 重扫、Ctrl+F 定位搜索、Ctrl+Enter 开跑、Esc 关窗。</summary>
+        private void OnFormKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.F5)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                if (_rescanButton.Enabled == true)
+                {
+                    OnRescan(this, EventArgs.Empty);
+                }
+
+                return;
+            }
+
+            if (e.Control == true && e.KeyCode == Keys.F)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                _searchBox.Focus();
+                _searchBox.SelectAll();
+                return;
+            }
+
+            if (e.Control == true && e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                if (_startButton.Enabled == true)
+                {
+                    OnStart(this, EventArgs.Empty);
+                }
+
+                return;
+            }
+
+            if (e.KeyCode == Keys.Escape && _running == false && _scanning == false)
+            {
+                e.Handled = true;
+                Close();
+            }
+        }
+
+        /// <summary>右键「打开报告」按钮：直接开文件夹，或者在资源管理器里定位到这个文件。</summary>
+        private void ShowReportMenu()
+        {
+            if (string.IsNullOrEmpty(_lastReport) == true)
+            {
+                return;
+            }
+
+            var menu = new ContextMenuStrip
+            {
+                BackColor = Theme.ListBackground,
+                ForeColor = Theme.Text,
+                ShowImageMargin = false,
+            };
+
+            var open = new ToolStripMenuItem(Lang.T("batch.openReport"));
+            open.Click += (sender, e) => OnOpenReport(this, EventArgs.Empty);
+            menu.Items.Add(open);
+
+            var folder = new ToolStripMenuItem(Lang.T("batch.openReportFolder"));
+            folder.Click += (sender, e) => OpenReportFolder();
+            menu.Items.Add(folder);
+
+            menu.Show(_reportButton, new Point(0, _reportButton.Height));
+        }
+
+        private void OpenReportFolder()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + _lastReport + "\"") { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                // 资源管理器打不开就退回只开目录
+                try
+                {
+                    string directory = Path.GetDirectoryName(_lastReport);
+                    if (string.IsNullOrEmpty(directory) == false)
+                    {
+                        Process.Start(new ProcessStartInfo(directory) { UseShellExecute = true });
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+
+        /// <summary>窗口位置/大小记在 %LOCALAPPDATA%\SAM-Modern\ui.json，下次照旧。</summary>
+        private static string BoundsPath
+        {
+            get
+            {
+                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                return Path.Combine(root, "SAM-Modern", "ui.json");
+            }
+        }
+
+        private void ApplySavedBounds()
+        {
+            try
+            {
+                if (File.Exists(BoundsPath) == false)
+                {
+                    return;
+                }
+
+                string json = File.ReadAllText(BoundsPath);
+                using JsonDocument document = JsonDocument.Parse(json);
+                JsonElement root = document.RootElement;
+                if (root.TryGetProperty("width", out JsonElement width) == false)
+                {
+                    return;
+                }
+
+                int w = Math.Max(MinimumSize.Width, width.GetInt32());
+                int h = Math.Max(MinimumSize.Height, root.TryGetProperty("height", out JsonElement height) ? height.GetInt32() : Height);
+                int x = root.TryGetProperty("x", out JsonElement left) ? left.GetInt32() : Left;
+                int y = root.TryGetProperty("y", out JsonElement top) ? top.GetInt32() : Top;
+
+                // 位置要落在某块屏幕里，换了显示器也不会开到看不见的地方。
+                var bounds = new Rectangle(x, y, w, h);
+                foreach (Screen screen in Screen.AllScreens)
+                {
+                    if (screen.WorkingArea.IntersectsWith(bounds) == true)
+                    {
+                        StartPosition = FormStartPosition.Manual;
+                        Bounds = bounds;
+                        return;
+                    }
+                }
+
+                Size = new Size(w, h);
+            }
+            catch (Exception)
+            {
+                // 配置坏了就当没有
+            }
+        }
+
+        private void SaveBounds()
+        {
+            try
+            {
+                Rectangle bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                string directory = Path.GetDirectoryName(BoundsPath);
+                if (string.IsNullOrEmpty(directory) == false && Directory.Exists(directory) == false)
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                File.WriteAllText(BoundsPath, JsonSerializer.Serialize(new
+                {
+                    x = bounds.X,
+                    y = bounds.Y,
+                    width = bounds.Width,
+                    height = bounds.Height,
+                }));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         /// <summary>细进度条：轨道 + 强调色进度。</summary>
         private sealed class ThinProgress : Control
         {
@@ -1783,4 +2001,6 @@ namespace SAM.Batch
         }
     }
 }
+
+
 

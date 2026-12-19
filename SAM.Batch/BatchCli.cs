@@ -162,6 +162,9 @@ namespace SAM.Batch
 
             int total = work.Count;
             int workers = BatchThrottle.Resolve(total);
+
+            // 8.12.0：和 GUI 一样的「计划」一行，脚本里也能看出跳过了多少。
+            Console.WriteLine($"全库 {all.Count} 款 · 本次处理 {total} 款 · 跳过 {Math.Max(0, all.Count - total)} 款（无成就 / 已全解锁）");
             Console.WriteLine($"开始处理 {total} 款，并发 {workers} 路。");
 
             int ok = 0;
@@ -263,10 +266,17 @@ namespace SAM.Batch
                 Unlocked = unlockedTotal,
                 ElapsedSeconds = Math.Round(started.Elapsed.TotalSeconds, 1),
                 Workers = workers,
+                ByReason = BuildReasons(rows),
                 Games = rows.Where(row => row != null).ToList(),
             };
 
             Console.WriteLine($"完成：{ok} 款解锁 · {skipped} 款跳过 · {failed} 款失败 · 共 {unlockedTotal} 项成就 · {report.ElapsedSeconds} s");
+            if (report.ByReason.Count > 0)
+            {
+                Console.WriteLine("按原因汇总：" + string.Join(" ",
+                    report.ByReason.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                        .Select(pair => pair.Key + "=" + pair.Value)));
+            }
 
             // 8.10.1：把「已经没有可写的了」的结论落盘，下次扫描不再把它们算进待处理。
             var finishedIds = new List<uint>();
@@ -307,6 +317,23 @@ namespace SAM.Batch
             WriteIndented = true,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
+
+        /// <summary>按 result 统计一遍（ok / empty / protected / refused / unsupported / known / failed）。</summary>
+        private static Dictionary<string, int> BuildReasons(BatchRow[] rows)
+        {
+            var reasons = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (BatchRow row in rows)
+            {
+                if (row == null || string.IsNullOrEmpty(row.Result) == true)
+                {
+                    continue;
+                }
+
+                reasons[row.Result] = reasons.TryGetValue(row.Result, out int seen) == true ? seen + 1 : 1;
+            }
+
+            return reasons;
+        }
 
         /// <summary>按扩展名出 json / csv / txt；未知扩展名按 json 写。</summary>
         private static void WriteReport(BatchReport report, string path)
@@ -397,6 +424,10 @@ namespace SAM.Batch
         public int Unlocked { get; set; }
         public double ElapsedSeconds { get; set; }
         public int Workers { get; set; }
+
+        /// <summary>按原因汇总（ok=74 empty=253 …），和 GUI 报告里那一行同源。</summary>
+        public Dictionary<string, int> ByReason { get; set; } = new();
+
         public List<BatchRow> Games { get; set; } = new();
     }
 }

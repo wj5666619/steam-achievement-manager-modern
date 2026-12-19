@@ -208,5 +208,6 @@
   "batch.menuNoBackup": "Sin instantánea previa al desbloqueo",
   "batch.showCovers": "Mostrar carátulas",
   "batch.reportReasons": "Por motivo:",
-  "batch.searchHint": "Buscar juegos…"
+  "batch.searchHint": "Buscar juegos…",
+  "batch.openReportFolder": "Mostrar en la carpeta"
 }

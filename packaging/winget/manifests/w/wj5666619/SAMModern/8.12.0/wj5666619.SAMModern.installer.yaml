@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: wj5666619.SAMModern
-PackageVersion: 8.11.0
+PackageVersion: 8.12.0
 Platform:
   - Windows.Desktop
 MinimumOSVersion: 10.0.0.0
@@ -16,8 +16,8 @@ InstallModes:
 UpgradeBehavior: install
 Installers:
   - Architecture: x86
-    InstallerUrl: https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.11.0/SAM-Modern-8.11.0-win-x86.zip
-    InstallerSha256: 8D6641A9F7E15C705CD05E8B8263AD5B24759D8C8273860DC9E3368FE8D7EEDB
-    FileSize: 41258199
+    InstallerUrl: https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.12.0/SAM-Modern-8.12.0-win-x86.zip
+    InstallerSha256: DF34575785351FD15ABB1DBC13A1C8517B7010F24BC0B3E846746C74ACFB5B3F
+    FileSize: 41261764
 ManifestType: installer
 ManifestVersion: 1.6.0

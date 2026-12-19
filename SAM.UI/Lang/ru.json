@@ -208,5 +208,6 @@
   "batch.menuNoBackup": "Нет снимка до разблокировки",
   "batch.showCovers": "Показывать обложки",
   "batch.reportReasons": "По причинам:",
-  "batch.searchHint": "Поиск игр…"
+  "batch.searchHint": "Поиск игр…",
+  "batch.openReportFolder": "Показать в папке"
 }

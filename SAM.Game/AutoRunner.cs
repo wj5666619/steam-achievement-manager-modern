@@ -159,7 +159,19 @@ namespace SAM.Game
         private void RunUnlock()
         {
             // 解锁前先留一张快照：误操作之后能用 `SAM.exe restore <appId>` 整体还原。
-            string backup = StateBackup.Save(this._gameId, this.ReadStates());
+            // 8.12.0：这份快照顺手当「当前状态表」用 —— 以前备份问一遍、解锁再问一遍，
+            // 一款 1000 条成就的游戏白花 1000 次 IPC。
+            List<AchievementInfo> states = this.ReadStates();
+            string backup = StateBackup.Save(this._gameId, states);
+
+            var current = new Dictionary<string, bool>(StringComparer.Ordinal);
+            foreach (AchievementInfo state in states)
+            {
+                if (string.IsNullOrEmpty(state.Id) == false)
+                {
+                    current[state.Id] = state.IsAchieved;
+                }
+            }
 
             int changed = 0;
             int protectedSkipped = 0;
@@ -186,7 +198,7 @@ namespace SAM.Game
                 }
 
                 // 这条成就拿不到状态（服务端托管 / 该 App 未下发）：跳过，不影响别的成就。
-                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
+                if (current.TryGetValue(definition.Id, out bool achieved) == false)
                 {
                     noData++;
                     continue;

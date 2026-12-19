@@ -44,6 +44,18 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.12.0</h2>
+    <div class="date">2026-12-19 · 第二轮 A/B/C：少等、好点、能验收</div>
+    <ul>
+      <li><b>成就文件按戳缓存</b>：<code>cachedmsg</code> 没改过就不再解压解析，第二次扫描直接复用上一轮的对象，日志会写「复用 N 个解析结果」。</li>
+      <li><b>一款游戏只问一次状态</b>：备份快照顺手当状态表，<code>GetAchievement</code> 从每款 N 次降到 0 次。</li>
+      <li><b>键盘流</b>：<code>F5</code> 重扫 · <code>Ctrl+F</code> 搜索 · <code>Ctrl+Enter</code> 开跑 · <code>Esc</code> 关窗；搜索输入停 180 ms 才筛一次。</li>
+      <li><b>窗口可拉大</b>：表格吃满中间，位置与大小记在 <code>ui.json</code>，下次照旧。</li>
+      <li><b>报告可定位</b>：右键「打开报告」直接在资源管理器选中文件。</li>
+      <li><b>镜像探针 10 s → 6 s</b>，整批最多等 8 s 就开下。</li>
+      <li><b>工程</b>：CI 行覆盖率闸门 9%，<code>UpdateService</code> 拆成 partial（1576 → 812 行），源码包去掉设计原图。</li>
+    </ul>
+
     <h2>8.11.0</h2>
     <div class="date">2026-12-19 · 扫描更快、列表能找、报告能读</div>
     <ul>

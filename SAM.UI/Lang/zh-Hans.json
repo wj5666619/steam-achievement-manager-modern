@@ -208,5 +208,6 @@
   "batch.menuNoBackup": "这款没有解锁前快照，无法还原",
   "batch.showCovers": "显示封面",
   "batch.reportReasons": "按原因汇总：",
-  "batch.searchHint": "搜索游戏名…"
+  "batch.searchHint": "搜索游戏名…",
+  "batch.openReportFolder": "打开所在文件夹"
 }

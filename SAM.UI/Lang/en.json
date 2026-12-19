@@ -208,5 +208,6 @@
   "batch.menuNoBackup": "No pre-unlock snapshot for this game",
   "batch.showCovers": "Show covers",
   "batch.reportReasons": "By reason:",
-  "batch.searchHint": "Search games…"
+  "batch.searchHint": "Search games…",
+  "batch.openReportFolder": "Show in folder"
 }

@@ -53,7 +53,9 @@ Compress-Archive -Path "dist-fd\*" -DestinationPath $frameworkDep -CompressionLe
 
 $stage = Join-Path ([IO.Path]::GetTempPath()) "sam-src-stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-robocopy . $stage /E /XD bin obj .vs dist dist-fd preview .git /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
+# 源码包里不再塞设计原图（source-*.png，共 0.8 MB）：图标已经烘成 .ico 提交在仓库里，
+# 打包时留着的只是 Photoshop/画图 的中间稿，开发者用不上。
+robocopy . $stage /E /XD bin obj .vs dist dist-fd preview .git /XF *.user "source-icon.png" "source-launcher.png" "source-picker.png" /NFL /NDL /NJH /NJS /NP | Out-Null
 $rc = $LASTEXITCODE
 if ($rc -ge 8) { throw "robocopy 失败: $rc" }
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $sourceZip -CompressionLevel Optimal

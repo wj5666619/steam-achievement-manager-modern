@@ -208,5 +208,6 @@
   "batch.menuNoBackup": "Aucun instantané avant déblocage",
   "batch.showCovers": "Afficher les jaquettes",
   "batch.reportReasons": "Par raison :",
-  "batch.searchHint": "Rechercher un jeu…"
+  "batch.searchHint": "Rechercher un jeu…",
+  "batch.openReportFolder": "Afficher dans le dossier"
 }

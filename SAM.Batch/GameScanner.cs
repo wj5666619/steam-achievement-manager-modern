@@ -470,7 +470,7 @@ namespace SAM.Batch
 
             progress?.Invoke(keep.Count, keep.Count, keep.Count);
             Trace("annotate: " + keep.Count + " 款（待解锁 " + pendingCount + " / 已全解锁 " + completeCount +
-                  "），读缓存 " + readMs + " ms");
+                  "），读缓存 " + readMs + " ms，复用 " + SteamAchievementCache.LastReused + " 个解析结果");
 
             return keep;
         }

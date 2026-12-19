@@ -1,17 +1,17 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
 PackageIdentifier: wj5666619.SAMModern
-PackageVersion: 8.11.0
-PackageLocale: zh-CN
+PackageVersion: 8.12.0
+PackageLocale: en-US
 Publisher: wj5666619
 PublisherUrl: https://github.com/wj5666619/steam-achievement-manager-modern
 PublisherSupportUrl: https://github.com/wj5666619/steam-achievement-manager-modern/issues
 Author: Gibbed (upstream) · wj5666619 (modern rebuild)
-PackageName: Steam Achievement Manager 现代翻新版
-PackageUrl: https://wj5666619.github.io/steam-achievement-manager-modern/
+PackageName: Steam Achievement Manager Modern
+PackageUrl: https://wj5666619.github.io/steam-achievement-manager-modern/en.html
 License: Zlib
 LicenseUrl: https://github.com/wj5666619/steam-achievement-manager-modern/blob/main/LICENSE.txt
-ShortDescription: Steam 成就管理器：整库一键解锁、断点续跑、解锁可撤销
-Description: 基于 gibbed/SteamAchievementManager 的 .NET 10 翻新版，四个窗口合成单个 SAM.exe，支持简中/英/法/俄/西五种语言与应用内更新。
+ShortDescription: Steam achievement manager with whole-library one-click unlock
+Description: A .NET 10 rebuild of gibbed/SteamAchievementManager. One SAM.exe for all four windows, five UI languages, resumable batches and in-app updates.
 Tags:
   - steam
   - achievement

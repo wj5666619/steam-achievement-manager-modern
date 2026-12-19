@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.11.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.11.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.11.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.12.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.12.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.12.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.11.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.12.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -198,6 +198,16 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **顶部两行账**：`库内 2777 款 · 有成就 1220 款 · 待解锁 369 款 · 已全解锁 851 款` + `已累计解锁 76,954 项成就`。
 - **实测**：枚举 43 ms + 拥有/名字 160 ms + 进度标注 91 ms = 扫描 **312 ms**（名字命中缓存就不再问 IPC）。
 - **历史（8.9.7–8.9.10）**：那几版把「本机成就定义」当库、并把 `Total` 从 0 修成真实比分、加上累计条数——这些统计与比分的逻辑保留下来了，只有「谁是库」这件事被 8.10.0 换掉。
+#### 第二轮打磨：少等、好点（8.12.0）
+
+- **按文件戳缓存**：`achievements_*.cachedmsg` 的「修改时间 + 长度」没变就不再解 gzip / parse，第二次扫描直接复用对象；标注日志末尾会写「复用 N 个解析结果」。
+- **一款游戏只问一次状态**：解锁前那份备份快照当状态表用，`GetAchievement` 从每款 N 次降到 0 次。
+- **键盘流**：`F5` 重扫 · `Ctrl+F` 搜索 · `Ctrl+Enter` 开跑 · `Esc` 关窗；搜索输入停 180 ms 才筛一次，不再每个字母重排全表。
+- **窗口可拉大**：表格吃满中间、底部按钮贴下沿，位置大小记在 `%LOCALAPPDATA%\SAM-Modern\ui.json`。
+- **报告可定位**：右键「打开报告」按钮，直接在资源管理器选中文件。
+- **镜像探针 10 s → 6 s**、整批最多等 8 s 就开下，慢镜像不拖后腿。
+- **CLI 也更像样**：`--json` 报告多 `byReason`，控制台多了「全库 / 本次 / 跳过」计划行。
+
 #### 扫描和列表的日常手感（8.11.0）
 
 - **重复扫描秒回**：候选名单指纹没变、且 6 小时内扫过，直接复用缓存里的拥有关系与类型（`query 154 ms → 1 ms`，整轮 `330 → 167 ms`）；类型也缓存，冷扫描 ~240 ms。
@@ -446,6 +456,16 @@ dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dis
   ```
 
   退出码固定：`0` 成功 / `1` 参数错误 / `2` 文件缺失 / `3` 产物自检或解析失败 / `4` 运行异常。
+
+### 关于代码签名
+
+发布包**没有 Authenticode 证书签名**（个人项目，证书年费 + 每版本时间戳签名不划算），所以：
+
+- 首次运行会看到 SmartScreen「未知发布者」，属预期，点「更多信息 → 仍要运行」。
+- 想确认文件没被动过，用两种办法，任选其一：
+  - 对 `SHA256SUMS.txt` 核验：`Get-FileHash .\SAM-Modern-*-full.zip -Algorithm SHA256`，比对 Release 页面那份清单。
+  - 看签名状态：`Get-AuthenticodeSignature .\SAM.exe` 会显示 `NotSigned` —— 这是事实陈述，不是错误。
+- 自己从源码构建的产物同样不会被签名；想签名就让 `signtool sign /fd sha256 /tr <时间戳服务器> /td sha256 /a SAM.exe` 走一遍。
 
 ### 工具自测
 

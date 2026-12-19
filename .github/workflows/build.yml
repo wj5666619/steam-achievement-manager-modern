@@ -60,6 +60,18 @@ jobs:
           Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml |
             ForEach-Object { "{0}  {1:N0} B" -f $_.FullName.Replace("$PWD\", ""), $_.Length }
 
+          # 8.12.0：覆盖率闸门。全量统计口径包含 SAM.API 的大量 DllImport 壳子，
+          # 所以门槛只钉在「现在的水平不许往下掉」，不是「达到多少分」。
+          $file = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          if ($file) {
+            [xml]$cov = Get-Content $file.FullName
+            $rate = [double]$cov.coverage.'line-rate'
+            $branch = [double]$cov.coverage.'branch-rate'
+            "行覆盖 {0:P2} · 分支覆盖 {1:P2}" -f $rate, $branch | Write-Host
+            $floor = 0.09
+            if ($rate -lt $floor) { throw "行覆盖率 $('{0:P2}' -f $rate) 低于门槛 $('{0:P0}' -f $floor)" }
+          }
+
       - name: 上传覆盖率产物
         if: always()
         uses: actions/upload-artifact@v4
