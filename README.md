@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.6-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.6-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.6-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.7-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.7-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.7-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.6-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.7-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -184,7 +184,16 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **跳过已经全解锁的游戏**：读 `userdata\<账号>\querycache\achievements\achievements_<appid>_user_achievements_<steamid>-*.cmsg`（gzip JSON），基础游戏组已完成、且没有未完成的 DLC 组，就剔除；`config\librarycache\achievement_progress.json` 的 `all_unlocked` 作为补刀。
 - **为什么这样快**：纯本地读文件（一千余份 gzip + 一张汇总表，并行解析），不再「每款起一个 `SAM.exe game <id>` 子进程去问 Steam」——Steam 的 AppID 是进程级的，子进程每次要 0.6–6 秒，一款款问会把扫描拖成几分钟。本机 371 款在库游戏全流程 **197–232 ms**。
 - **保守兜底**：本地没有记录或读不出来时不删条目，宁可多列一款，也不把能解锁的藏起来。
-- **随时可重来（8.9.6）**：批量窗口右下角「重新扫描」会清掉本地名单缓存、按当前库重新枚举一遍；命令行等价于 atch --rescan。
+- **随时可重来（8.9.6）**：批量窗口右下角「重新扫描」会清掉本地名单缓存、按当前库重新枚举一遍；命令行等价于 `batch --headless --yes --dry-run --rescan`。
+
+#### 起点真的是「整个库」（8.9.7）
+
+8.9.5 的名单最后还被一次 `IsSubscribedApp` 收口，免费游戏、家庭共享、离线资料会被它误判成「没拥有」，整库只剩三百多款。8.9.7 拆掉这道口子：
+
+- **候选 = 本机成就定义全集**（`appcache\stats\UserGameStatsSchema_*.bin` + `appcache\achievementscache`）并上已安装（`appmanifest_*.acf`），成就定义本身就是 Valve 只下发给「库里有的游戏」的东西，直接当拥有依据。
+- **不再逐款询问拥有 / 类型**：少 2400 次 Steam 调用，也不再受免费游戏误判影响。
+- **列表仍是「只说还能解锁什么」**：本机实测 1220 款候选 → 跳过已全解锁 846 款 → 剩 373 款待办。
+- **实测**：冷扫 231 ms（枚举 20 ms + 查名字 110 ms + 进度过滤 83 ms），进程 600 ms 退出。
 #### 整库一键解锁（8.7.0）
 
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：

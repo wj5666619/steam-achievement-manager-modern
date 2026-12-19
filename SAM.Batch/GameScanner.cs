@@ -32,7 +32,7 @@ namespace SAM.Batch
     /// </summary>
     internal static class GameScanner
     {
-        private const int MaxConnections = 3;
+        private const int MaxConnections = 4;
 
         public static List<GameEntry> Scan(API.Client client, bool quickOnly)
         {
@@ -69,44 +69,22 @@ namespace SAM.Batch
             List<uint> ids;
             long afterList;
 
-            if (quickOnly == true)
-            {
-                // 快速模式真正的候选只有「本机有成就数据」的那几款：
-                // 直接遍历 stats / achievementscache（几十个文件，1~2 ms），
-                // 不再翻 3500+ 个 librarycache 目录、不读注册表、不解析 localconfig，
-                // 那三份名单最后全都会被这个条件过滤掉，等于白扫。
-                // 串行即可：这里只有 stats(18 个文件) + achievementscache(10 个)，
-                // Parallel.Invoke 自己的线程池预热比这点 IO 还贵。
-                withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath) ?? new HashSet<uint>();
-                ids = new List<uint>(withStats);
-                ids.Sort();
-                afterList = watch.ElapsedMilliseconds;
-                localNames = new Dictionary<uint, string>();
-            }
-            else
-            {
-                // 起点是「该用户自己的 Steam 库」：库封面缓存 + 玩过的 + 已安装 + 有成就定义。
-                // 注册表里那份「这台机器见过的应用」不进库名单——它会把商店残留、
-                // 别人的共享包一起带进来，每多一条就要多问一次 Steam，纯属拖慢检测。
-                ids = SteamLibrary.GetLibraryAppIds(steamPath);
-                afterList = watch.ElapsedMilliseconds;
+            // 8.9.7：两种模式的起点统一成「该账户的所有游戏」。
+            //
+            // 名单 = 本机有成就定义的全部 AppID（Steam 只会给库里/玩过的游戏下发成就定义，
+            // appcache\stats 下实测 1200+ 款）+ 已安装（schema 还没落盘的新装游戏）。
+            // 不再逐款问 Steam 的 IsSubscribedApp：那一步在免费游戏、家庭共享、离线资料上
+            // 会大面积误判为「没拥有」，把整个库从 1200+ 砍到 300 多款，还把扫描拖到几百毫秒。
+            // 现在整条链路只读磁盘，没有一次网络/进程调用。
+            withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath) ?? new HashSet<uint>();
 
-                if (ids.Count < 50)
-                {
-                    // 库名单异常（新装的 Steam、资料还没预取完）时才退回大网兜底
-                    ids = SteamLibrary.GetCandidateAppIds(steamPath, true);
-                    Trace("library too small, fallback to registry candidates");
-                }
+            var candidates = new HashSet<uint>(withStats);
+            localNames = SteamLibrary.CollectLocalNames(steamPath);
+            candidates.UnionWith(localNames.Keys);
 
-                System.Threading.Tasks.Parallel.Invoke(
-                    () => withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath),
-                    () => localNames = SteamLibrary.CollectLocalNames(steamPath));
-
-                if (withStats == null)
-                {
-                    withStats = new HashSet<uint>();
-                }
-            }
+            ids = new List<uint>(candidates);
+            ids.Sort();
+            afterList = watch.ElapsedMilliseconds;
 
             if (localNames == null)
             {
@@ -169,7 +147,7 @@ namespace SAM.Batch
             long afterCache = watch.ElapsedMilliseconds;
 
             // 真正要问 Steam 的部分：分片并行，每片一条独立连接。
-            int connections = pending.Count < 60 ? 1 : Math.Min(MaxConnections, (pending.Count / 40) + 1);
+            int connections = pending.Count < 40 ? 1 : Math.Min(MaxConnections, (pending.Count / 150) + 1);
             int finished = ids.Count - pending.Count;
             int notOwnedCount = 0;
             var otherTypes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -214,7 +192,7 @@ namespace SAM.Batch
                             }
 
                             uint appId = pending[index];
-                            LibraryEntry found = Query(bound, appId, quickOnly);
+                            LibraryEntry found = Query(bound, appId, quickOnly, withStats.Contains(appId));
                             found.HasStats = withStats.Contains(appId);
 
                             if (found.Owned == false && string.IsNullOrEmpty(found.Type) == true)
@@ -475,28 +453,16 @@ namespace SAM.Batch
         /// quickOnly 进来的名单已经是「本机有成就数据」的游戏本体，拥有与类型都已确定，
         /// 只差一个名字，所以这里只发一次调用，别白白多问两遍。
         /// </summary>
-        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly)
+        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly, bool hasStats)
         {
-            var entry = new LibraryEntry { AppId = appId };
+            // 8.9.7：进到这里的每一款都来自「本机有成就定义 / 已安装」，
+            // 本身就是该账户库里的游戏，不再逐款问 IsSubscribedApp
+            // （免费游戏、家庭共享会被它误判成「没拥有」，等于把整库砍掉三分之二）。
+            var entry = new LibraryEntry { AppId = appId, Owned = true };
 
-            if (quickOnly == false)
-            {
-                try
-                {
-                    entry.Owned = client.SteamApps008.IsSubscribedApp(appId);
-                }
-                catch (Exception)
-                {
-                    entry.Owned = true; // 问不到就别丢，交给真正跑的时候再判定
-                }
-
-                if (entry.Owned == false)
-                {
-                    return entry;
-                }
-            }
-
-            if (quickOnly == false)
+            // 有成就定义的一定是游戏本体，不用再问 type：一次 IPC 换一个已知答案，
+            // 1200 款就是 1200 次白跑。
+            if (quickOnly == false && hasStats == false)
             {
                 try
                 {
