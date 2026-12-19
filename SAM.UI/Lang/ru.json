@@ -131,7 +131,6 @@
   "batch.colResult": "Результат",
   "batch.resultRunning": "Обработка…",
   "batch.resultUnlocked": "открыто {0} (пропущено защищённых {1})",
-  "batch.resultProtected": "защищено, пропущено",
   "batch.resultEmpty": "нечего открывать, пропущено",
   "batch.resultNoSchema": "нет данных о достижениях, пропущено",
   "batch.progressCount": "обработано {0} / {1} · разблокировано {2} · пропущено {3}",
@@ -195,5 +194,10 @@
   "batch.resultRefused": "Steam отклонил {0} записей",
   "batch.resultKnownEmpty": "Уже проверено, пропущено",
   "batch.resultUnsupported": "Steam не может загрузить эту игру (демо/бета), пропущено",
-  "batch.resultCompleteNoData": "Нечего открывать"
+  "batch.resultCompleteNoData": "Нечего открывать",
+  "batch.plan": "В библиотеке {0} игр · в этом запуске {1} · пропущено {2} (без достижений / уже пройдены)",
+  "batch.resultNoWritable": "Нечего записывать, пропускаем",
+  "batch.resultAlreadyAll": "Все {0}/{1} уже открыты, пропускаем",
+  "batch.resultNoAch": "В этой игре нет достижений, пропускаем",
+  "batch.resultProtected": "{0} защищённых, пропускаем"
 }

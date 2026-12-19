@@ -13,6 +13,12 @@ namespace SAM.Batch
         public string Kind { get; init; }    // ok / protected / empty / probe / not-owned / failed
         public int Unlocked { get; init; }
         public int ProtectedSkipped { get; init; }
+
+        /// <summary>本来是解锁状态的条数（没什么可写的常见原因）。</summary>
+        public int AlreadyUnlocked { get; init; }
+
+        /// <summary>连状态都读不到的条数（服务端托管 / 该 App 未下发）。</summary>
+        public int NoData { get; init; }
         public string Message { get; init; }
 
         /// <summary>探针回传：成就总数与还剩几条没解锁（其它结果里这两个字段没意义）。</summary>
@@ -170,11 +176,21 @@ namespace SAM.Batch
                     ? totalElement.GetInt32()
                     : 0;
 
+                int alreadyUnlocked = root.TryGetProperty("alreadyUnlocked", out JsonElement alreadyElement) == true
+                    ? alreadyElement.GetInt32()
+                    : 0;
+
+                int noData = root.TryGetProperty("noData", out JsonElement noDataElement) == true
+                    ? noDataElement.GetInt32()
+                    : 0;
+
                 return new BatchResult
                 {
                     Kind = kind,
                     Unlocked = unlocked,
                     ProtectedSkipped = protectedSkipped,
+                    AlreadyUnlocked = alreadyUnlocked,
+                    NoData = noData,
                     Message = message,
                     Backup = backup,
                     Total = total,

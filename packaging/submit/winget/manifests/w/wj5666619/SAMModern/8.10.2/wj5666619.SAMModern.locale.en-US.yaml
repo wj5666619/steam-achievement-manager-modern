@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
 PackageIdentifier: wj5666619.SAMModern
-PackageVersion: 8.10.1
+PackageVersion: 8.10.2
 PackageLocale: en-US
 Publisher: wj5666619
 PublisherUrl: https://github.com/wj5666619/steam-achievement-manager-modern

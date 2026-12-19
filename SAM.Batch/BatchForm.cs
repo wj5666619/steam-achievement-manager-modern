@@ -593,6 +593,9 @@ namespace SAM.Batch
                 _progress.Maximum = total;
                 _progress.Value = 0;
 
+                // 8.10.2：开跑前先把「整库多少 / 这一轮处理多少 / 跳过多少」说清楚。
+                SetStatus(Lang.T("batch.plan", _entries.Count, total, Math.Max(0, _entries.Count - total)));
+
                 int ok = 0;
                 int skipped = 0;
                 int failed = 0;
@@ -670,7 +673,7 @@ namespace SAM.Batch
                                     // 免得下次又起一遍子进程。
                                     entry.Completed = true;
                                     allDone.Add(entry.AppId);
-                                    text = Lang.T("batch.resultProtected");
+                                    text = Lang.T("batch.resultProtected", result.ProtectedSkipped);
                                     break;
 
                                 case "empty":
@@ -679,10 +682,22 @@ namespace SAM.Batch
                                         skipped++;
                                     }
 
-                                    // 子进程说「一条都没得写」= 这款其实已经全解锁了，界面上就地标掉。
+                                    // 子进程说「一条都没得写」：分清是没成就、本来全解锁、还是只有读不到状态的。
                                     entry.Completed = true;
                                     allDone.Add(entry.AppId);
-                                    text = Lang.T("batch.resultAllDone");
+                                    if (result.Total == 0)
+                                    {
+                                        text = Lang.T("batch.resultNoAch");
+                                    }
+                                    else if (result.AlreadyUnlocked >= result.Total)
+                                    {
+                                        text = Lang.T("batch.resultAlreadyAll", result.AlreadyUnlocked, result.Total);
+                                    }
+                                    else
+                                    {
+                                        text = Lang.T("batch.resultNoWritable");
+                                    }
+
                                     break;
 
                                 case "refused":

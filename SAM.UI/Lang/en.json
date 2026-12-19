@@ -131,7 +131,6 @@
   "batch.colResult": "Result",
   "batch.resultRunning": "Working…",
   "batch.resultUnlocked": "unlocked {0} ({1} protected skipped)",
-  "batch.resultProtected": "protected, skipped",
   "batch.resultEmpty": "nothing to unlock, skipped",
   "batch.resultNoSchema": "no achievement data, skipped",
   "batch.progressCount": "{0} / {1} processed · {2} unlocked · {3} skipped",
@@ -195,5 +194,10 @@
   "batch.resultRefused": "Steam refused {0} writes, skipped",
   "batch.resultKnownEmpty": "Checked before, skipped",
   "batch.resultUnsupported": "Steam cannot load this title (demo/beta), skipped",
-  "batch.resultCompleteNoData": "Nothing left to unlock"
+  "batch.resultCompleteNoData": "Nothing left to unlock",
+  "batch.plan": "Library {0} games · this run {1} · skipped {2} (no achievements / already complete)",
+  "batch.resultNoWritable": "Nothing writable, moving on",
+  "batch.resultAlreadyAll": "All {0}/{1} already unlocked, moving on",
+  "batch.resultNoAch": "No achievements in this game, moving on",
+  "batch.resultProtected": "{0} protected, moving on"
 }

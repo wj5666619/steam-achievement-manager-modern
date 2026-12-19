@@ -131,7 +131,6 @@
   "batch.colResult": "结果",
   "batch.resultRunning": "处理中…",
   "batch.resultUnlocked": "解锁 {0} 项（跳过受保护 {1} 项）",
-  "batch.resultProtected": "受保护，已跳过",
   "batch.resultEmpty": "没有可解锁的成就，已跳过",
   "batch.resultNoSchema": "没有成就数据，已跳过",
   "batch.progressCount": "已处理 {0} / {1} · 解锁 {2} 款 · 跳过 {3} 款",
@@ -195,5 +194,10 @@
   "batch.resultRefused": "Steam 拒绝写入 {0} 项，已跳过",
   "batch.resultKnownEmpty": "此前已确认无需处理，已跳过",
   "batch.resultUnsupported": "Steam 无法加载这款（试玩/测试版），已跳过",
-  "batch.resultCompleteNoData": "已无可解锁"
+  "batch.resultCompleteNoData": "已无可解锁",
+  "batch.plan": "全库 {0} 款 · 本次处理 {1} 款 · 跳过 {2} 款（无成就 / 已全解锁）",
+  "batch.resultNoWritable": "没有可写的成就，已跳至下一款",
+  "batch.resultAlreadyAll": "成就本来全解锁 {0}/{1}，已跳至下一款",
+  "batch.resultNoAch": "这款没有成就，已跳至下一款",
+  "batch.resultProtected": "受保护 {0} 项，已跳至下一款"
 }

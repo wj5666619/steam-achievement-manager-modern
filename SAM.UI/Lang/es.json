@@ -131,7 +131,6 @@
   "batch.colResult": "Resultado",
   "batch.resultRunning": "Procesando…",
   "batch.resultUnlocked": "{0} desbloqueados ({1} protegidos omitidos)",
-  "batch.resultProtected": "protegido, omitido",
   "batch.resultEmpty": "nada que desbloquear, omitido",
   "batch.resultNoSchema": "sin datos de logros, omitido",
   "batch.progressCount": "{0} / {1} procesados · {2} desbloqueados · {3} omitidos",
@@ -195,5 +194,10 @@
   "batch.resultRefused": "Steam rechazó {0} escrituras",
   "batch.resultKnownEmpty": "Ya comprobado, omitido",
   "batch.resultUnsupported": "Steam no puede cargar este título (demo/beta), omitido",
-  "batch.resultCompleteNoData": "Nada por desbloquear"
+  "batch.resultCompleteNoData": "Nada por desbloquear",
+  "batch.plan": "Biblioteca {0} juegos · esta pasada {1} · omitidos {2} (sin logros / ya completos)",
+  "batch.resultNoWritable": "Nada que escribir, seguimos",
+  "batch.resultAlreadyAll": "Los {0}/{1} ya estaban desbloqueados, seguimos",
+  "batch.resultNoAch": "Este juego no tiene logros, seguimos",
+  "batch.resultProtected": "{0} protegidos, seguimos"
 }

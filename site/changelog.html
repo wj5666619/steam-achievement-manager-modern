@@ -44,6 +44,16 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.10.2</h2>
+    <div class="date">2026-12-19 · 逐条跳过，一款一款往下走</div>
+    <ul>
+      <li>受保护成就、读不到状态的成就、本来就解锁的成就：各记一笔就 <code>continue</code>，同款里能写的继续写。</li>
+      <li>报告新增 <code>alreadyUnlocked</code> / <code>noData</code>，界面分三种话术：<code>这款没有成就</code> / <code>成就本来全解锁 N/N</code> / <code>受保护 N 项，已跳至下一款</code>。</li>
+      <li>开跑前状态栏先报：<code>全库 X 款 · 本次处理 Y 款 · 跳过 Z 款</code>。</li>
+      <li>实测单款 1001 条成就：<code>已解锁 244 · 被拒 757 · 0 失败</code>，字段对齐。</li>
+    </ul>
+  </section>
+  <section class="rel">
     <h2>8.10.1</h2>
     <div class="date">2026-12-19 · 让「开始解锁」真的解锁</div>
     <ul>

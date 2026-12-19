@@ -164,6 +164,8 @@ namespace SAM.Game
             int changed = 0;
             int protectedSkipped = 0;
             int refused = 0;
+            int already = 0;
+            int noData = 0;
             int total = 0;
 
             foreach (AchievementDefinition definition in this._definitions)
@@ -175,19 +177,23 @@ namespace SAM.Game
 
                 total++;
 
+                // 受保护成就（Permission 低两位非 0）Steam 不接受客户端写入：记一笔，直接下一条。
                 if ((definition.Permission & 3) != 0)
                 {
                     protectedSkipped++;
                     continue;
                 }
 
+                // 这条成就拿不到状态（服务端托管 / 该 App 未下发）：跳过，不影响别的成就。
                 if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
                 {
+                    noData++;
                     continue;
                 }
 
                 if (achieved == true)
                 {
+                    already++;
                     continue;
                 }
 
@@ -202,26 +208,36 @@ namespace SAM.Game
                 changed++;
             }
 
+            // 8.10.2：报告里把「跳过原因」分开写清楚，界面才能说人话。
+            string detail = string.Format(
+                CultureInfo.InvariantCulture,
+                "protected={0};already={1};noData={2};refused={3};total={4}",
+                protectedSkipped,
+                already,
+                noData,
+                refused,
+                total);
+
             if (changed == 0)
             {
                 if (refused > 0)
                 {
-                    this.Finish("refused", 0, protectedSkipped + refused, "refused", backup);
+                    this.Finish("refused", 0, protectedSkipped + refused, detail, backup, already, noData);
                     return;
                 }
 
                 string result = total > 0 && protectedSkipped > 0 ? "protected" : "empty";
-                this.Finish(result, 0, protectedSkipped, null, backup);
+                this.Finish(result, 0, protectedSkipped, detail, backup, already, noData);
                 return;
             }
 
             if (this._client.SteamUserStats.StoreStats() == false)
             {
-                this.Finish("failed", 0, protectedSkipped, "store", backup);
+                this.Finish("failed", 0, protectedSkipped, "store", backup, already, noData);
                 return;
             }
 
-            this.Finish("ok", changed, protectedSkipped + refused, null, backup);
+            this.Finish("ok", changed, protectedSkipped + refused, detail, backup, already, noData);
         }
 
         private void RunRestore(string path)
@@ -344,7 +360,7 @@ namespace SAM.Game
             }
         }
 
-        private void Finish(string result, int unlocked, int protectedSkipped, string message, string backup)
+        private void Finish(string result, int unlocked, int protectedSkipped, string message, string backup, int alreadyUnlocked = 0, int noData = 0)
         {
             if (this._finished == true)
             {
@@ -366,6 +382,8 @@ namespace SAM.Game
                         { "unlocked", unlocked },
                         { "protectedSkipped", protectedSkipped },
                         { "total", this._definitions.Count },
+                        { "alreadyUnlocked", alreadyUnlocked },
+                        { "noData", noData },
                         { "message", message },
                         { "backup", backup },
                     };
