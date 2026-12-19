@@ -2,7 +2,7 @@
   "version": "8.10.0",
   "tag": "v8.10.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.9.3：清单源与下载镜像把已失效的 ghproxy.link 换成 ghfast.top，其余同 8.9.2。",
+  "notes": "8.10.0：扫描改为直接问 Steam（IsSubscribedApp + 类型过滤），列表就是这个账户真实的整个库；实测 2777 款、扫描约 300 ms。",
   "sha256": "d9a151285303e4cbe79778b741aefe01f01a30b36cb5d0199751c421b27b630a",
   "bytes": 41250163,
   "downloads": [
