@@ -199,5 +199,14 @@
   "batch.resultNoWritable": "Nada que escribir, seguimos",
   "batch.resultAlreadyAll": "Los {0}/{1} ya estaban desbloqueados, seguimos",
   "batch.resultNoAch": "Este juego no tiene logros, seguimos",
-  "batch.resultProtected": "{0} protegidos, seguimos"
+  "batch.resultProtected": "{0} protegidos, seguimos",
+  "batch.menuOpen": "Abrir este juego",
+  "batch.menuRestore": "Restaurar este juego",
+  "batch.restored": "Restaurado",
+  "batch.menuCopyId": "Copiar AppID",
+  "batch.menuRescan": "Reescanear este juego",
+  "batch.menuNoBackup": "Sin instantánea previa al desbloqueo",
+  "batch.showCovers": "Mostrar carátulas",
+  "batch.reportReasons": "Por motivo:",
+  "batch.searchHint": "Buscar juegos…"
 }

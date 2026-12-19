@@ -1,0 +1,57 @@
+name: nightly
+
+# 8.11.0：每晚跑一遍编译 + 单元测试（含 4000 条缓存读写的性能上限测试），
+# 把「慢回去」挡在合并之前，而不是等用户抱怨。
+on:
+  schedule:
+    - cron: "0 18 * * *" # UTC 18:00 = 北京时间 02:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+jobs:
+  nightly:
+    name: nightly · 构建 + 测试 + 性能阈值
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 缓存 NuGet 包
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: 还原并编译
+        shell: pwsh
+        run: dotnet build SAM.sln -c Release -v minimal --nologo
+
+      - name: 单元测试（含性能阈值）
+        shell: pwsh
+        run: |
+          dotnet test SAM.Tests\SAM.Tests.csproj -c Release --nologo -v minimal `
+            --logger "trx;LogFileName=nightly.trx" --results-directory TestResults
+          if ($LASTEXITCODE -ne 0) { throw "nightly 测试失败" }
+
+      - name: 上传测试结果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-trx-${{ github.run_id }}
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14

@@ -44,6 +44,18 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.11.0</h2>
+    <div class="date">2026-12-19 · 扫描更快、列表能找、报告能读</div>
+    <ul>
+      <li><b>重复扫描秒回</b>：名单指纹没变且 6 小时内扫过，直接复用缓存 —— <code>query 154 ms → 1 ms</code>，整轮 <code>330 → 167 ms</code>。</li>
+      <li><b>类型也缓存</b>：DLC / 原声 / 工具 600 多款不再每轮问 IPC，冷扫描 ~240 ms。</li>
+      <li><b>连续 40 条被拒就提前收工</b>（757 条全托管那种省十几秒）；进度条按条数加权。</li>
+      <li><b>搜索框 + 列头排序 + 右键菜单</b>（打开 / 只重扫 / 还原 / 复制 AppID），完成闪任务栏，报告加「按原因汇总」。</li>
+      <li><b>可选显示封面</b>：只加载可见行，本地素材毫秒级。</li>
+      <li><b>ReadyToRun 实测更慢，不开</b>（46.6 MB / 660–690 ms vs 44 MB / 577–593 ms）；拆出 <code>OwnershipProbe</code>，性能阈值进 CI（nightly），官网加镜像测速。</li>
+    </ul>
+  </section>
+  <section class="rel">
     <h2>8.10.2</h2>
     <div class="date">2026-12-19 · 逐条跳过，一款一款往下走</div>
     <ul>

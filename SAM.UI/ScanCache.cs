@@ -35,6 +35,23 @@ namespace SAM.UI
     {
         private const int TtlDays = 7;
 
+        /// <summary>测试用：把缓存目录指到临时路径，避免动到用户真实的名单。</summary>
+        public static string RootOverride { get; set; }
+
+        private static string Root
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(RootOverride) == false)
+                {
+                    return RootOverride;
+                }
+
+                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                return string.IsNullOrEmpty(root) == true ? null : Path.Combine(root, "SAM-Modern");
+            }
+        }
+
         /// <summary>缓存文件路径；LOCALAPPDATA 不可用时返回 null（缓存直接关闭，不影响扫描）。</summary>
         public static string FilePath
         {
@@ -42,13 +59,13 @@ namespace SAM.UI
             {
                 try
                 {
-                    string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    string root = Root;
                     if (string.IsNullOrEmpty(root) == true)
                     {
                         return null;
                     }
 
-                    return Path.Combine(root, "SAM-Modern", "library-cache.json");
+                    return Path.Combine(root, "library-cache.json");
                 }
                 catch (Exception)
                 {
@@ -219,9 +236,71 @@ namespace SAM.UI
         }
 
         public static string CompletedPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SAM-Modern",
+            Root ?? string.Empty,
             "completed.json");
+
+        /// <summary>8.11.0：「这一份候选名单刚扫过」的快照标记，短 TTL，用来秒回复用上一轮结论。</summary>
+        public static string SnapshotPath => Path.Combine(
+            Root ?? string.Empty,
+            "scan-snapshot.json");
+
+        /// <summary>快照复用的有效期：6 小时。买了新游戏、共享变了，最多错 6 小时。</summary>
+        private const long SnapshotTtlSeconds = 6 * 3600L;
+
+        /// <summary>写下「候选名单哈希 + 时间」，下一轮名单没变就直接复用缓存里的拥有关系。</summary>
+        public static void SaveSnapshot(string hash, int count)
+        {
+            try
+            {
+                string path = SnapshotPath;
+                string directory = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(directory) == false && Directory.Exists(directory) == false)
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                File.WriteAllText(path, "{\"at\":" + now.ToString(CultureInfo.InvariantCulture) +
+                                       ",\"count\":" + count.ToString(CultureInfo.InvariantCulture) +
+                                       ",\"hash\":\"" + hash + "\"}");
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        /// <summary>名单没变、且是 6 小时内扫的，才允许跳过 IPC。</summary>
+        public static bool IsSnapshotFresh(string hash, int count)
+        {
+            try
+            {
+                string path = SnapshotPath;
+                if (string.IsNullOrEmpty(path) == true || File.Exists(path) == false)
+                {
+                    return false;
+                }
+
+                using var stream = File.OpenRead(path);
+                using var document = JsonDocument.Parse(stream);
+                JsonElement root = document.RootElement;
+
+                long at = root.TryGetProperty("at", out JsonElement atElement) == true ? atElement.GetInt64() : 0;
+                int cachedCount = root.TryGetProperty("count", out JsonElement countElement) == true ? countElement.GetInt32() : 0;
+                string cachedHash = root.TryGetProperty("hash", out JsonElement hashElement) == true ? hashElement.GetString() : null;
+
+                if (string.Equals(cachedHash, hash, StringComparison.Ordinal) == false || cachedCount != count)
+                {
+                    return false;
+                }
+
+                long age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at;
+                return age >= 0 && age <= SnapshotTtlSeconds;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
 
         /// <summary>写回缓存；失败就当没缓存，不打扰用户。</summary>
         public static void Save(IEnumerable<LibraryEntry> entries)
@@ -248,11 +327,8 @@ namespace SAM.UI
 
                 foreach (LibraryEntry entry in entries)
                 {
-                    if (string.IsNullOrEmpty(entry.Name) == true)
-                    {
-                        continue;
-                    }
-
+                    // 8.11.0：名字为空的（未拥有 / Steam 没给名）也照存 —— 拥有关系是下一轮
+                    // 秒回复用的关键，不存就永远要再问一遍 IPC。
                     if (first == false)
                     {
                         builder.Append(',');

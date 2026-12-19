@@ -199,5 +199,14 @@
   "batch.resultNoWritable": "Нечего записывать, пропускаем",
   "batch.resultAlreadyAll": "Все {0}/{1} уже открыты, пропускаем",
   "batch.resultNoAch": "В этой игре нет достижений, пропускаем",
-  "batch.resultProtected": "{0} защищённых, пропускаем"
+  "batch.resultProtected": "{0} защищённых, пропускаем",
+  "batch.menuOpen": "Открыть игру",
+  "batch.menuRestore": "Восстановить игру",
+  "batch.restored": "Восстановлено",
+  "batch.menuCopyId": "Копировать AppID",
+  "batch.menuRescan": "Пересканировать игру",
+  "batch.menuNoBackup": "Нет снимка до разблокировки",
+  "batch.showCovers": "Показывать обложки",
+  "batch.reportReasons": "По причинам:",
+  "batch.searchHint": "Поиск игр…"
 }

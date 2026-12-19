@@ -167,6 +167,7 @@ namespace SAM.Game
             int already = 0;
             int noData = 0;
             int total = 0;
+            int consecutiveRefused = 0;
 
             foreach (AchievementDefinition definition in this._definitions)
             {
@@ -202,9 +203,19 @@ namespace SAM.Game
                 if (this._client.SteamUserStats.SetAchievement(definition.Id, true) == false)
                 {
                     refused++;
+                    consecutiveRefused++;
+
+                    // 8.11.0：连着几十条都被拒，说明这款整组都是服务端托管的，
+                    // 剩下的不用再一条条问（757 条的游戏能省十几秒）。
+                    if (consecutiveRefused >= 40)
+                    {
+                        break;
+                    }
+
                     continue;
                 }
 
+                consecutiveRefused = 0;
                 changed++;
             }
 

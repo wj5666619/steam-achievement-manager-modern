@@ -135,6 +135,14 @@ namespace SAM.Batch
             var resolved = new Dictionary<uint, LibraryEntry>(ids.Count);
             var pending = new List<uint>(ids.Count);
             var prefetchedNames = new Dictionary<uint, string>(ids.Count);
+            var prefetchedTypes = new Dictionary<uint, string>(ids.Count);
+
+            // 8.11.0：名单指纹 —— 候选 AppID 一个没变、且 6 小时内扫过，就直接复用上一轮的
+            // 拥有关系与类型，一次 IPC 都不用发（330 ms → 个位数毫秒）。
+            string fingerprint = Fingerprint(ids);
+            bool fastPath = cache.Count > 0 &&
+                            ScanCache.IsSnapshotFresh(fingerprint, ids.Count) &&
+                            CoversAll(cache, ids);
 
             // 所有权必须每轮都问（玩了就退、临时共享都会变），名字能省则省：
             // 缓存/清单里有名字的就不再为名字多问一次 Steam。
@@ -149,19 +157,55 @@ namespace SAM.Batch
                     prefetchedNames[appId] = installedName;
                 }
 
+                if (cache.TryGetValue(appId, out LibraryEntry typed) == true && string.IsNullOrEmpty(typed.Type) == false)
+                {
+                    prefetchedTypes[appId] = typed.Type;
+                }
+
                 pending.Add(appId);
             }
 
             long afterCache = watch.ElapsedMilliseconds;
 
-            // 真正要问 Steam 的部分：分片并行，每片一条独立连接。
-            int connections = pending.Count < 40 ? 1 : Math.Min(MaxConnections, (pending.Count / 150) + 1);
-            int finished = ids.Count - pending.Count;
+            int connections = 0;
             int notOwnedCount = 0;
             var otherTypes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             object gate = new object();
             var extras = new List<API.Client>();
             var threads = new List<Thread>();
+
+            // 真正要问 Steam 的部分：分片并行，每片一条独立连接。
+            // 8.11.0 快路径命中时 pending 清空、connections=0，这一段整体空转（没有任何 IPC）。
+            if (fastPath == true)
+            {
+                foreach (uint appId in ids)
+                {
+                    cache.TryGetValue(appId, out LibraryEntry remembered);
+                    var reuse = new LibraryEntry { AppId = appId, Owned = remembered == null || remembered.Owned };
+
+                    if (remembered != null)
+                    {
+                        reuse.Name = remembered.Name;
+                        reuse.Type = remembered.Type;
+                    }
+
+                    if (reuse.Owned == false && string.IsNullOrEmpty(reuse.Type) == false)
+                    {
+                        otherTypes[reuse.Type] = otherTypes.TryGetValue(reuse.Type, out int seenOnce) == true ? seenOnce + 1 : 1;
+                    }
+                    else if (reuse.Owned == false)
+                    {
+                        notOwnedCount++;
+                    }
+
+                    resolved[appId] = reuse;
+                }
+
+                pending.Clear();
+            }
+
+            connections = pending.Count == 0 ? 0 : (pending.Count < 40 ? 1 : Math.Min(MaxConnections, (pending.Count / 150) + 1));
+            int finished = ids.Count - pending.Count;
 
             try
             {
@@ -201,7 +245,8 @@ namespace SAM.Batch
 
                             uint appId = pending[index];
                             prefetchedNames.TryGetValue(appId, out string cachedName);
-                            LibraryEntry found = Query(bound, appId, quickOnly, withStats.Contains(appId), cachedName);
+                            prefetchedTypes.TryGetValue(appId, out string cachedType);
+                            LibraryEntry found = Query(bound, appId, quickOnly, withStats.Contains(appId), cachedName, cachedType);
                             found.HasStats = withStats.Contains(appId);
 
                             if (found.Owned == false && string.IsNullOrEmpty(found.Type) == true)
@@ -258,6 +303,7 @@ namespace SAM.Batch
             foreach (LibraryEntry cached in resolved.Values)
             {
                 cached.HasStats = withStats.Contains(cached.AppId);
+                cached.Stamp = stamp;
 
                 // 8.10.1：上一轮子进程确认过「已全解锁」的，别因为 Steam 没写进度缓存又当成待办。
                 if (cache.TryGetValue(cached.AppId, out LibraryEntry remembered) == true &&
@@ -295,7 +341,9 @@ namespace SAM.Batch
 
             keep = AnnotateProgress(keep, progress, stats);
 
-            ScanCache.Save(keep);
+            // 8.11.0：连未拥有的也存，下一轮命中快照就不用再问 IPC。
+            ScanCache.Save(resolved.Values);
+            ScanCache.SaveSnapshot(fingerprint, ids.Count);
 
             foreach (LibraryEntry entry in keep)
             {
@@ -324,7 +372,7 @@ namespace SAM.Batch
             }
 
             string typeStats = string.Join(",", typeParts);
-            Trace($"ids={ids.Count} pending={pending.Count} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
+            Trace($"ids={ids.Count} pending={pending.Count} fast={(fastPath ? 1 : 0)} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
                   $"notOwned={notOwnedCount} otherTypes=[{typeStats}] " +
                   $"list={afterList}ms stats={afterStats - afterList}ms cache={afterCache - afterStats}ms " +
                   $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms boot={boot}ms");
@@ -516,12 +564,45 @@ namespace SAM.Batch
             return entry.Completed == true ? 1 : 0;
         }
 
+        private static string Fingerprint(List<uint> ids)
+        {
+            // FNV-1a：够散、够快，几万次运算在微秒级。
+            ulong hash = 14695981039346656037UL;
+            unchecked
+            {
+                foreach (uint appId in ids)
+                {
+                    hash ^= appId;
+                    hash *= 1099511628211UL;
+                }
+
+                hash ^= (ulong)ids.Count;
+            }
+
+            return hash.ToString("x16", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>候选名单里每一个 AppID 在缓存里都有记录（Load 已按 TTL 过滤，能拿到就是新鲜的）。</summary>
+        private static bool CoversAll(Dictionary<uint, LibraryEntry> cache, List<uint> ids)
+        {
+            foreach (uint appId in ids)
+            {
+                if (cache.ContainsKey(appId) == false)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// 问一次 Steam：是否拥有、类型、名字。
         /// 8.10.0：候选 AppID 来自「这台机器上出现过的所有 ID」，所以拥有与否必须每款都问
         /// （IsSubscribedApp 是唯一权威的本地拥有关系）；名字则优先用缓存/清单，省一次 IPC。
+        /// 8.11.0：类型也优先用缓存（DLC / 原声 / 工具那几百款，每轮少几百次 IPC）。
         /// </summary>
-        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly, bool hasStats, string cachedName)
+        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly, bool hasStats, string cachedName, string cachedType)
         {
             var entry = new LibraryEntry { AppId = appId };
 
@@ -544,26 +625,15 @@ namespace SAM.Batch
             // 有成就定义的一定是游戏本体，省掉这次 IPC。
             if (hasStats == false)
             {
-                try
+                string type = OwnershipProbe.ReadType(client, appId, cachedType);
+                if (string.IsNullOrWhiteSpace(type) == false)
                 {
-                    string type = client.SteamApps001.GetAppData(appId, "type");
-                    if (string.IsNullOrWhiteSpace(type) == false)
+                    entry.Type = type;
+                    if (OwnershipProbe.IsGameType(type) == false)
                     {
-                        entry.Type = type;
-                        bool keep =
-                            type.Equals("game", StringComparison.OrdinalIgnoreCase) == true ||
-                            type.Equals("beta", StringComparison.OrdinalIgnoreCase) == true ||
-                            type.Equals("application", StringComparison.OrdinalIgnoreCase) == true;
-
-                        if (keep == false)
-                        {
-                            entry.Owned = false;
-                            return entry;
-                        }
+                        entry.Owned = false;
+                        return entry;
                     }
-                }
-                catch (Exception)
-                {
                 }
             }
 
@@ -573,15 +643,7 @@ namespace SAM.Batch
                 return entry;
             }
 
-            try
-            {
-                entry.Name = client.SteamApps001.GetAppData(appId, "name");
-            }
-            catch (Exception)
-            {
-                // 名字拿不到就用 AppID，不影响解锁
-            }
-
+            entry.Name = OwnershipProbe.ReadName(client, appId);
             return entry;
         }
 

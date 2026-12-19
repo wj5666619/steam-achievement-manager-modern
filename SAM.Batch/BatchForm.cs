@@ -60,6 +60,14 @@ namespace SAM.Batch
         private string _lastReport;
         private string _lastStatus;
 
+        // 8.11.0：搜索 / 排序 / 右键菜单 / 可选封面
+        private TextBox _searchBox;
+        private CheckBox _coverBox;
+        private ContextMenuStrip _rowMenu;
+        private ImageList _covers;
+        private string _searchText = string.Empty;
+        private int _sortMode;
+
         public BatchForm(API.Client client, bool dryRun = false, bool autoStart = false)
         {
             _client = client;
@@ -109,7 +117,7 @@ namespace SAM.Batch
 
             _grid = new ThemedDataGridView
             {
-                Bounds = new Rectangle(24, 126, 672, 250),
+                Bounds = new Rectangle(24, 152, 672, 224),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
@@ -147,6 +155,28 @@ namespace SAM.Batch
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
                 BackColor = Color.Transparent,
+            };
+
+            // 8.11.0：2777 行靠滚太累，直接按名字搜。
+            _searchBox = new TextBox
+            {
+                Bounds = new Rectangle(24, 124, 300, 24),
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Theme.ListBackground,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+                PlaceholderText = Lang.T("batch.searchHint"),
+            };
+
+            _coverBox = new CheckBox
+            {
+                Bounds = new Rectangle(332, 124, 148, 24),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Checked = false,
             };
 
             _quickOnlyBox = new CheckBox
@@ -259,6 +289,8 @@ namespace SAM.Batch
             Controls.Add(_languageButton);
             Controls.Add(_grid);
             Controls.Add(_countsLabel);
+            Controls.Add(_searchBox);
+            Controls.Add(_coverBox);
             Controls.Add(_progress);
             Controls.Add(_statusLabel);
             Controls.Add(_quickOnlyBox);
@@ -282,6 +314,30 @@ namespace SAM.Batch
             _languageButton.Click += OnPickLanguage;
             _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
             _onlyPendingBox.CheckedChanged += OnToggleShowAll;
+
+            // 8.11.0：搜索、排序、右键菜单、可选封面
+            _searchText = string.Empty;
+            _searchBox.TextChanged += (sender, e) =>
+            {
+                _searchText = _searchBox.Text == null ? string.Empty : _searchBox.Text.Trim();
+                BuildRows();
+            };
+
+            _coverBox.Text = Lang.T("batch.showCovers");
+            _coverBox.CheckedChanged += (sender, e) => ApplyCoverMode();
+
+            _grid.ColumnHeaderMouseClick += OnGridHeaderClick;
+            _grid.Scroll += (sender, e) => LoadVisibleCovers();
+            _rowMenu = BuildRowMenu();
+            _grid.ContextMenuStrip = _rowMenu;
+            _grid.CellMouseDown += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Right && e.RowIndex >= 0)
+                {
+                    _grid.ClearSelection();
+                    _grid.Rows[e.RowIndex].Selected = true;
+                }
+            };
 
             Theme.UseDarkScrollBars(this);
 
@@ -590,7 +646,19 @@ namespace SAM.Batch
                     total = Math.Min(total, limit);
                 }
 
-                _progress.Maximum = total;
+                // 8.11.0：进度条按「还差多少条成就」加权，1000 条的长游戏不再和 3 条的一样占一格。
+                var weights = new int[total];
+                int weightSum = 0;
+                for (int index = 0; index < total; index++)
+                {
+                    int weight = work[index].Total > work[index].Unlocked
+                        ? work[index].Total - work[index].Unlocked
+                        : 1;
+                    weights[index] = Math.Max(1, Math.Min(weight, 8000));
+                    weightSum += weights[index];
+                }
+
+                _progress.Maximum = Math.Max(total, weightSum);
                 _progress.Value = 0;
 
                 // 8.10.2：开跑前先把「整库多少 / 这一轮处理多少 / 跳过多少」说清楚。
@@ -641,7 +709,7 @@ namespace SAM.Batch
                                 InvokeUi(() =>
                                 {
                                     SetResult(entry, Lang.T("batch.resultKnownEmpty"));
-                                    _progress.Value = Math.Min(skippedNow, _progress.Maximum);
+                                    _progress.Value = Math.Min(_progress.Value + weights[index], _progress.Maximum);
                                 });
 
                                 continue;
@@ -795,7 +863,7 @@ namespace SAM.Batch
                             InvokeUi(() =>
                             {
                                 SetResult(entry, text);
-                                _progress.Value = Math.Min(finished, _progress.Maximum);
+                                _progress.Value = Math.Min(_progress.Value + weights[index], _progress.Maximum);
 
                                 if (finished % 3 == 0 || finished == total)
                                 {
@@ -820,16 +888,34 @@ namespace SAM.Batch
                 string summary = Lang.T("batch.summary", ok, skipped, failed, unlockedTotal);
                 SetStatus(summary);
 
+                // 8.11.0：跑完给个提示（任务栏闪一下），窗口不在前台也能注意到。
+                FlashTaskbar();
+
                 var ordered = new List<string>(lines.Length);
+                var reasons = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (string line in lines)
                 {
-                    if (line != null)
+                    if (line == null)
                     {
-                        ordered.Add(line);
+                        continue;
+                    }
+
+                    ordered.Add(line);
+                    string[] cells = line.Split('\t');
+                    if (cells.Length > 2)
+                    {
+                        reasons[cells[2]] = reasons.TryGetValue(cells[2], out int seen) == true ? seen + 1 : 1;
                     }
                 }
 
-                _lastReport = WriteReport(ordered, summary);
+                var reasonLines = new List<string>(reasons.Count);
+                foreach (KeyValuePair<string, int> pair in reasons)
+                {
+                    reasonLines.Add(pair.Key + "=" + pair.Value);
+                }
+
+                reasonLines.Sort(StringComparer.OrdinalIgnoreCase);
+                _lastReport = WriteReport(ordered, summary, string.Join(" ", reasonLines));
                 _reportButton.Enabled = _lastReport != null;
                 _retryButton.Enabled = _failedIds.Count > 0 && _running == false;
             _rescanButton.Enabled = _running == false && _scanning == false;
@@ -968,26 +1054,57 @@ namespace SAM.Batch
             bool onlyPending = _onlyPendingBox != null && _onlyPendingBox.Checked == true;
             bool skipNoStats = onlyPending || _quickOnly;
 
+            // 8.11.0：先按条件挑出这一屏要显示的，再按用户点的列排序。
+            var view = new List<GameEntry>(_entries.Count);
+            foreach (GameEntry entry in _entries)
+            {
+                // 8.10.0：列表 = 整个库。已全解锁、无成就的也在，只是结果列先写明状态；
+                // 勾「只看待解锁」时把这两类折掉。
+                if (skipNoStats == true && entry.HasAchievementData == false)
+                {
+                    entry.RowIndex = -1;
+                    continue;
+                }
+
+                if (onlyPending == true && entry.Completed == true)
+                {
+                    entry.RowIndex = -1;
+                    continue;
+                }
+
+                if (_searchText.Length > 0 && entry.Name.IndexOf(_searchText, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    entry.RowIndex = -1;
+                    continue;
+                }
+
+                view.Add(entry);
+            }
+
+            switch (_sortMode)
+            {
+                case 1:
+                    view.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+                    break;
+                case 2:
+                    view.Sort((a, b) => string.Compare(b.Name, a.Name, StringComparison.OrdinalIgnoreCase));
+                    break;
+                case 3:
+                    view.Sort((a, b) =>
+                    {
+                        int rankA = a.HasAchievementData == false ? 2 : (a.Completed == true ? 1 : 0);
+                        int rankB = b.HasAchievementData == false ? 2 : (b.Completed == true ? 1 : 0);
+                        return rankA != rankB ? rankA.CompareTo(rankB) : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+                    });
+                    break;
+            }
+
             // 上千行一行行 Add 会明显卡；挂起布局再一次性铺进去。
             _grid.SuspendLayout();
             try
             {
-                foreach (GameEntry entry in _entries)
+                foreach (GameEntry entry in view)
                 {
-                    // 8.10.0：列表 = 整个库。已全解锁、无成就的也在，只是结果列先写明状态；
-                    // 勾「只看待解锁」时把这两类折掉。
-                    if (skipNoStats == true && entry.HasAchievementData == false)
-                    {
-                        entry.RowIndex = -1;
-                        continue;
-                    }
-
-                    if (onlyPending == true && entry.Completed == true)
-                    {
-                        entry.RowIndex = -1;
-                        continue;
-                    }
-
                     string text = string.Empty;
                     if (entry.Completed == true)
                     {
@@ -1000,7 +1117,9 @@ namespace SAM.Batch
                         text = Lang.T("batch.noStats");
                     }
 
-                    int index = _grid.Rows.Add(entry.Name, text);
+                    int index = _grid.Columns.Contains("cover") == true
+                        ? _grid.Rows.Add(null, entry.Name, text)
+                        : _grid.Rows.Add(entry.Name, text);
                     entry.RowIndex = index;
 
                     if (entry.Completed == true || entry.HasAchievementData == false)
@@ -1015,6 +1134,337 @@ namespace SAM.Batch
             }
 
             UpdateCounts();
+            LoadVisibleCovers();
+        }
+
+        /// <summary>8.11.0：封面只在勾选时才加载，而且只加载当前看得见的那几行（本地素材，毫秒级）。</summary>
+        private void LoadVisibleCovers()
+        {
+            if (_coverBox == null || _coverBox.Checked == false || _grid.Columns.Contains("cover") == false)
+            {
+                return;
+            }
+
+            if (_grid.Rows.Count == 0)
+            {
+                return;
+            }
+
+            int first = _grid.FirstDisplayedScrollingRowIndex;
+            if (first < 0)
+            {
+                first = 0;
+            }
+
+            int visible = Math.Max(1, _grid.DisplayedRowCount(true));
+            int last = Math.Min(_grid.Rows.Count - 1, first + visible + 2);
+
+            for (int index = first; index <= last; index++)
+            {
+                AttachCover(index);
+            }
+        }
+
+        private void AttachCover(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= _grid.Rows.Count)
+            {
+                return;
+            }
+
+            DataGridViewRow row = _grid.Rows[rowIndex];
+            if (row.Tag != null)
+            {
+                return;
+            }
+
+            GameEntry entry = EntryAt(rowIndex);
+            if (entry == null)
+            {
+                row.Tag = "skip";
+                return;
+            }
+
+            try
+            {
+                if (_covers == null)
+                {
+                    _covers = new ImageList { ImageSize = new Size(64, 36), ColorDepth = ColorDepth.Depth32Bit };
+                }
+
+                string key = entry.AppId.ToString();
+                if (_covers.Images.ContainsKey(key) == false)
+                {
+                    string root = SteamLibrary.GetInstallPath();
+                    string art = string.IsNullOrEmpty(root) ? null : SteamLibrary.FindLocalArt(root, entry.AppId);
+                    if (string.IsNullOrEmpty(art) == false && File.Exists(art) == true)
+                    {
+                        using var source = Image.FromFile(art);
+                        _covers.Images.Add(key, new Bitmap(source, new Size(64, 36)));
+                    }
+                }
+
+                if (_covers.Images.ContainsKey(key) == true)
+                {
+                    row.Cells["cover"].Value = _covers.Images[key];
+                }
+
+                row.Tag = "done";
+            }
+            catch (Exception)
+            {
+                row.Tag = "skip";
+            }
+        }
+
+        /// <summary>按表格行号找回对应的游戏条目（排序 / 过滤之后行号和 _entries 不再一一对应）。</summary>
+        private GameEntry EntryAt(int rowIndex)
+        {
+            if (_entries == null)
+            {
+                return null;
+            }
+
+            foreach (GameEntry entry in _entries)
+            {
+                if (entry.RowIndex == rowIndex)
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
+        private void ApplyCoverMode()
+        {
+            bool wanted = _coverBox.Checked;
+
+            _grid.SuspendLayout();
+            try
+            {
+                if (wanted == true)
+                {
+                    if (_grid.Columns.Contains("cover") == false)
+                    {
+                        var column = new DataGridViewImageColumn
+                        {
+                            Name = "cover",
+                            HeaderText = string.Empty,
+                            Width = 72,
+                            ImageLayout = DataGridViewImageCellLayout.Zoom,
+                            FillWeight = 12,
+                        };
+
+                        _grid.Columns.Insert(0, column);
+                    }
+
+                    _grid.RowTemplate.Height = 40;
+                    _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+                }
+                else
+                {
+                    if (_grid.Columns.Contains("cover") == true)
+                    {
+                        _grid.Columns.Remove("cover");
+                    }
+
+                    _grid.RowTemplate.Height = 22;
+                }
+            }
+            finally
+            {
+                _grid.ResumeLayout();
+            }
+
+            BuildRows();
+        }
+
+        private void OnGridHeaderClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            string name = _grid.Columns[e.ColumnIndex].Name;
+            if (string.Equals(name, "cover", StringComparison.Ordinal) == true)
+            {
+                return;
+            }
+
+            if (string.Equals(name, "game", StringComparison.Ordinal) == true)
+            {
+                _sortMode = _sortMode == 1 ? 2 : 1;
+            }
+            else
+            {
+                _sortMode = _sortMode == 3 ? 0 : 3;
+            }
+
+            BuildRows();
+        }
+
+        private ContextMenuStrip BuildRowMenu()
+        {
+            var menu = new ContextMenuStrip();
+            var open = new ToolStripMenuItem(Lang.T("batch.menuOpen"));
+            open.Click += async (sender, e) => await OpenSelectedGameAsync();
+            var rescan = new ToolStripMenuItem(Lang.T("batch.menuRescan"));
+            rescan.Click += async (sender, e) => await RescanSelectedAsync();
+            var restore = new ToolStripMenuItem(Lang.T("batch.menuRestore"));
+            restore.Click += async (sender, e) => await RestoreSelectedAsync();
+            var copy = new ToolStripMenuItem(Lang.T("batch.menuCopyId"));
+            copy.Click += (sender, e) =>
+            {
+                GameEntry entry = SelectedEntry();
+                if (entry != null)
+                {
+                    try
+                    {
+                        Clipboard.SetText(entry.AppId.ToString());
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            };
+
+            menu.Items.Add(open);
+            menu.Items.Add(rescan);
+            menu.Items.Add(restore);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(copy);
+            return menu;
+        }
+
+        private GameEntry SelectedEntry()
+        {
+            if (_grid.CurrentRow == null)
+            {
+                return null;
+            }
+
+            return EntryAt(_grid.CurrentRow.Index);
+        }
+
+        private Task OpenSelectedGameAsync()
+        {
+            GameEntry entry = SelectedEntry();
+            if (entry == null)
+            {
+                return Task.CompletedTask;
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = GameExePath,
+                    Arguments = "game " + entry.AppId.ToString(),
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception)
+            {
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private async Task RescanSelectedAsync()
+        {
+            GameEntry entry = SelectedEntry();
+            if (entry == null || _running == true)
+            {
+                return;
+            }
+
+            SetResult(entry, Lang.T("batch.resultRunning"));
+            BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, CancellationToken.None).ConfigureAwait(true);
+            string text = Describe(result);
+            SetResult(entry, text);
+            _state.Record(entry.AppId, result.Kind, result.Unlocked);
+
+            if (string.Equals(result.Kind, "ok", StringComparison.OrdinalIgnoreCase) == false)
+            {
+                entry.Completed = true;
+                ScanCache.MarkCompleted(new[] { entry.AppId });
+            }
+
+            UpdateCounts();
+        }
+
+        private async Task RestoreSelectedAsync()
+        {
+            GameEntry entry = SelectedEntry();
+            if (entry == null || _running == true)
+            {
+                return;
+            }
+
+            string root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SAM-Modern",
+                "backup",
+                entry.AppId.ToString());
+
+            if (Directory.Exists(root) == false)
+            {
+                SetStatus(Lang.T("batch.menuNoBackup"));
+                return;
+            }
+
+            string newest = null;
+            DateTime newestTime = DateTime.MinValue;
+            foreach (string file in Directory.GetFiles(root, "*.json"))
+            {
+                DateTime time = File.GetLastWriteTimeUtc(file);
+                if (time > newestTime)
+                {
+                    newestTime = time;
+                    newest = file;
+                }
+            }
+
+            if (newest == null)
+            {
+                SetStatus(Lang.T("batch.menuNoBackup"));
+                return;
+            }
+
+            SetResult(entry, Lang.T("batch.restoreRunning", 0, 1));
+            BatchResult result = await GameRunner.RestoreAsync(entry.AppId, GameExePath, newest, CancellationToken.None).ConfigureAwait(true);
+            SetResult(entry, Lang.T("batch.restored") + " " + result.Kind);
+            UpdateCounts();
+        }
+
+        private string Describe(BatchResult result)
+        {
+            switch (result.Kind)
+            {
+                case "ok":
+                    return Lang.T("batch.resultUnlocked", result.Unlocked, result.ProtectedSkipped);
+                case "protected":
+                    return Lang.T("batch.resultProtected", result.ProtectedSkipped);
+                case "refused":
+                    return Lang.T("batch.resultRefused", result.ProtectedSkipped);
+                case "empty":
+                    if (result.Total == 0)
+                    {
+                        return Lang.T("batch.resultNoAch");
+                    }
+
+                    return result.AlreadyUnlocked >= result.Total
+                        ? Lang.T("batch.resultAlreadyAll", result.AlreadyUnlocked, result.Total)
+                        : Lang.T("batch.resultNoWritable");
+                case "unsupported":
+                    return Lang.T("batch.resultUnsupported");
+                case "not-owned":
+                    return Lang.T("batch.resultNotOwned");
+                default:
+                    return Lang.T("batch.resultFailed", result.Message ?? "?");
+            }
         }
 
         /// <summary>顶部的账：库内多少款、有成就多少款、待解锁多少款、已全解锁多少款，以及累计成就条数。</summary>
@@ -1108,7 +1558,24 @@ namespace SAM.Batch
             _closeButton.Text = Lang.T("batch.close");
         }
 
-        private string WriteReport(List<string> lines, string summary)
+        private void FlashTaskbar()
+        {
+            try
+            {
+                if (IsHandleCreated == true)
+                {
+                    FlashWindow(Handle, true);
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool FlashWindow(IntPtr handle, bool invert);
+
+        private string WriteReport(List<string> lines, string summary, string reasons = null)
         {
             try
             {
@@ -1119,6 +1586,11 @@ namespace SAM.Batch
                 builder.AppendLine("Steam Achievement Manager " + Theme.TitleVersion + " · batch report");
                 builder.AppendLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 builder.AppendLine(summary);
+                if (string.IsNullOrEmpty(reasons) == false)
+                {
+                    builder.AppendLine(Lang.T("batch.reportReasons") + " " + reasons);
+                }
+
                 builder.AppendLine();
                 builder.AppendLine("game\tappid\tresult\tunlocked\tprotectedSkipped\ttext");
                 foreach (string line in lines)
@@ -1131,7 +1603,7 @@ namespace SAM.Batch
 
                 // 同一份数据再落两份机器可读的：CSV 直接丢进表格，JSON 给脚本/后续版本读。
                 WriteCsv(baseName + ".csv", lines);
-                WriteJson(baseName + ".json", summary, lines);
+                WriteJson(baseName + ".json", summary, lines, reasons);
 
                 return path;
             }
@@ -1181,7 +1653,7 @@ namespace SAM.Batch
             return "\"" + text.Replace("\"", "\"\"") + "\"";
         }
 
-        private static void WriteJson(string path, string summary, List<string> lines)
+        private static void WriteJson(string path, string summary, List<string> lines, string reasons = null)
         {
             try
             {
@@ -1210,6 +1682,7 @@ namespace SAM.Batch
                     { "version", Theme.TitleVersion },
                     { "generatedAt", DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ss") },
                     { "summary", summary },
+                    { "byReason", reasons ?? string.Empty },
                     { "games", items },
                 };
 

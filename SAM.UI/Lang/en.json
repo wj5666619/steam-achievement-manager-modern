@@ -199,5 +199,14 @@
   "batch.resultNoWritable": "Nothing writable, moving on",
   "batch.resultAlreadyAll": "All {0}/{1} already unlocked, moving on",
   "batch.resultNoAch": "No achievements in this game, moving on",
-  "batch.resultProtected": "{0} protected, moving on"
+  "batch.resultProtected": "{0} protected, moving on",
+  "batch.menuOpen": "Open this game",
+  "batch.menuRestore": "Restore this game",
+  "batch.restored": "Restored",
+  "batch.menuCopyId": "Copy AppID",
+  "batch.menuRescan": "Rescan this game",
+  "batch.menuNoBackup": "No pre-unlock snapshot for this game",
+  "batch.showCovers": "Show covers",
+  "batch.reportReasons": "By reason:",
+  "batch.searchHint": "Search games…"
 }

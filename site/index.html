@@ -237,7 +237,7 @@
       <a href="changelog.html">更新日志</a>
       <a href="en.html">EN</a>
     </nav>
-    <a class="nav-cta" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">下载 v8.10.2</a>
+    <a class="nav-cta" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">下载 v8.11.0</a>
   </div>
 </header>
 
@@ -254,7 +254,7 @@
 <div class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="chip"><span class="dot"></span>v8.10.2 · 整库扫描 · 断点续跑 · 解锁可撤销</span>
+      <span class="chip"><span class="dot"></span>v8.11.0 · 整库扫描 · 断点续跑 · 解锁可撤销</span>
       <h1>把整个 Steam 库<br><em>一次解锁完</em></h1>
       <p class="lede">
         基于 gibbed/SteamAchievementManager（zlib）的翻新版：.NET 10、全套 Steam 深色界面。
@@ -269,6 +269,10 @@
           <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub 仓库
         </a>
+      </div>
+      <div id="mirror" style="margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button id="mirrorTest" type="button" class="btn btn-ghost" style="padding:8px 14px;font-size:13px">⚡ 镜像测速，选最快线路</button>
+        <span id="mirrorList" style="font-size:12px;color:#9aa4b2"></span>
       </div>
       <p class="hero-note">解压即用：只有一个 <code>SAM.exe</code>，双击即开。需要已登录的 Steam 客户端。已经装了 .NET 10 桌面运行时的话，Release 里还有一个约 1 MB 的 <a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest" style="color:var(--accent)">轻量包</a>。</p>
     </div>
@@ -457,7 +461,7 @@ SAM.exe batch --auto-start</pre>
 <footer>
   <div class="wrap foot">
     <div>
-      <div style="color:#a9bccb;font-weight:700;margin-bottom:4px">Steam Achievement Manager · 现代翻新版 8.10.2</div>
+      <div style="color:#a9bccb;font-weight:700;margin-bottom:4px">Steam Achievement Manager · 现代翻新版 8.11.0</div>
       <span class="tag">zlib license</span>
       <span class="tag">built passing</span>
       <span class="tag">基于 gibbed 翻新</span>
@@ -490,6 +494,86 @@ SAM.exe batch --auto-start</pre>
     items.forEach(function (el, i) {
       el.style.transitionDelay = (i % 3) * 60 + 'ms';
       io.observe(el);
+    });
+  })();
+
+  // 8.11.0：镜像测速 —— 每个源取前 64 KB，谁先回来谁就是最快；点一下就用最快那条下载。
+  (function () {
+    var btn = document.getElementById('mirrorTest');
+    var list = document.getElementById('mirrorList');
+    var primary = document.querySelector('.btn-row .btn-primary');
+    if (!btn || !list) return;
+
+    var repo = 'https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/';
+    var prefixes = [
+      ['GitHub 直连', 'https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh-proxy.org', 'https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh-proxy.com', 'https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh.nxnow.top', 'https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['ghproxy.net', 'https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/']
+    ];
+
+    var assetPath = null;
+
+    fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.tag) assetPath = 'v' + j.version.replace(/^v/, '') + '/SAM-Modern-' + j.version.replace(/^v/, '') + '-win-x86.zip';
+        if (!assetPath && j && j.downloads && j.downloads[0]) {
+          assetPath = j.downloads[0].split('/download/')[1] || null;
+        }
+      })
+      .catch(function () {});
+
+    function probe(name, prefix) {
+      if (!assetPath) return Promise.resolve({ name: name, ms: -1 });
+      var url = prefix + assetPath;
+      var start = performance.now();
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 6000);
+
+      return fetch(url, { method: 'GET', headers: { Range: 'bytes=0-65535' }, signal: controller.signal, cache: 'no-store' })
+        .then(function (response) {
+          clearTimeout(timer);
+          if (!response.ok && response.status !== 206) return { name: name, ms: -1 };
+          var ms = Math.round(performance.now() - start);
+          if (response.body && response.body.cancel) response.body.cancel().catch(function () {});
+          return { name: name, ms: ms, url: url };
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          return { name: name, ms: -1 };
+        });
+    }
+
+    btn.addEventListener('click', function () {
+      if (!assetPath) {
+        list.textContent = '还没读到版本清单，稍后再试';
+        return;
+      }
+
+      list.textContent = '测速中…';
+      var started = prefixes.map(function (p) { return probe(p[0], p[1]); });
+
+      Promise.all(started).then(function (results) {
+        var ok = results.filter(function (r) { return r.ms >= 0; }).sort(function (a, b) { return a.ms - b.ms; });
+        if (ok.length === 0) {
+          list.textContent = '五个源都没连上';
+          return;
+        }
+
+        list.innerHTML = ok.map(function (r, index) {
+          var color = index === 0 ? '#4cc2ff' : '#9aa4b2';
+          var weight = index === 0 ? '600' : '400';
+          return '<span style="color:' + color + ';font-weight:' + weight + '">' + r.name + ' ' + r.ms + ' ms</span>';
+        }).join(' · ');
+
+        var best = ok[0];
+        if (primary) {
+          primary.href = best.url;
+          primary.title = '当前走最快线路：' + best.name + '（' + best.ms + ' ms）';
+        }
+      });
     });
   })();
 </script>

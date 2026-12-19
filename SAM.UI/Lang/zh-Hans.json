@@ -199,5 +199,14 @@
   "batch.resultNoWritable": "没有可写的成就，已跳至下一款",
   "batch.resultAlreadyAll": "成就本来全解锁 {0}/{1}，已跳至下一款",
   "batch.resultNoAch": "这款没有成就，已跳至下一款",
-  "batch.resultProtected": "受保护 {0} 项，已跳至下一款"
+  "batch.resultProtected": "受保护 {0} 项，已跳至下一款",
+  "batch.menuOpen": "打开这款",
+  "batch.menuRestore": "还原这款",
+  "batch.restored": "已还原",
+  "batch.menuCopyId": "复制 AppID",
+  "batch.menuRescan": "只重扫这款",
+  "batch.menuNoBackup": "这款没有解锁前快照，无法还原",
+  "batch.showCovers": "显示封面",
+  "batch.reportReasons": "按原因汇总：",
+  "batch.searchHint": "搜索游戏名…"
 }

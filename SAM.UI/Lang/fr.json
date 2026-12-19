@@ -199,5 +199,14 @@
   "batch.resultNoWritable": "Rien à écrire, on passe",
   "batch.resultAlreadyAll": "{0}/{1} déjà débloqués, on passe",
   "batch.resultNoAch": "Aucun succès dans ce jeu, on passe",
-  "batch.resultProtected": "{0} protégés, on passe"
+  "batch.resultProtected": "{0} protégés, on passe",
+  "batch.menuOpen": "Ouvrir ce jeu",
+  "batch.menuRestore": "Restaurer ce jeu",
+  "batch.restored": "Restauré",
+  "batch.menuCopyId": "Copier l'AppID",
+  "batch.menuRescan": "Rescanner ce jeu",
+  "batch.menuNoBackup": "Aucun instantané avant déblocage",
+  "batch.showCovers": "Afficher les jaquettes",
+  "batch.reportReasons": "Par raison :",
+  "batch.searchHint": "Rechercher un jeu…"
 }

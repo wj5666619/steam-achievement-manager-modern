@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.10.2-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.10.2-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.10.2-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.11.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.11.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.11.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.10.2-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.11.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -198,6 +198,14 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **顶部两行账**：`库内 2777 款 · 有成就 1220 款 · 待解锁 369 款 · 已全解锁 851 款` + `已累计解锁 76,954 项成就`。
 - **实测**：枚举 43 ms + 拥有/名字 160 ms + 进度标注 91 ms = 扫描 **312 ms**（名字命中缓存就不再问 IPC）。
 - **历史（8.9.7–8.9.10）**：那几版把「本机成就定义」当库、并把 `Total` 从 0 修成真实比分、加上累计条数——这些统计与比分的逻辑保留下来了，只有「谁是库」这件事被 8.10.0 换掉。
+#### 扫描和列表的日常手感（8.11.0）
+
+- **重复扫描秒回**：候选名单指纹没变、且 6 小时内扫过，直接复用缓存里的拥有关系与类型（`query 154 ms → 1 ms`，整轮 `330 → 167 ms`）；类型也缓存，冷扫描 ~240 ms。
+- **长游戏不白等**：同一款连续 40 条被 Steam 拒绝就提前收工，已写的照常提交。
+- **找得到、点得动**：搜索框 + 列头排序（名字升/降、待处理优先）；右键「打开这款 / 只重扫这款 / 还原这款 / 复制 AppID」；可选「显示封面」，只加载可见行。
+- **报告能读**：末尾一行「按原因汇总：`ok=74 empty=253 protected=57 refused=2`」，JSON 里是 `byReason`。
+- **不做 ReadyToRun**：实测 R2R 46.6 MB / 启动 660–690 ms，普通包 44 MB / 577–593 ms，数据摆在这儿，别再折腾。
+
 #### 遇到写不了的就跳下一条（8.10.2）
 
 - **逐条判断**：受保护成就（服务端托管）、读不到状态的成就、本来就解锁的成就 —— 各记一笔就跳过，同款里能写的继续写；一款跑完还会把跳过原因写进报告（`alreadyUnlocked` / `noData` / `protectedSkipped`）。
