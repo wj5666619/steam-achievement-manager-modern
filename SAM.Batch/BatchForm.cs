@@ -27,6 +27,10 @@ namespace SAM.Batch
         private readonly RoundedButton _reportButton;
         private readonly RoundedButton _closeButton;
         private readonly RoundedButton _retryButton;
+        private readonly RoundedButton _rescanButton;
+
+        /// <summary>正在重新扫描（扫描期间不让再点一次）。</summary>
+        private bool _scanning;
         private readonly RoundedButton _restoreButton;
 
         private List<GameEntry> _entries;
@@ -186,6 +190,16 @@ namespace SAM.Batch
                 Font = Theme.FontSmall,
             };
 
+            _rescanButton = new RoundedButton
+            {
+                Bounds = new Rectangle(572, 432, 124, 42),
+                CornerRadius = 9,
+                Ghost = true,
+                Font = Theme.FontSmall,
+                Glyph = Glyphs.Create(Glyphs.Refresh, 15, Theme.TextDim),
+                GlyphSize = 15,
+            };
+
             _reportButton = new RoundedButton
             {
                 Bounds = new Rectangle(444, 432, 124, 42),
@@ -222,6 +236,7 @@ namespace SAM.Batch
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_retryButton);
+            Controls.Add(_rescanButton);
             Controls.Add(_reportButton);
             Controls.Add(_restoreButton);
             Controls.Add(_closeButton);
@@ -229,6 +244,7 @@ namespace SAM.Batch
             _startButton.Click += OnStart;
             _stopButton.Click += (sender, e) => _cts?.Cancel();
             _retryButton.Click += OnRetryFailed;
+            _rescanButton.Click += OnRescan;
             _restoreButton.Click += OnRestore;
             _reportButton.Click += OnOpenReport;
             _closeButton.Click += (sender, e) => Close();
@@ -287,6 +303,38 @@ namespace SAM.Batch
             }
             catch (Exception)
             {
+            }
+        }
+
+        /// <summary>
+        /// 「重新扫描」：清掉本地名单缓存，从玩家的 Steam 库重新来一遍。
+        /// 表格、进度条、失败清单一并重置，结果列回到空白。
+        /// </summary>
+        private async void OnRescan(object sender, EventArgs e)
+        {
+            if (_running == true || _scanning == true)
+            {
+                return;
+            }
+
+            _scanning = true;
+            _entries = null;
+            _failedIds.Clear();
+            _grid.Rows.Clear();
+            _progress.Maximum = 1;
+            _progress.Value = 0;
+            SetStatus(Lang.T("batch.scanning"));
+            UpdateButtons();
+
+            try
+            {
+                ScanCache.Clear();
+                await ScanOnlyAsync();
+            }
+            finally
+            {
+                _scanning = false;
+                UpdateButtons();
             }
         }
 
@@ -349,6 +397,7 @@ namespace SAM.Batch
             _stopButton.Text = Lang.T("batch.stop");
             _reportButton.Text = Lang.T("batch.openReport");
             _retryButton.Text = Lang.T("batch.retryFailed");
+            _rescanButton.Text = Lang.T("batch.rescan");
             _restoreButton.Text = Lang.T("batch.restore");
             _quickOnlyBox.Text = Lang.T("batch.quickOnly");
             _incrementalBox.Text = Lang.T("batch.incremental");
@@ -647,6 +696,7 @@ namespace SAM.Batch
                 _lastReport = WriteReport(ordered, summary);
                 _reportButton.Enabled = _lastReport != null;
                 _retryButton.Enabled = _failedIds.Count > 0 && _running == false;
+            _rescanButton.Enabled = _running == false && _scanning == false;
                 _restoreButton.Enabled = _backups.Count > 0 && _running == false;
             }
             finally
@@ -832,6 +882,7 @@ namespace SAM.Batch
             _startButton.Enabled = _running == false;
             _stopButton.Enabled = _running == true;
             _retryButton.Enabled = _running == false && _failedIds.Count > 0;
+            _rescanButton.Enabled = _running == false && _scanning == false;
             _restoreButton.Enabled = _running == false && _backups.Count > 0;
             _closeButton.Text = Lang.T("batch.close");
         }

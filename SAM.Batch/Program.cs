@@ -43,6 +43,11 @@ namespace SAM.Batch
                 {
                     options.QuickOnly = true;
                 }
+                else if (string.Equals(value, "--rescan", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    // 命令行版的「重新扫描」：删掉本地名单缓存，整库重来
+                    options.Rescan = true;
+                }
                 else if (string.Equals(value, "--no-incremental", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     options.Incremental = false;

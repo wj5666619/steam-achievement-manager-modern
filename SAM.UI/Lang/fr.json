@@ -180,6 +180,7 @@
   "batch.restoreConfirm": "Restaurer {0} jeux à leur état d'avant le déverrouillage ? Les succès protégés ne peuvent pas être rétablis.",
   "batch.restoreRunning": "Restauration {0}/{1} …",
   "batch.restore": "Annuler cette session",
+"batch.rescan": "Rescanner",
   "batch.retryFailed": "Réessayer les échecs",
   "batch.incremental": "Ignorer vides connus",
   "batch.quickOnly": "Avec succès"

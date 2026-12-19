@@ -50,6 +50,23 @@ namespace SAM.UI
         }
 
         /// <summary>载入缓存；坏文件直接当没有。</summary>
+        /// <summary>「重新扫描」用：把本地名单缓存整份删掉，下次扫描全部重新问 Steam 和磁盘。</summary>
+        public static void Clear()
+        {
+            try
+            {
+                string path = FilePath;
+                if (string.IsNullOrEmpty(path) == false && File.Exists(path) == true)
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception)
+            {
+                // 删不掉只是下次继续复用旧名单，不影响功能
+            }
+        }
+
         public static Dictionary<uint, LibraryEntry> Load()
         {
             var map = new Dictionary<uint, LibraryEntry>();

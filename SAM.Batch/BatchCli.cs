@@ -76,6 +76,9 @@ namespace SAM.Batch
         /// <summary>只列清单，不解锁（--dry-run）。</summary>
         public bool DryRun { get; set; }
         public bool QuickOnly { get; set; }
+
+        /// <summary>--rescan：先清掉本地名单缓存再扫描。</summary>
+        public bool Rescan { get; set; }
         public bool Incremental { get; set; } = true;
         public int Limit { get; set; }
         public string ReportPath { get; set; }
@@ -105,6 +108,11 @@ namespace SAM.Batch
             {
                 Console.Error.WriteLine("找不到可执行文件：" + exePath);
                 return 2;
+            }
+
+            if (options.Rescan == true)
+            {
+                SAM.UI.ScanCache.Clear();
             }
 
             Console.WriteLine("扫描 Steam 库…");
