@@ -17,9 +17,9 @@
     <Authors>Gibbed</Authors>
     <Product>Steam Achievement Manager</Product>
     <Copyright>Copyright © Gibbed 2019–2026 · Modernized fork</Copyright>
-    <Version>8.9.4</Version>
-    <AssemblyVersion>8.9.4.0</AssemblyVersion>
-    <FileVersion>8.9.4.0</FileVersion>
+    <Version>8.9.5</Version>
+    <AssemblyVersion>8.9.5.0</AssemblyVersion>
+    <FileVersion>8.9.5.0</FileVersion>
     <RepositoryUrl>https://github.com/wj5666619/steam-achievement-manager-modern</RepositoryUrl>
     <RepositoryType>Git</RepositoryType>
     <NeutralLanguage>en</NeutralLanguage>

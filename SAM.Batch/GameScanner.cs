@@ -281,7 +281,9 @@ namespace SAM.Batch
                     continue;
                 }
 
-                if (quickOnly == true && entry.HasStats == false)
+                // 8.9.5：两种模式都只留「本机有成就定义」的游戏。
+                // 没有成就的游戏列出来也解锁不了，只会把列表和进度条撑长。
+                if (entry.HasStats == false)
                 {
                     continue;
                 }
@@ -289,6 +291,10 @@ namespace SAM.Batch
                 entry.Stamp = stamp;
                 keep.Add(entry);
             }
+
+            // 8.9.5：跳过已经全解锁的游戏。进度直接从 Steam 本地缓存读
+            // （userdata\...\querycache\achievements 的 gzip JSON），不用起子进程、不联网。
+            keep = FilterByProgress(keep, progress);
 
             // 名字 / 类型回写缓存（只存真正留下来的，免得缓存被 DLC 撑大）。
             // 快速模式下这次只看到几款，不能把整库的名字从缓存里抹掉——
@@ -355,16 +361,62 @@ namespace SAM.Batch
         }
 
         /// <summary>
+        /// 按本地成就进度过滤：Steam 客户端已经把「哪款还差几条」写在自己的缓存里，
+        /// 这里只读文件、不起子进程、不联网。
+        /// 已经全解锁完的不列（没东西可解锁了）；本地完全没有记录的不敢乱删，保守保留。
+        /// </summary>
+        private static List<LibraryEntry> FilterByProgress(List<LibraryEntry> keep, Action<int, int, int> progress)
+        {
+            if (keep.Count == 0)
+            {
+                return keep;
+            }
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Dictionary<uint, AchievementSnapshot> progressMap = SteamAchievementCache.Load();
+            long readMs = watch.ElapsedMilliseconds;
+
+            var result = new List<LibraryEntry>(keep.Count);
+            int skippedComplete = 0;
+
+            foreach (LibraryEntry entry in keep)
+            {
+                if (progressMap.TryGetValue(entry.AppId, out AchievementSnapshot snapshot) == true &&
+                    snapshot.WorthListing == false)
+                {
+                    skippedComplete++;
+                    continue;
+                }
+
+                result.Add(entry);
+            }
+
+            progress?.Invoke(keep.Count, keep.Count, result.Count);
+            Trace("progress filter: " + keep.Count + " -> " + result.Count +
+                  " (跳过已全解锁 " + skippedComplete + ")，读缓存 " + readMs + " ms");
+
+            return result;
+        }
+        /// <summary>
         /// 上次扫描的快照：只读缓存文件、不碰磁盘名单，用来让窗口一打开就把表格铺出来。
         /// 随后真正的扫描会把这份快照刷新掉。
         /// </summary>
         public static List<GameEntry> LoadSnapshot()
         {
             var snapshot = new List<GameEntry>();
+            Dictionary<uint, AchievementSnapshot> progressCache = SteamAchievementCache.Load();
 
             foreach (LibraryEntry entry in ScanCache.Load().Values)
             {
                 if (entry.HasStats == false)
+                {
+                    continue;
+                }
+
+                // 快照也要守同一条规矩：已确认「没成就 / 全解锁完」的不铺出来，
+                // 否则窗口一打开先闪一批注定会被清掉的条目。
+                if (progressCache.TryGetValue(entry.AppId, out AchievementSnapshot known) == true &&
+                    known.WorthListing == false)
                 {
                     continue;
                 }

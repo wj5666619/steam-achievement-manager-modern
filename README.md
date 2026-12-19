@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.4-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.4-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.4-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.5-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.5-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.5-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.4-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.5-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -175,6 +175,15 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
   - 实测同一台机器：旧版默认扫全库、随后一款款起子进程，等于卡死；新版默认只列已缓存成就数据的游戏，扫描本身 **332 毫秒**（旧版要数秒才把上千行铺进表格）；8.6.5 起窗口一打开就拿上次扫描的快照把表格铺好，同时后台只读 stats 目录（28 个文件）刷新。8.6.3 又砍掉注册表垃圾源、改用 appmanifest 本地名字、排序换 Ordinal 比较，同一份库 **冷扫 32 毫秒 / 热扫 29 毫秒**。
   - 想扫整库也可以，取消勾选「仅扫有成就数据的（快）」即可，列表按「有成就数据的在前」排序。
 - **一键解锁窗口不再另起进程（8.6.6）**：以前点「全库一键解锁」会再拉起一个 `SAM.exe batch`，光等新进程起来就要 **700 毫秒**。现在批量窗口用 `ShowDialog()` 直接开在启动器进程里（`SAM.Launcher` 增加对 `SAM.Batch` 的工程引用），同一个 `SAM.API.Client` 连接复用，点击到 9 行清单铺好 **约 50 毫秒**（进程启动 393 ms → 快照铺表 430 ms → 后台刷新完成 481 ms，扫描本体 10 ms），关掉窗口就回到启动器。`client` 初始化失败时自动回退成老路子（另起 `batch` 进程）。
+#### 列表只说「还能解锁什么」（8.9.5）
+
+批量窗口以前把库里每一款都铺出来，没成就的和已经 100% 的都混在里头。8.9.5 把「该列谁」交给 Steam 自己的本地数据判断：
+
+- **起点是当前登录账号的库**：库封面缓存 + 玩过的 + 已安装 + 有成就定义，不从注册表那份「这台机器见过的应用」里捞，商店残留和别人的共享包不会混进来。
+- **跳过没有成就的游戏**：只留本机存在 `appcache\stats\UserGameStatsSchema_<AppID>.bin` 的条目。
+- **跳过已经全解锁的游戏**：读 `userdata\<账号>\querycache\achievements\achievements_<appid>_user_achievements_<steamid>-*.cmsg`（gzip JSON），基础游戏组已完成、且没有未完成的 DLC 组，就剔除；`config\librarycache\achievement_progress.json` 的 `all_unlocked` 作为补刀。
+- **为什么这样快**：纯本地读文件（一千余份 gzip + 一张汇总表，并行解析），不再「每款起一个 `SAM.exe game <id>` 子进程去问 Steam」——Steam 的 AppID 是进程级的，子进程每次要 0.6–6 秒，一款款问会把扫描拖成几分钟。本机 371 款在库游戏全流程 **197–232 ms**。
+- **保守兜底**：本地没有记录或读不出来时不删条目，宁可多列一款，也不把能解锁的藏起来。
 #### 整库一键解锁（8.7.0）
 
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：

@@ -10,10 +10,15 @@ namespace SAM.Batch
     /// <summary>单个游戏的处理结果。</summary>
     internal sealed class BatchResult
     {
-        public string Kind { get; init; }    // ok / protected / empty / not-owned / failed
+        public string Kind { get; init; }    // ok / protected / empty / probe / not-owned / failed
         public int Unlocked { get; init; }
         public int ProtectedSkipped { get; init; }
         public string Message { get; init; }
+
+        /// <summary>探针回传：成就总数与还剩几条没解锁（其它结果里这两个字段没意义）。</summary>
+        public int Total { get; init; }
+
+        public int Locked { get; init; }
 
         /// <summary>解锁前那份快照的路径（用于「撤销本次解锁」）。</summary>
         public string Backup { get; init; }
@@ -61,7 +66,16 @@ namespace SAM.Batch
             return await RunChildAsync(gameExePath, $"game {appId} --auto-unlock", token, appId).ConfigureAwait(false);
         }
 
-        private static async Task<BatchResult> RunChildAsync(string gameExePath, string arguments, CancellationToken token, uint? appId = null)
+        /// <summary>
+        /// 只读探针：问这款「一共几条成就、还剩几条没解锁」，不写 Steam。
+        /// 列表要靠它跳过「没成就」和「已经全解锁」的游戏。
+        /// </summary>
+        public static async Task<BatchResult> ProbeAsync(uint appId, string gameExePath, CancellationToken token)
+        {
+            return await RunChildAsync(gameExePath, $"game {appId} --probe", token, appId, TimeSpan.FromSeconds(25)).ConfigureAwait(false);
+        }
+
+        private static async Task<BatchResult> RunChildAsync(string gameExePath, string arguments, CancellationToken token, uint? appId = null, TimeSpan? timeout = null)
         {
             string reportPath = Path.Combine(
                 Path.GetTempPath(),
@@ -100,7 +114,7 @@ namespace SAM.Batch
                 LowerPriority(process);
 
                 Task exitTask = process.WaitForExitAsync(token);
-                Task finished = await Task.WhenAny(exitTask, Task.Delay(Timeout, token)).ConfigureAwait(false);
+                Task finished = await Task.WhenAny(exitTask, Task.Delay(timeout ?? Timeout, token)).ConfigureAwait(false);
 
                 if (finished != exitTask)
                 {
@@ -152,6 +166,10 @@ namespace SAM.Batch
                     backup = backupElement.GetString();
                 }
 
+                int total = root.TryGetProperty("total", out JsonElement totalElement) == true
+                    ? totalElement.GetInt32()
+                    : 0;
+
                 return new BatchResult
                 {
                     Kind = kind,
@@ -159,6 +177,8 @@ namespace SAM.Batch
                     ProtectedSkipped = protectedSkipped,
                     Message = message,
                     Backup = backup,
+                    Total = total,
+                    Locked = kind == "probe" ? unlocked : 0,
                 };
             }
             catch (OperationCanceledException)

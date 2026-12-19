@@ -28,17 +28,19 @@ namespace SAM.Game
         private readonly long _gameId;
         private readonly string _reportPath;
         private readonly string _restorePath;
+        private readonly bool _probe;
 
         private readonly List<AchievementDefinition> _definitions = new();
         private bool _finished;
         private bool _statsArrived;
 
-        public AutoRunner(API.Client client, long gameId, string reportPath, string restorePath)
+        public AutoRunner(API.Client client, long gameId, string reportPath, string restorePath, bool probe = false)
         {
             this._client = client;
             this._gameId = gameId;
             this._reportPath = reportPath;
             this._restorePath = restorePath;
+            this._probe = probe;
         }
 
         /// <summary>跑完自动退出；返回值只是给主程序一个语义化的结果。</summary>
@@ -106,7 +108,51 @@ namespace SAM.Game
                 return;
             }
 
+            // 只探查：数一数「一共几条、还剩几条没解锁」，一个字都不写回 Steam。
+            // 批量列表靠它决定这款该不该列出来（没成就 / 已全解锁的直接跳过）。
+            if (this._probe == true)
+            {
+                this.Inspect();
+                return;
+            }
+
             this.RunUnlock();
+        }
+
+        private void Inspect()
+        {
+            int total = 0;
+            int locked = 0;
+            int protectedCount = 0;
+
+            foreach (AchievementDefinition definition in this._definitions)
+            {
+                if (string.IsNullOrEmpty(definition.Id) == true)
+                {
+                    continue;
+                }
+
+                total++;
+
+                if ((definition.Permission & 3) != 0)
+                {
+                    protectedCount++;
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
+                {
+                    continue;
+                }
+
+                if (achieved == false)
+                {
+                    locked++;
+                }
+            }
+
+            // 用 unlocked 字段回传「还剩几条」，报告格式不变，批量端不用改解析。
+            this.Finish("probe", locked, protectedCount, null, null);
         }
 
         private void RunUnlock()

@@ -94,6 +94,41 @@ namespace SAM.API.Wrappers
         }
         #endregion
 
+        #region GetNumAchievements / GetAchievementName（8.9.5 起：不开 schema 也能数成就）
+        [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+        private delegate uint NativeGetNumAchievements(IntPtr self);
+
+        /// <summary>这款游戏一共有多少条成就。0 表示没有成就定义。</summary>
+        public uint GetNumAchievements()
+        {
+            if (this.Functions.GetNumAchievements == IntPtr.Zero)
+            {
+                return 0;
+            }
+
+            var call = this.GetFunction<NativeGetNumAchievements>(this.Functions.GetNumAchievements);
+            return call(this.ObjectAddress);
+        }
+
+        [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+        private delegate IntPtr NativeGetAchievementName(IntPtr self, uint index);
+
+        /// <summary>第 index 条成就的内部 ID（就是 schema 里的 APIName）。</summary>
+        public string GetAchievementName(uint index)
+        {
+            if (this.Functions.GetAchievementName == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            var result = this.Call<IntPtr, NativeGetAchievementName>(
+                this.Functions.GetAchievementName,
+                this.ObjectAddress,
+                index);
+            return NativeStrings.PointerToString(result);
+        }
+        #endregion
+
         #region GetAchievement
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         [return: MarshalAs(UnmanagedType.I1)]

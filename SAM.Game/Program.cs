@@ -83,7 +83,7 @@ namespace SAM.Game
                 return;
             }
 
-            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, true, reportPath, source);
+            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, true, reportPath, source, false);
         }
 
         /// <summary>角色：game &lt;appId&gt; [--auto-unlock] [--report path]。单 exe 下由 SAM.Program 分发。</summary>
@@ -91,6 +91,7 @@ namespace SAM.Game
         {
             long appId;
             bool autoUnlock = false;
+            bool probe = false;
             string reportPath = null;
 
             if (args.Length == 0)
@@ -106,6 +107,14 @@ namespace SAM.Game
                 {
                     case "--auto-unlock":
                     {
+                        autoUnlock = true;
+                        continue;
+                    }
+
+                    case "--probe":
+                    {
+                        // 只读探针：数完剩几条没解锁就走人，不写 Steam
+                        probe = true;
                         autoUnlock = true;
                         continue;
                     }
@@ -134,11 +143,11 @@ namespace SAM.Game
                 return;
             }
 
-            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, autoUnlock, reportPath, null);
+            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, autoUnlock, reportPath, null, probe);
         }
 
         /// <summary>game / restore 共用的主体：连 Steam、判定是否本人、按需无窗跑流程。</summary>
-        private static void RunCore(string[] args, bool autoUnlock, string reportPath, string restorePath)
+        private static void RunCore(string[] args, bool autoUnlock, string reportPath, string restorePath, bool probe = false)
         {
             long appId = long.Parse(args[0], CultureInfo.InvariantCulture);
 
@@ -227,7 +236,7 @@ namespace SAM.Game
                 // 建一个完整窗口要 130 MB 左右，8 路并发就是 1 GB；这里每个子进程只留 60 MB 上下。
                 if (autoUnlock == true)
                 {
-                    new AutoRunner(client, appId, reportPath, restorePath).Run();
+                    new AutoRunner(client, appId, reportPath, restorePath, probe).Run();
                     return;
                 }
 

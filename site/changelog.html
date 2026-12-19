@@ -43,8 +43,18 @@
     <div><a href="index.html">← 返回首页</a> · <a href="en.html">English</a></div>
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
-
   <section class="rel">
+    <h2>8.9.5</h2>
+    <div class="date">2026-12-19 · 列表只说「还能解锁什么」</div>
+    <ul>
+      <li><b>起点是玩家自己的库</b>：候选只取当前登录账号的 Steam 库，不再从注册表的「这台机器见过的应用」里捞。</li>
+      <li><b>跳过没有成就的游戏</b>：只留本机存在成就定义的那些，列出来也解锁不了的先不占地方。</li>
+      <li><b>跳过已经 100% 的游戏</b>：直接读 Steam 客户端落盘的成就缓存（userdata\...\querycache\achievements），基础游戏全解锁且 DLC 也没有未完成组，就从列表剔除。</li>
+      <li><b>扫描提速到毫秒级</b>：这一步纯本地读文件，不再「每款起一个子进程去问 Steam」。本机 371 款在库游戏全流程 <b>197–232 ms</b>。</li>
+      <li><b>保守兜底</b>：本地没有记录时不删条目，宁可多列一款，也不把能解锁的藏起来。</li>
+    </ul>
+  </section>
+<section class="rel">
     <h2>8.9.4</h2>
     <div class="date">2026-12-18 · 检查更新提速 3.5 倍</div>
     <ul>
