@@ -178,11 +178,16 @@ namespace SAM.Batch
             }
 
                 int unlocked = 0;
+                int total = 0;
                 if (data.TryGetProperty("achievements", out JsonElement achievements) == true &&
                     achievements.ValueKind == JsonValueKind.Object)
                 {
+                    // 这份载荷里列的是该 App 的全部成就（已解锁的 unlocked=true，没拿到的在但为 false），
+                    // 所以条目数就是总数 —— 界面上「已全解锁 75/75」要用它。
                     foreach (JsonProperty achievement in achievements.EnumerateObject())
                     {
+                        total++;
+
                         if (achievement.Value.TryGetProperty("unlocked", out JsonElement flag) == true &&
                             flag.ValueKind == JsonValueKind.True)
                         {
@@ -228,7 +233,7 @@ namespace SAM.Batch
                 {
                     AppId = appId,
                     Unlocked = unlocked,
-                    Total = 0,
+                    Total = total,
                     Complete = complete,
                     Known = true,
                 };

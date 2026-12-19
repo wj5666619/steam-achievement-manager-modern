@@ -65,5 +65,20 @@ namespace SAM.Tests
             Assert.True(snapshot.WorthListing);
             Assert.Equal(0, snapshot.Remaining);
         }
+
+        [Fact]
+        public void TotalComesFromAchievementList()
+        {
+            // 载荷里列的是全量成就（已解锁 true / 未解锁 false），条目数即总数，
+            // 界面上「已全解锁 2/3」直接用它。
+            AchievementSnapshot snapshot = SteamAchievementCache.ParsePayload(
+                440,
+                Payload("{\"0\":{\"groupid\":0,\"is_achievable\":true,\"completed_achievements\":2,\"is_completed\":false}}"));
+
+            Assert.NotNull(snapshot);
+            Assert.Equal(3, snapshot.Total);
+            Assert.Equal(2, snapshot.Unlocked);
+            Assert.Equal(1, snapshot.Remaining);
+        }
     }
 }

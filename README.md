@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.8-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.8-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.8-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.9.9-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.9.9-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.9.9-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.8-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.9.9-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -195,6 +195,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **列表仍是「只说还能解锁什么」**：本机实测 1220 款候选 → 跳过已全解锁 846 款 → 剩 373 款待办。
 - **实测**：冷扫 231 ms（枚举 20 ms + 查名字 110 ms + 进度过滤 83 ms），进程 600 ms 退出。
 - **看得见的账（8.9.8）**：表格上方一行 `全库 1220 款 · 待解锁 373 款 · 已全解锁 846 款`；右下角「显示已全解锁」把 846 款 100% 的游戏接在列表末尾，灰显且不参与解锁。
+- **真实比分（8.9.9）**：已全解锁的行写的是 `已全解锁 2880/2880`——成就总数从 `user_achievements` 载荷里的全量条目数算出来，不再是 0/0。
 #### 整库一键解锁（8.7.0）
 
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：
