@@ -16,7 +16,26 @@ namespace SAM.Batch
         public bool HasAchievementData { get; init; }
         public int RowIndex { get; set; } = -1;
 
+        /// <summary>8.9.8：这款已经全解锁了（默认不列，勾「显示已全解锁」才铺出来）。</summary>
+        public bool Completed { get; set; }
+
+        /// <summary>全解锁时的进度（只用于「已全解锁 X/Y」这一列文案）。</summary>
+        public int Unlocked { get; init; }
+        public int Total { get; init; }
+
         public override string ToString() => $"{Name} ({AppId})";
+    }
+
+    /// <summary>
+    /// 一次扫描的账：全库多少款、多少款没成就数据被跳过、多少款已全解锁被跳过，
+    /// 以及「已全解锁」那一批本身（界面上的「全部显示」要用）。
+    /// </summary>
+    internal sealed class ScanStats
+    {
+        public int Candidates { get; set; }
+        public int NoAchievement { get; set; }
+        public int Complete { get; set; }
+        public List<GameEntry> Completed { get; } = new();
     }
 
     /// <summary>
@@ -40,6 +59,11 @@ namespace SAM.Batch
         }
 
         public static List<GameEntry> Scan(API.Client client, bool quickOnly, Action<int, int, int> progress, CancellationToken token)
+        {
+            return Scan(client, quickOnly, progress, token, null);
+        }
+
+        public static List<GameEntry> Scan(API.Client client, bool quickOnly, Action<int, int, int> progress, CancellationToken token, ScanStats stats)
         {
             var watch = Stopwatch.StartNew();
             var entries = new List<GameEntry>();
@@ -252,6 +276,7 @@ namespace SAM.Batch
             }
 
             var keep = new List<LibraryEntry>(resolved.Count);
+            int noAchievement = 0;
             foreach (LibraryEntry entry in resolved.Values)
             {
                 if (entry.Owned == false)
@@ -263,6 +288,7 @@ namespace SAM.Batch
                 // 没有成就的游戏列出来也解锁不了，只会把列表和进度条撑长。
                 if (entry.HasStats == false)
                 {
+                    noAchievement++;
                     continue;
                 }
 
@@ -270,9 +296,15 @@ namespace SAM.Batch
                 keep.Add(entry);
             }
 
+            if (stats != null)
+            {
+                stats.Candidates = ids.Count;
+                stats.NoAchievement = noAchievement;
+            }
+
             // 8.9.5：跳过已经全解锁的游戏。进度直接从 Steam 本地缓存读
             // （userdata\...\querycache\achievements 的 gzip JSON），不用起子进程、不联网。
-            keep = FilterByProgress(keep, progress);
+            keep = FilterByProgress(keep, progress, stats);
 
             // 名字 / 类型回写缓存（只存真正留下来的，免得缓存被 DLC 撑大）。
             // 快速模式下这次只看到几款，不能把整库的名字从缓存里抹掉——
@@ -343,7 +375,7 @@ namespace SAM.Batch
         /// 这里只读文件、不起子进程、不联网。
         /// 已经全解锁完的不列（没东西可解锁了）；本地完全没有记录的不敢乱删，保守保留。
         /// </summary>
-        private static List<LibraryEntry> FilterByProgress(List<LibraryEntry> keep, Action<int, int, int> progress)
+        private static List<LibraryEntry> FilterByProgress(List<LibraryEntry> keep, Action<int, int, int> progress, ScanStats stats)
         {
             if (keep.Count == 0)
             {
@@ -363,10 +395,30 @@ namespace SAM.Batch
                     snapshot.WorthListing == false)
                 {
                     skippedComplete++;
+
+                    if (stats != null)
+                    {
+                        stats.Completed.Add(new GameEntry
+                        {
+                            AppId = entry.AppId,
+                            Name = IsUsableName(entry.Name) == true ? entry.Name : "App " + entry.AppId.ToString(CultureInfo.InvariantCulture),
+                            HasAchievementData = true,
+                            Completed = true,
+                            Unlocked = snapshot.Unlocked,
+                            Total = snapshot.Total,
+                        });
+                    }
+
                     continue;
                 }
 
                 result.Add(entry);
+            }
+
+            if (stats != null)
+            {
+                stats.Complete = skippedComplete;
+                stats.Completed.Sort(CompareEntries);
             }
 
             progress?.Invoke(keep.Count, keep.Count, result.Count);

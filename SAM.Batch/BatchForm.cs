@@ -50,6 +50,10 @@ namespace SAM.Batch
 
         private CheckBox _quickOnlyBox;
         private CheckBox _incrementalBox;
+        private CheckBox _showAllBox;
+        private Label _countsLabel;
+        private List<GameEntry> _completed = new(); // 已全解锁（默认不列）
+        private int _candidates;                   // 该账户有成就定义的游戏总数
         private string _lastReport;
         private string _lastStatus;
 
@@ -102,7 +106,7 @@ namespace SAM.Batch
 
             _grid = new ThemedDataGridView
             {
-                Bounds = new Rectangle(24, 88, 672, 288),
+                Bounds = new Rectangle(24, 112, 672, 264),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
@@ -132,9 +136,19 @@ namespace SAM.Batch
                 Bounds = new Rectangle(24, 384, 672, 8),
             };
 
+            // 8.9.8：表格顶上直接报账 —— 全库多少、要解锁多少、已全解锁多少。
+            _countsLabel = new Label
+            {
+                Bounds = new Rectangle(24, 84, 672, 22),
+                Font = Theme.FontSmall,
+                ForeColor = Theme.TextDim,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+            };
+
             _quickOnlyBox = new CheckBox
             {
-                Bounds = new Rectangle(300, 396, 168, 24),
+                Bounds = new Rectangle(240, 396, 148, 24),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
                 BackColor = Color.Transparent,
@@ -145,7 +159,7 @@ namespace SAM.Batch
 
             _incrementalBox = new CheckBox
             {
-                Bounds = new Rectangle(476, 396, 220, 24),
+                Bounds = new Rectangle(394, 396, 158, 24),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
                 BackColor = Color.Transparent,
@@ -154,9 +168,22 @@ namespace SAM.Batch
                 Checked = true,
             };
 
+            // 8.9.8：「全部显示」——把已全解锁的那一批也铺进列表（灰着、不参与解锁）。
+            _showAllBox = new CheckBox
+            {
+                Bounds = new Rectangle(558, 396, 138, 24),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleRight,
+                Checked = false,
+                Enabled = false,
+            };
+
             _statusLabel = new Label
             {
-                Bounds = new Rectangle(24, 398, 268, 20),
+                Bounds = new Rectangle(24, 398, 212, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
@@ -229,10 +256,12 @@ namespace SAM.Batch
             Controls.Add(_subtitleLabel);
             Controls.Add(_languageButton);
             Controls.Add(_grid);
+            Controls.Add(_countsLabel);
             Controls.Add(_progress);
             Controls.Add(_statusLabel);
             Controls.Add(_quickOnlyBox);
             Controls.Add(_incrementalBox);
+            Controls.Add(_showAllBox);
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_retryButton);
@@ -250,6 +279,7 @@ namespace SAM.Batch
             _closeButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
             _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
+            _showAllBox.CheckedChanged += OnToggleShowAll;
 
             Theme.UseDarkScrollBars(this);
 
@@ -319,11 +349,14 @@ namespace SAM.Batch
 
             _scanning = true;
             _entries = null;
+            _completed = new List<GameEntry>();
+            _candidates = 0;
             _failedIds.Clear();
             _grid.Rows.Clear();
             _progress.Maximum = 1;
             _progress.Value = 0;
             SetStatus(Lang.T("batch.scanning"));
+            UpdateCounts();
             UpdateButtons();
 
             try
@@ -346,7 +379,23 @@ namespace SAM.Batch
 
             try
             {
-                _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
+                var stats = new ScanStats();
+                List<GameEntry> pending = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None, stats));
+                _entries = pending;
+                _completed = stats.Completed;
+                _candidates = stats.Candidates;
+
+                if (_showAllBox.InvokeRequired == true)
+                {
+                    BeginInvoke(new Action(() => _showAllBox.Enabled = _completed.Count > 0));
+                }
+                else
+                {
+                    _showAllBox.Enabled = _completed.Count > 0;
+                }
+
+                // 重新扫描后「已全解锁」这一批变了，勾选状态保留但列表要重铺。
+                UpdateCounts();
             }
             catch (Exception)
             {
@@ -401,11 +450,19 @@ namespace SAM.Batch
             _restoreButton.Text = Lang.T("batch.restore");
             _quickOnlyBox.Text = Lang.T("batch.quickOnly");
             _incrementalBox.Text = Lang.T("batch.incremental");
+            _showAllBox.Text = Lang.T("batch.showAll");
             _closeButton.Text = Lang.T("batch.close");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
             _languageButton.Glyph = Glyphs.Create(Glyphs.Globe, 14, Theme.TextDim);
             _languageButton.Invalidate();
+
+            UpdateCounts();
+
+            if (_running == false && _scanning == false && _showAllBox.Checked == true)
+            {
+                BuildRows();
+            }
         }
 
         private void OnPickLanguage(object sender, EventArgs e)
@@ -474,7 +531,12 @@ namespace SAM.Batch
                 if (_entries == null)
                 {
                     SetStatus(Lang.T("batch.scanning"));
-                    _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None));
+                    var stats = new ScanStats();
+                    _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None, stats));
+                    _completed = stats.Completed;
+                    _candidates = stats.Candidates;
+                    _showAllBox.Enabled = _completed.Count > 0;
+                    UpdateCounts();
                     BuildRows();
 
                     if (_entries.Count == 0)
@@ -838,11 +900,54 @@ namespace SAM.Batch
                     int index = _grid.Rows.Add(entry.Name, "");
                     entry.RowIndex = index;
                 }
+
+                // 8.9.8：「全部显示」时把已全解锁的接在末尾，结果列直接写明进度，
+                // 这些行不参与解锁（点开始只会跑 _entries 那一批）。
+                if (_showAllBox != null && _showAllBox.Checked == true)
+                {
+                    foreach (GameEntry entry in _completed)
+                    {
+                        string text = entry.Total > 0
+                            ? Lang.T("batch.resultComplete", entry.Unlocked, entry.Total)
+                            : Lang.T("batch.resultCompleteNoData");
+
+                        int index = _grid.Rows.Add(entry.Name, text);
+                        entry.RowIndex = index;
+                        _grid.Rows[index].DefaultCellStyle.ForeColor = Theme.TextDim;
+                    }
+                }
             }
             finally
             {
                 _grid.ResumeLayout();
             }
+        }
+
+        /// <summary>顶部的账：全库多少款、待解锁多少款、已全解锁多少款。</summary>
+        private void UpdateCounts()
+        {
+            if (_countsLabel == null || _countsLabel.IsDisposed == true)
+            {
+                return;
+            }
+
+            if (_candidates <= 0)
+            {
+                _countsLabel.Text = string.Empty;
+                return;
+            }
+
+            _countsLabel.Text = Lang.T("batch.counts", _candidates, _entries == null ? 0 : _entries.Count, _completed.Count);
+        }
+
+        private void OnToggleShowAll(object sender, EventArgs e)
+        {
+            if (_running == true || _scanning == true)
+            {
+                return;
+            }
+
+            BuildRows();
         }
 
         private void SetResult(GameEntry entry, string text)

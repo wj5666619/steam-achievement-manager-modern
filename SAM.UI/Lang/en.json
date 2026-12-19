@@ -180,8 +180,12 @@
   "batch.restoreConfirm": "Restore {0} games to their pre-unlock state? Protected achievements cannot be reverted.",
   "batch.restoreRunning": "Restoring {0}/{1} …",
   "batch.restore": "Undo this run",
-"batch.rescan": "Rescan",
+  "batch.rescan": "Rescan",
   "batch.retryFailed": "Retry failed",
   "batch.incremental": "Skip known-empty",
-  "batch.quickOnly": "Achievements only"
+  "batch.quickOnly": "Achievements only",
+  "batch.counts": "Library {0} · to unlock {1} · completed {2}",
+  "batch.showAll": "Show completed",
+  "batch.resultComplete": "Completed {0}/{1}",
+  "batch.resultCompleteNoData": "Completed"
 }

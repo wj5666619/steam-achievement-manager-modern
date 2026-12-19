@@ -180,8 +180,12 @@
   "batch.restoreConfirm": "把这次动过的 {0} 款游戏按解锁前的快照还原？受保护成就无法改回。",
   "batch.restoreRunning": "正在还原 {0}/{1} …",
   "batch.restore": "撤销本次解锁",
-"batch.rescan": "重新扫描",
+  "batch.rescan": "重新扫描",
   "batch.retryFailed": "只重试失败",
   "batch.incremental": "跳过已知无成就",
-  "batch.quickOnly": "只扫有成就的"
+  "batch.quickOnly": "只扫有成就的",
+  "batch.counts": "全库 {0} 款 · 待解锁 {1} 款 · 已全解锁 {2} 款",
+  "batch.showAll": "显示已全解锁",
+  "batch.resultComplete": "已全解锁 {0}/{1}",
+  "batch.resultCompleteNoData": "已全解锁"
 }

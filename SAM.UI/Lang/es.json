@@ -180,8 +180,12 @@
   "batch.restoreConfirm": "¿Restaurar {0} juegos al estado previo al desbloqueo? Los logros protegidos no se pueden revertir.",
   "batch.restoreRunning": "Restaurando {0}/{1} …",
   "batch.restore": "Deshacer esta sesión",
-"batch.rescan": "Reescanear",
+  "batch.rescan": "Reescanear",
   "batch.retryFailed": "Reintentar fallos",
   "batch.incremental": "Omitir vacíos",
-  "batch.quickOnly": "Solo con logros"
+  "batch.quickOnly": "Solo con logros",
+  "batch.counts": "Biblioteca {0} · por desbloquear {1} · completados {2}",
+  "batch.showAll": "Mostrar completados",
+  "batch.resultComplete": "Completado {0}/{1}",
+  "batch.resultCompleteNoData": "Completado"
 }

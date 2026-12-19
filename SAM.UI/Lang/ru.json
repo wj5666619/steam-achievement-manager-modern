@@ -180,8 +180,12 @@
   "batch.restoreConfirm": "Вернуть {0} игр к состоянию до разблокировки? Защищённые достижения вернуть нельзя.",
   "batch.restoreRunning": "Восстановление {0}/{1} …",
   "batch.restore": "Отменить этот запуск",
-"batch.rescan": "Пересканировать",
+  "batch.rescan": "Пересканировать",
   "batch.retryFailed": "Повторить ошибки",
   "batch.incremental": "Пропуск пустых",
-  "batch.quickOnly": "Только с достиж."
+  "batch.quickOnly": "Только с достиж.",
+  "batch.counts": "Библиотека {0} · к открытию {1} · завершено {2}",
+  "batch.showAll": "Показать завершённые",
+  "batch.resultComplete": "Завершено {0}/{1}",
+  "batch.resultCompleteNoData": "Завершено"
 }
