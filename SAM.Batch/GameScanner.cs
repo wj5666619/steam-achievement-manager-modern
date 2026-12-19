@@ -35,6 +35,10 @@ namespace SAM.Batch
         public int Candidates { get; set; }
         public int NoAchievement { get; set; }
         public int Complete { get; set; }
+
+        /// <summary>整库累计已解锁的成就条数（只统计本地有记录的游戏）。</summary>
+        public long UnlockedSum { get; set; }
+
         public List<GameEntry> Completed { get; } = new();
     }
 
@@ -388,11 +392,19 @@ namespace SAM.Batch
 
             var result = new List<LibraryEntry>(keep.Count);
             int skippedComplete = 0;
+            long unlockedSum = 0;
 
             foreach (LibraryEntry entry in keep)
             {
-                if (progressMap.TryGetValue(entry.AppId, out AchievementSnapshot snapshot) == true &&
-                    snapshot.WorthListing == false)
+                bool known = progressMap.TryGetValue(entry.AppId, out AchievementSnapshot snapshot) == true &&
+                             snapshot.Known == true;
+
+                if (known == true)
+                {
+                    unlockedSum += snapshot.Unlocked;
+                }
+
+                if (known == true && snapshot.WorthListing == false)
                 {
                     skippedComplete++;
 
@@ -418,6 +430,7 @@ namespace SAM.Batch
             if (stats != null)
             {
                 stats.Complete = skippedComplete;
+                stats.UnlockedSum = unlockedSum;
                 stats.Completed.Sort(CompareEntries);
             }
 

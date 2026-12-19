@@ -187,5 +187,6 @@
   "batch.counts": "Library {0} · to unlock {1} · completed {2}",
   "batch.showAll": "Show completed",
   "batch.resultComplete": "Completed {0}/{1}",
-  "batch.resultCompleteNoData": "Completed"
+  "batch.resultCompleteNoData": "Completed",
+  "batch.achievements": "{0} achievements unlocked so far"
 }

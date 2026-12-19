@@ -187,5 +187,6 @@
   "batch.counts": "Библиотека {0} · к открытию {1} · завершено {2}",
   "batch.showAll": "Показать завершённые",
   "batch.resultComplete": "Завершено {0}/{1}",
-  "batch.resultCompleteNoData": "Завершено"
+  "batch.resultCompleteNoData": "Завершено",
+  "batch.achievements": "Всего открыто {0} достижений"
 }

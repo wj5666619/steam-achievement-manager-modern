@@ -54,6 +54,7 @@ namespace SAM.Batch
         private Label _countsLabel;
         private List<GameEntry> _completed = new(); // 已全解锁（默认不列）
         private int _candidates;                   // 该账户有成就定义的游戏总数
+        private long _unlockedSum;                 // 整库累计已解锁成就条数
         private string _lastReport;
         private string _lastStatus;
 
@@ -106,7 +107,7 @@ namespace SAM.Batch
 
             _grid = new ThemedDataGridView
             {
-                Bounds = new Rectangle(24, 112, 672, 264),
+                Bounds = new Rectangle(24, 126, 672, 250),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
@@ -136,10 +137,10 @@ namespace SAM.Batch
                 Bounds = new Rectangle(24, 384, 672, 8),
             };
 
-            // 8.9.8：表格顶上直接报账 —— 全库多少、要解锁多少、已全解锁多少。
+            // 8.9.8：表格顶上直接报账 —— 全库多少、要解锁多少、已全解锁多少；8.9.10 再报一行成就条数。
             _countsLabel = new Label
             {
-                Bounds = new Rectangle(24, 84, 672, 22),
+                Bounds = new Rectangle(24, 82, 672, 40),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextDim,
                 AutoSize = false,
@@ -384,6 +385,7 @@ namespace SAM.Batch
                 _entries = pending;
                 _completed = stats.Completed;
                 _candidates = stats.Candidates;
+                _unlockedSum = stats.UnlockedSum;
 
                 if (_showAllBox.InvokeRequired == true)
                 {
@@ -535,6 +537,7 @@ namespace SAM.Batch
                     _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None, stats));
                     _completed = stats.Completed;
                     _candidates = stats.Candidates;
+                    _unlockedSum = stats.UnlockedSum;
                     _showAllBox.Enabled = _completed.Count > 0;
                     UpdateCounts();
                     BuildRows();
@@ -923,7 +926,7 @@ namespace SAM.Batch
             }
         }
 
-        /// <summary>顶部的账：全库多少款、待解锁多少款、已全解锁多少款。</summary>
+        /// <summary>顶部的账：全库多少款、待解锁多少款、已全解锁多少款，以及整库成就条数。</summary>
         private void UpdateCounts()
         {
             if (_countsLabel == null || _countsLabel.IsDisposed == true)
@@ -937,7 +940,15 @@ namespace SAM.Batch
                 return;
             }
 
-            _countsLabel.Text = Lang.T("batch.counts", _candidates, _entries == null ? 0 : _entries.Count, _completed.Count);
+            string first = Lang.T("batch.counts", _candidates, _entries == null ? 0 : _entries.Count, _completed.Count);
+            if (_unlockedSum > 0)
+            {
+                _countsLabel.Text = first + Environment.NewLine + Lang.T("batch.achievements", _unlockedSum);
+            }
+            else
+            {
+                _countsLabel.Text = first;
+            }
         }
 
         private void OnToggleShowAll(object sender, EventArgs e)
@@ -1194,3 +1205,4 @@ namespace SAM.Batch
         }
     }
 }
+

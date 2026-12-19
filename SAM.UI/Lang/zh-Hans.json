@@ -187,5 +187,6 @@
   "batch.counts": "全库 {0} 款 · 待解锁 {1} 款 · 已全解锁 {2} 款",
   "batch.showAll": "显示已全解锁",
   "batch.resultComplete": "已全解锁 {0}/{1}",
-  "batch.resultCompleteNoData": "已全解锁"
+  "batch.resultCompleteNoData": "已全解锁",
+  "batch.achievements": "已累计解锁 {0} 项成就"
 }

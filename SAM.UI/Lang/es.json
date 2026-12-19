@@ -187,5 +187,6 @@
   "batch.counts": "Biblioteca {0} · por desbloquear {1} · completados {2}",
   "batch.showAll": "Mostrar completados",
   "batch.resultComplete": "Completado {0}/{1}",
-  "batch.resultCompleteNoData": "Completado"
+  "batch.resultCompleteNoData": "Completado",
+  "batch.achievements": "{0} logros desbloqueados hasta ahora"
 }
