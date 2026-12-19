@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.9.10-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.9.10-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.9.10-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.10.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.10.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.10.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.9.10-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.10.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -186,17 +186,18 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **保守兜底**：本地没有记录或读不出来时不删条目，宁可多列一款，也不把能解锁的藏起来。
 - **随时可重来（8.9.6）**：批量窗口右下角「重新扫描」会清掉本地名单缓存、按当前库重新枚举一遍；命令行等价于 `batch --headless --yes --dry-run --rescan`。
 
-#### 起点真的是「整个库」（8.9.7）
+#### 起点真的是「整个库」（8.10.0）
 
-8.9.5 的名单最后还被一次 `IsSubscribedApp` 收口，免费游戏、家庭共享、离线资料会被它误判成「没拥有」，整库只剩三百多款。8.9.7 拆掉这道口子：
+8.9.7 把 `IsSubscribedApp` 整个拆掉、直接拿「本机有成就定义」当库，结果是 373 款——那不是库，那是「有成就定义的那批」。8.10.0 把拥有关系还给 Steam：
 
-- **候选 = 本机成就定义全集**（`appcache\stats\UserGameStatsSchema_*.bin` + `appcache\achievementscache`）并上已安装（`appmanifest_*.acf`），成就定义本身就是 Valve 只下发给「库里有的游戏」的东西，直接当拥有依据。
-- **不再逐款询问拥有 / 类型**：少 2400 次 Steam 调用，也不再受免费游戏误判影响。
-- **列表仍是「只说还能解锁什么」**：本机实测 1220 款候选 → 跳过已全解锁 846 款 → 剩 373 款待办。
-- **实测**：冷扫 231 ms（枚举 20 ms + 查名字 110 ms + 进度过滤 83 ms），进程 600 ms 退出。
-- **看得见的账（8.9.8）**：表格上方一行 `全库 1220 款 · 待解锁 373 款 · 已全解锁 846 款`；右下角「显示已全解锁」把 846 款 100% 的游戏接在列表末尾，灰显且不参与解锁。
-- **真实比分（8.9.9）**：已全解锁的行写的是 `已全解锁 2880/2880`——成就总数从 `user_achievements` 载荷里的全量条目数算出来，不再是 0/0。
-- **累计解锁（8.9.10）**：报账区第二行 `已累计解锁 76,690 项成就`，把本地有记录的游戏逐款累加；拿不到总数的游戏不给分母，避免分数失真。
+- **候选**：这台机器上出现过的全部 AppID（库封面目录 + `localconfig` 玩过的 + 已安装 + 有成就定义 + 注册表），本机 3673 个。
+- **拥有**：逐款 `SteamApps008.IsSubscribedApp`（唯一权威的本地拥有关系），再按 `SteamApps001` 的 `type` 剔掉 DLC / 原声 / 工具 / 视频 / 试玩。
+- **结果**：**2777 款**真实游戏（122 款没拥有、768 款不是游戏本体）。
+- **列表 = 整个库**：顺序「待解锁 → 已全解锁 → 无成就」，后两类灰显并写明 `已全解锁 16/16` 或 `无成就`；勾「只看有成就的」/「只看待解锁」再往下折。
+- **开始解锁只跑能跑的**：有成就且未全解锁的那 1220 款才下发子进程，一款都没有时直接提示。
+- **顶部两行账**：`库内 2777 款 · 有成就 1220 款 · 待解锁 369 款 · 已全解锁 851 款` + `已累计解锁 76,954 项成就`。
+- **实测**：枚举 43 ms + 拥有/名字 160 ms + 进度标注 91 ms = 扫描 **312 ms**（名字命中缓存就不再问 IPC）。
+- **历史（8.9.7–8.9.10）**：那几版把「本机成就定义」当库、并把 `Total` 从 0 修成真实比分、加上累计条数——这些统计与比分的逻辑保留下来了，只有「谁是库」这件事被 8.10.0 换掉。
 #### 整库一键解锁（8.7.0）
 
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：

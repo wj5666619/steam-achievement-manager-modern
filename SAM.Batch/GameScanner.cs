@@ -14,6 +14,7 @@ namespace SAM.Batch
         public uint AppId { get; init; }
         public string Name { get; init; }
         public bool HasAchievementData { get; init; }
+
         public int RowIndex { get; set; } = -1;
 
         /// <summary>8.9.8：这款已经全解锁了（默认不列，勾「显示已全解锁」才铺出来）。</summary>
@@ -32,8 +33,16 @@ namespace SAM.Batch
     /// </summary>
     internal sealed class ScanStats
     {
+        /// <summary>8.10.0：库内真实游戏数（IsSubscribedApp 判定拥有 + 类型是游戏）。</summary>
         public int Candidates { get; set; }
+
+        /// <summary>其中没有成就数据的款数（列出来也解锁不了）。</summary>
         public int NoAchievement { get; set; }
+
+        /// <summary>有成就、还没全解锁的款数。</summary>
+        public int Pending { get; set; }
+
+        /// <summary>已全解锁的款数。</summary>
         public int Complete { get; set; }
 
         /// <summary>整库累计已解锁的成就条数（只统计本地有记录的游戏）。</summary>
@@ -44,14 +53,15 @@ namespace SAM.Batch
 
     /// <summary>
     /// 扫描「我 Steam 库里真实存在的游戏」：
-    /// 名单来自 SAM.UI.SteamLibrary（appcache\librarycache 的每款库内游戏目录 +
-    /// localconfig 的 apps 段 + 已安装 manifest + 有成就定义的缓存）。
+    /// 候选来自 SAM.UI.SteamLibrary（库封面目录 + localconfig 玩过的 + 已安装 manifest +
+    /// 有成就定义的缓存 + 注册表），再逐款问 SteamApps008.IsSubscribedApp 确认拥有关系，
+    /// 按 appinfo 的 type 剔掉 DLC / 原声 / 工具 / 视频 —— 剩下的就是该账户的整个库。
     ///
-    /// 速度上有三层优化（8.6.2）：
-    /// 1. 先用一次目录遍历把「本地有成就数据」的 AppID 全收出来，而不是每款游戏各查一遍磁盘；
-    ///    quickOnly 时这一步就能把绝大多数非游戏（原声、DLC、工具）挡在 Steam 调用之前。
-    /// 2. 名字 / 类型 / 是否拥有 存在 %LOCALAPPDATA%\SAM-Modern\library-cache.json，7 天内不再问 Steam。
-    /// 3. 剩下确实要问 Steam 的，用最多 3 条并行连接分片去问，而不是一条连接串行几百次。
+    /// 速度上的取舍（8.10.0）：
+    /// 1. 名单一次目录遍历拿到（4000 个上下），不逐款查磁盘。
+    /// 2. 名字优先用缓存 / 清单，只有缺名字的才多问一次 GetAppData。
+    /// 3. 拥有关系必须每轮问（这是「真实库」的唯一权威来源），用最多 4 条连接分片并行。
+    /// 4. 成就进度只读 Steam 本地缓存文件，纯磁盘、零 IPC。
     /// </summary>
     internal static class GameScanner
     {
@@ -97,21 +107,16 @@ namespace SAM.Batch
             List<uint> ids;
             long afterList;
 
-            // 8.9.7：两种模式的起点统一成「该账户的所有游戏」。
+            // 8.10.0：不再用「本机有没有成就定义」去猜库，直接问 Steam 本体。
             //
-            // 名单 = 本机有成就定义的全部 AppID（Steam 只会给库里/玩过的游戏下发成就定义，
-            // appcache\stats 下实测 1200+ 款）+ 已安装（schema 还没落盘的新装游戏）。
-            // 不再逐款问 Steam 的 IsSubscribedApp：那一步在免费游戏、家庭共享、离线资料上
-            // 会大面积误判为「没拥有」，把整个库从 1200+ 砍到 300 多款，还把扫描拖到几百毫秒。
-            // 现在整条链路只读磁盘，没有一次网络/进程调用。
+            // 候选先取这台机器上所有可能属于该账户的 AppID（库封面缓存 + localconfig 玩过的
+            // + 已安装 + 有成就定义 + 注册表见过的，实测 4000 个上下），再逐款问一次
+            // SteamApps008.IsSubscribedApp —— 这就是「该玩家 Steam 库里的真实游戏」。
+            // 类型不是 game/beta/application 的（DLC、原声、工具）当场剔掉，剩下的就是库。
             withStats = SteamLibrary.CollectLocalAchievementAppIds(steamPath) ?? new HashSet<uint>();
-
-            var candidates = new HashSet<uint>(withStats);
             localNames = SteamLibrary.CollectLocalNames(steamPath);
-            candidates.UnionWith(localNames.Keys);
 
-            ids = new List<uint>(candidates);
-            ids.Sort();
+            ids = SteamLibrary.GetCandidateAppIds(steamPath, true);
             afterList = watch.ElapsedMilliseconds;
 
             if (localNames == null)
@@ -122,25 +127,6 @@ namespace SAM.Batch
             // 缓存只读一次：既用来判断「名字够不够」，也用来填名字。
             Dictionary<uint, LibraryEntry> cache = ScanCache.Load();
 
-            if (quickOnly == true && localNames.Count == 0 && ids.Count > 0)
-            {
-                // 名字基本都在缓存里；只有缓存缺失时才去读 appmanifest，省一次文件枚举。
-                bool needNames = false;
-                foreach (uint appId in ids)
-                {
-                    if (cache.TryGetValue(appId, out LibraryEntry hit) == false || string.IsNullOrEmpty(hit.Name) == true)
-                    {
-                        needNames = true;
-                        break;
-                    }
-                }
-
-                if (needNames == true)
-                {
-                    localNames = SteamLibrary.CollectLocalNames(steamPath);
-                }
-            }
-
             long afterStats = watch.ElapsedMilliseconds;
 
             progress?.Invoke(0, ids.Count, 0);
@@ -148,28 +134,22 @@ namespace SAM.Batch
             long stamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var resolved = new Dictionary<uint, LibraryEntry>(ids.Count);
             var pending = new List<uint>(ids.Count);
+            var prefetchedNames = new Dictionary<uint, string>(ids.Count);
 
+            // 所有权必须每轮都问（玩了就退、临时共享都会变），名字能省则省：
+            // 缓存/清单里有名字的就不再为名字多问一次 Steam。
             foreach (uint appId in ids)
             {
                 if (cache.TryGetValue(appId, out LibraryEntry known) == true && string.IsNullOrEmpty(known.Name) == false)
                 {
-                    resolved[appId] = known;
+                    prefetchedNames[appId] = known.Name;
                 }
                 else if (localNames.TryGetValue(appId, out string installedName) == true && string.IsNullOrWhiteSpace(installedName) == false)
                 {
-                    // 已安装的游戏，appmanifest 里就有名字，不用再问 Steam。
-                    resolved[appId] = new LibraryEntry
-                    {
-                        AppId = appId,
-                        Name = installedName,
-                        Owned = true,
-                        HasStats = withStats.Contains(appId),
-                    };
+                    prefetchedNames[appId] = installedName;
                 }
-                else
-                {
-                    pending.Add(appId);
-                }
+
+                pending.Add(appId);
             }
 
             long afterCache = watch.ElapsedMilliseconds;
@@ -220,7 +200,8 @@ namespace SAM.Batch
                             }
 
                             uint appId = pending[index];
-                            LibraryEntry found = Query(bound, appId, quickOnly, withStats.Contains(appId));
+                            prefetchedNames.TryGetValue(appId, out string cachedName);
+                            LibraryEntry found = Query(bound, appId, quickOnly, withStats.Contains(appId), cachedName);
                             found.HasStats = withStats.Contains(appId);
 
                             if (found.Owned == false && string.IsNullOrEmpty(found.Type) == true)
@@ -279,6 +260,8 @@ namespace SAM.Batch
                 cached.HasStats = withStats.Contains(cached.AppId);
             }
 
+            // 8.10.0：列表 = 真实库全量（有成就、没成就都列，用户要的是「这个账户整个库」）。
+            // 成就进度只用来标注与统计，不再把任何一行过滤掉。
             var keep = new List<LibraryEntry>(resolved.Count);
             int noAchievement = 0;
             foreach (LibraryEntry entry in resolved.Values)
@@ -288,12 +271,9 @@ namespace SAM.Batch
                     continue;
                 }
 
-                // 8.9.5：两种模式都只留「本机有成就定义」的游戏。
-                // 没有成就的游戏列出来也解锁不了，只会把列表和进度条撑长。
                 if (entry.HasStats == false)
                 {
                     noAchievement++;
-                    continue;
                 }
 
                 entry.Stamp = stamp;
@@ -302,42 +282,13 @@ namespace SAM.Batch
 
             if (stats != null)
             {
-                stats.Candidates = ids.Count;
+                stats.Candidates = keep.Count; // 库内真实游戏数
                 stats.NoAchievement = noAchievement;
             }
 
-            // 8.9.5：跳过已经全解锁的游戏。进度直接从 Steam 本地缓存读
-            // （userdata\...\querycache\achievements 的 gzip JSON），不用起子进程、不联网。
-            keep = FilterByProgress(keep, progress, stats);
+            keep = AnnotateProgress(keep, progress, stats);
 
-            // 名字 / 类型回写缓存（只存真正留下来的，免得缓存被 DLC 撑大）。
-            // 快速模式下这次只看到几款，不能把整库的名字从缓存里抹掉——
-            // 那些名字是上次整库扫描挣来的，抹掉下次全库扫描又得重新问 Steam 几千遍。
-            if (quickOnly == true && cache.Count > 0)
-            {
-                var merged = new List<LibraryEntry>(keep);
-                var seen = new HashSet<uint>(keep.Count);
-                foreach (LibraryEntry entry in keep)
-                {
-                    seen.Add(entry.AppId);
-                }
-
-                foreach (LibraryEntry old in cache.Values)
-                {
-                    if (old.Owned == false || string.IsNullOrEmpty(old.Name) == true || seen.Contains(old.AppId) == true)
-                    {
-                        continue;
-                    }
-
-                    merged.Add(old);
-                }
-
-                ScanCache.Save(merged);
-            }
-            else
-            {
-                ScanCache.Save(keep);
-            }
+            ScanCache.Save(keep);
 
             foreach (LibraryEntry entry in keep)
             {
@@ -375,11 +326,12 @@ namespace SAM.Batch
         }
 
         /// <summary>
-        /// 按本地成就进度过滤：Steam 客户端已经把「哪款还差几条」写在自己的缓存里，
-        /// 这里只读文件、不起子进程、不联网。
-        /// 已经全解锁完的不列（没东西可解锁了）；本地完全没有记录的不敢乱删，保守保留。
+        /// 给每款游戏标注成就进度（Steam 客户端自己写在 userdata\...\querycache\achievements
+        /// 的 gzip JSON 里，只读文件、不起子进程、不联网），并统计：
+        /// 待解锁多少款、已全解锁多少款、累计已解锁多少条。
+        /// 8.10.0 起这里不再过滤任何一行 —— 库里有什么就列什么。
         /// </summary>
-        private static List<LibraryEntry> FilterByProgress(List<LibraryEntry> keep, Action<int, int, int> progress, ScanStats stats)
+        private static List<LibraryEntry> AnnotateProgress(List<LibraryEntry> keep, Action<int, int, int> progress, ScanStats stats)
         {
             if (keep.Count == 0)
             {
@@ -390,8 +342,8 @@ namespace SAM.Batch
             Dictionary<uint, AchievementSnapshot> progressMap = SteamAchievementCache.Load();
             long readMs = watch.ElapsedMilliseconds;
 
-            var result = new List<LibraryEntry>(keep.Count);
-            int skippedComplete = 0;
+            int pendingCount = 0;
+            int completeCount = 0;
             long unlockedSum = 0;
 
             foreach (LibraryEntry entry in keep)
@@ -402,11 +354,14 @@ namespace SAM.Batch
                 if (known == true)
                 {
                     unlockedSum += snapshot.Unlocked;
+                    entry.Unlocked = snapshot.Unlocked;
+                    entry.Total = snapshot.Total;
                 }
 
                 if (known == true && snapshot.WorthListing == false)
                 {
-                    skippedComplete++;
+                    completeCount++;
+                    entry.Completed = true;
 
                     if (stats != null)
                     {
@@ -424,21 +379,27 @@ namespace SAM.Batch
                     continue;
                 }
 
-                result.Add(entry);
+                // 有成就定义（本地 schema 在）但还没全解锁 = 可以解锁的款；
+                // 连成就定义都没有的，列出来但不算「待解锁」。
+                if (entry.HasStats == true)
+                {
+                    pendingCount++;
+                }
             }
 
             if (stats != null)
             {
-                stats.Complete = skippedComplete;
+                stats.Pending = pendingCount;
+                stats.Complete = completeCount;
                 stats.UnlockedSum = unlockedSum;
                 stats.Completed.Sort(CompareEntries);
             }
 
-            progress?.Invoke(keep.Count, keep.Count, result.Count);
-            Trace("progress filter: " + keep.Count + " -> " + result.Count +
-                  " (跳过已全解锁 " + skippedComplete + ")，读缓存 " + readMs + " ms");
+            progress?.Invoke(keep.Count, keep.Count, keep.Count);
+            Trace("annotate: " + keep.Count + " 款（待解锁 " + pendingCount + " / 已全解锁 " + completeCount +
+                  "），读缓存 " + readMs + " ms");
 
-            return result;
+            return keep;
         }
         /// <summary>
         /// 上次扫描的快照：只读缓存文件、不碰磁盘名单，用来让窗口一打开就把表格铺出来。
@@ -451,17 +412,17 @@ namespace SAM.Batch
 
             foreach (LibraryEntry entry in ScanCache.Load().Values)
             {
-                if (entry.HasStats == false)
+                if (entry.Owned == false)
                 {
                     continue;
                 }
 
-                // 快照也要守同一条规矩：已确认「没成就 / 全解锁完」的不铺出来，
-                // 否则窗口一打开先闪一批注定会被清掉的条目。
-                if (progressCache.TryGetValue(entry.AppId, out AchievementSnapshot known) == true &&
-                    known.WorthListing == false)
+                // 8.10.0：快照就是上次那整个库，一行不删；进度用缓存里的标注。
+                if (progressCache.TryGetValue(entry.AppId, out AchievementSnapshot known) == true && known.Known == true)
                 {
-                    continue;
+                    entry.Unlocked = known.Unlocked;
+                    entry.Total = known.Total;
+                    entry.Completed = known.WorthListing == false;
                 }
 
                 snapshot.Add(ToGameEntry(entry));
@@ -480,6 +441,9 @@ namespace SAM.Batch
                     ? entry.Name
                     : "App " + entry.AppId.ToString(CultureInfo.InvariantCulture),
                 HasAchievementData = entry.HasStats,
+                Completed = entry.Completed,
+                Unlocked = entry.Unlocked,
+                Total = entry.Total,
             };
         }
 
@@ -504,30 +468,56 @@ namespace SAM.Batch
 
         private static int CompareEntries(GameEntry a, GameEntry b)
         {
-            if (a.HasAchievementData != b.HasAchievementData)
+            // 8.10.0：整个库都列的时候，顺序就是「能动手的排最前面」——
+            // 待解锁 > 已全解锁 > 无成就，组内再按名字排。
+            int rankA = Rank(a);
+            int rankB = Rank(b);
+            if (rankA != rankB)
             {
-                return a.HasAchievementData ? -1 : 1; // 有成就数据的排前面
+                return rankA < rankB ? -1 : 1;
             }
 
             // Ordinal 排序：CurrentCulture 首次比较要加载 ICU 区域数据，实测白吃 90 ms。
             return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
         }
 
+        private static int Rank(GameEntry entry)
+        {
+            if (entry.HasAchievementData == false)
+            {
+                return 2;
+            }
+
+            return entry.Completed == true ? 1 : 0;
+        }
+
         /// <summary>
         /// 问一次 Steam：是否拥有、类型、名字。
-        /// quickOnly 进来的名单已经是「本机有成就数据」的游戏本体，拥有与类型都已确定，
-        /// 只差一个名字，所以这里只发一次调用，别白白多问两遍。
+        /// 8.10.0：候选 AppID 来自「这台机器上出现过的所有 ID」，所以拥有与否必须每款都问
+        /// （IsSubscribedApp 是唯一权威的本地拥有关系）；名字则优先用缓存/清单，省一次 IPC。
         /// </summary>
-        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly, bool hasStats)
+        private static LibraryEntry Query(API.Client client, uint appId, bool quickOnly, bool hasStats, string cachedName)
         {
-            // 8.9.7：进到这里的每一款都来自「本机有成就定义 / 已安装」，
-            // 本身就是该账户库里的游戏，不再逐款问 IsSubscribedApp
-            // （免费游戏、家庭共享会被它误判成「没拥有」，等于把整库砍掉三分之二）。
-            var entry = new LibraryEntry { AppId = appId, Owned = true };
+            var entry = new LibraryEntry { AppId = appId };
 
-            // 有成就定义的一定是游戏本体，不用再问 type：一次 IPC 换一个已知答案，
-            // 1200 款就是 1200 次白跑。
-            if (quickOnly == false && hasStats == false)
+            // 8.10.0：拥有与否直接问 Steam —— 这是「真实库」的唯一权威来源。
+            try
+            {
+                entry.Owned = client.SteamApps008.IsSubscribedApp(appId);
+            }
+            catch (Exception)
+            {
+                entry.Owned = true; // 问不到就别丢，交给真正跑的时候再判定
+            }
+
+            if (entry.Owned == false)
+            {
+                return entry;
+            }
+
+            // 类型：DLC / 原声 / 工具 / 视频 都不算「游戏」。
+            // 有成就定义的一定是游戏本体，省掉这次 IPC。
+            if (hasStats == false)
             {
                 try
                 {
@@ -542,7 +532,7 @@ namespace SAM.Batch
 
                         if (keep == false)
                         {
-                            entry.Owned = false; // DLC / 原声 / 工具，直接排除
+                            entry.Owned = false;
                             return entry;
                         }
                     }
@@ -550,6 +540,12 @@ namespace SAM.Batch
                 catch (Exception)
                 {
                 }
+            }
+
+            if (string.IsNullOrEmpty(cachedName) == false)
+            {
+                entry.Name = cachedName;
+                return entry;
             }
 
             try
@@ -583,3 +579,4 @@ namespace SAM.Batch
         }
     }
 }
+

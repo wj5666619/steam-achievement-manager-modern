@@ -121,9 +121,7 @@
   "picker.msgFailedStart": "Échec du lancement du gestionnaire de jeu.",
   "batch.title": "Tout débloquer",
   "batch.subtitle": "Débloque tous les succès autorisés, jeu par jeu ; protégés ou sans données ignorés, 8 à la fois.",
-  "batch.scanning": "Analyse des données d'achievements locales…",
   "batch.scanProgress": "Analyse {0}/{1} · {2} jeux trouvés",
-  "batch.found": "{0} jeux possédés trouvés.",
   "batch.start": "Lancer le déblocage",
   "batch.stop": "Arrêter",
   "batch.close": "Fermer",
@@ -183,10 +181,16 @@
   "batch.rescan": "Rescanner",
   "batch.retryFailed": "Réessayer les échecs",
   "batch.incremental": "Ignorer vides connus",
-  "batch.quickOnly": "Avec succès",
   "batch.counts": "Bibliothèque {0} · à débloquer {1} · terminés {2}",
   "batch.showAll": "Afficher terminés",
   "batch.resultComplete": "Terminé {0}/{1}",
   "batch.resultCompleteNoData": "Terminé",
-  "batch.achievements": "{0} succès débloqués à ce jour"
+  "batch.achievements": "{0} succès débloqués à ce jour",
+  "batch.counts2": "Bibliothèque {0} · avec succès {1} · à débloquer {2} · terminés {3}",
+  "batch.onlyPending": "À débloquer",
+  "batch.noStats": "Sans succès",
+  "batch.nothingToDo": "Plus rien à débloquer dans votre bibliothèque",
+  "batch.quickOnly": "Avec succès",
+  "batch.found": "Votre bibliothèque compte {0} jeux.",
+  "batch.scanning": "Lecture de votre bibliothèque Steam…"
 }

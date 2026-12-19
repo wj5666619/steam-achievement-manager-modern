@@ -121,9 +121,7 @@
   "picker.msgFailedStart": "Failed to start the game manager.",
   "batch.title": "Unlock every game",
   "batch.subtitle": "Unlocks every allowed achievement, game by game; protected or stat-less games skipped, 8 at a time.",
-  "batch.scanning": "Scanning local achievement data…",
   "batch.scanProgress": "Scanning {0}/{1} · {2} games found",
-  "batch.found": "Found {0} owned games.",
   "batch.start": "Start unlocking",
   "batch.stop": "Stop",
   "batch.close": "Close",
@@ -183,10 +181,16 @@
   "batch.rescan": "Rescan",
   "batch.retryFailed": "Retry failed",
   "batch.incremental": "Skip known-empty",
-  "batch.quickOnly": "Achievements only",
   "batch.counts": "Library {0} · to unlock {1} · completed {2}",
   "batch.showAll": "Show completed",
   "batch.resultComplete": "Completed {0}/{1}",
   "batch.resultCompleteNoData": "Completed",
-  "batch.achievements": "{0} achievements unlocked so far"
+  "batch.achievements": "{0} achievements unlocked so far",
+  "batch.counts2": "Library {0} · with achievements {1} · to unlock {2} · completed {3}",
+  "batch.onlyPending": "Only pending",
+  "batch.noStats": "No achievements",
+  "batch.nothingToDo": "Nothing left to unlock in your library",
+  "batch.quickOnly": "Only with achievements",
+  "batch.found": "Your library has {0} games.",
+  "batch.scanning": "Reading your Steam library…"
 }

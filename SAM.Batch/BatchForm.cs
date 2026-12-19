@@ -50,10 +50,12 @@ namespace SAM.Batch
 
         private CheckBox _quickOnlyBox;
         private CheckBox _incrementalBox;
-        private CheckBox _showAllBox;
+        private CheckBox _onlyPendingBox;
         private Label _countsLabel;
-        private List<GameEntry> _completed = new(); // 已全解锁（默认不列）
-        private int _candidates;                   // 该账户有成就定义的游戏总数
+        private List<GameEntry> _completed = new(); // 已全解锁（列表里灰显）
+        private int _candidates;                   // 该账户 Steam 库里的真实游戏数
+        private int _pendingCount;                 // 有成就、还没全解锁
+        private int _noStatsCount;                 // 库里没有成就数据的款数
         private long _unlockedSum;                 // 整库累计已解锁成就条数
         private string _lastReport;
         private string _lastStatus;
@@ -169,8 +171,8 @@ namespace SAM.Batch
                 Checked = true,
             };
 
-            // 8.9.8：「全部显示」——把已全解锁的那一批也铺进列表（灰着、不参与解锁）。
-            _showAllBox = new CheckBox
+            // 8.10.0：列表默认就是整个库，「只看待解锁」把已全解锁/无成就的折掉。
+            _onlyPendingBox = new CheckBox
             {
                 Bounds = new Rectangle(558, 396, 138, 24),
                 FlatStyle = FlatStyle.Flat,
@@ -179,7 +181,6 @@ namespace SAM.Batch
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
                 Checked = false,
-                Enabled = false,
             };
 
             _statusLabel = new Label
@@ -262,7 +263,7 @@ namespace SAM.Batch
             Controls.Add(_statusLabel);
             Controls.Add(_quickOnlyBox);
             Controls.Add(_incrementalBox);
-            Controls.Add(_showAllBox);
+            Controls.Add(_onlyPendingBox);
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_retryButton);
@@ -280,7 +281,7 @@ namespace SAM.Batch
             _closeButton.Click += (sender, e) => Close();
             _languageButton.Click += OnPickLanguage;
             _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
-            _showAllBox.CheckedChanged += OnToggleShowAll;
+            _onlyPendingBox.CheckedChanged += OnToggleShowAll;
 
             Theme.UseDarkScrollBars(this);
 
@@ -385,16 +386,9 @@ namespace SAM.Batch
                 _entries = pending;
                 _completed = stats.Completed;
                 _candidates = stats.Candidates;
+                _pendingCount = stats.Pending;
+                _noStatsCount = stats.NoAchievement;
                 _unlockedSum = stats.UnlockedSum;
-
-                if (_showAllBox.InvokeRequired == true)
-                {
-                    BeginInvoke(new Action(() => _showAllBox.Enabled = _completed.Count > 0));
-                }
-                else
-                {
-                    _showAllBox.Enabled = _completed.Count > 0;
-                }
 
                 // 重新扫描后「已全解锁」这一批变了，勾选状态保留但列表要重铺。
                 UpdateCounts();
@@ -452,7 +446,7 @@ namespace SAM.Batch
             _restoreButton.Text = Lang.T("batch.restore");
             _quickOnlyBox.Text = Lang.T("batch.quickOnly");
             _incrementalBox.Text = Lang.T("batch.incremental");
-            _showAllBox.Text = Lang.T("batch.showAll");
+            _onlyPendingBox.Text = Lang.T("batch.onlyPending");
             _closeButton.Text = Lang.T("batch.close");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
@@ -461,7 +455,7 @@ namespace SAM.Batch
 
             UpdateCounts();
 
-            if (_running == false && _scanning == false && _showAllBox.Checked == true)
+            if (_running == false && _scanning == false && _onlyPendingBox.Checked == true)
             {
                 BuildRows();
             }
@@ -537,8 +531,9 @@ namespace SAM.Batch
                     _entries = await Task.Run(() => GameScanner.Scan(_client, _quickOnly, OnScanProgress, System.Threading.CancellationToken.None, stats));
                     _completed = stats.Completed;
                     _candidates = stats.Candidates;
+                    _pendingCount = stats.Pending;
+                    _noStatsCount = stats.NoAchievement;
                     _unlockedSum = stats.UnlockedSum;
-                    _showAllBox.Enabled = _completed.Count > 0;
                     UpdateCounts();
                     BuildRows();
 
@@ -549,19 +544,35 @@ namespace SAM.Batch
                     }
                 }
 
-                // 「只重试失败」：把这一轮的名单缩到上次失败的那些，行号还沿用表格原来的行。
-                List<GameEntry> work = _entries;
+                // 8.10.0：列表是整个库，但真正能解锁的只有「有成就定义 + 还没全解锁」的那些；
+                // 没有成就的跑子进程只会空转，已全解锁的跑了也没意义。
+                List<GameEntry> work = new List<GameEntry>(_entries.Count);
+                foreach (GameEntry entry in _entries)
+                {
+                    if (entry.HasAchievementData == true && entry.Completed == false)
+                    {
+                        work.Add(entry);
+                    }
+                }
+
+                if (work.Count == 0)
+                {
+                    SetStatus(Lang.T("batch.nothingToDo"));
+                    return;
+                }
+
                 if (_retryOnly == true)
                 {
-                    work = new List<GameEntry>(_failedIds.Count);
-                    foreach (GameEntry entry in _entries)
+                    var retry = new List<GameEntry>(_failedIds.Count);
+                    foreach (GameEntry entry in work)
                     {
                         if (_failedIds.Contains(entry.AppId) == true)
                         {
-                            work.Add(entry);
+                            retry.Add(entry);
                         }
                     }
 
+                    work = retry;
                     if (work.Count == 0)
                     {
                         SetStatus(Lang.T("batch.retryNone"));
@@ -894,28 +905,46 @@ namespace SAM.Batch
                 return;
             }
 
-            // 几百行一行行 Add 会明显卡；挂起布局再一次性铺进去。
+            bool onlyPending = _onlyPendingBox != null && _onlyPendingBox.Checked == true;
+            bool skipNoStats = onlyPending || _quickOnly;
+
+            // 上千行一行行 Add 会明显卡；挂起布局再一次性铺进去。
             _grid.SuspendLayout();
             try
             {
                 foreach (GameEntry entry in _entries)
                 {
-                    int index = _grid.Rows.Add(entry.Name, "");
-                    entry.RowIndex = index;
-                }
-
-                // 8.9.8：「全部显示」时把已全解锁的接在末尾，结果列直接写明进度，
-                // 这些行不参与解锁（点开始只会跑 _entries 那一批）。
-                if (_showAllBox != null && _showAllBox.Checked == true)
-                {
-                    foreach (GameEntry entry in _completed)
+                    // 8.10.0：列表 = 整个库。已全解锁、无成就的也在，只是结果列先写明状态；
+                    // 勾「只看待解锁」时把这两类折掉。
+                    if (skipNoStats == true && entry.HasAchievementData == false)
                     {
-                        string text = entry.Total > 0
+                        entry.RowIndex = -1;
+                        continue;
+                    }
+
+                    if (onlyPending == true && entry.Completed == true)
+                    {
+                        entry.RowIndex = -1;
+                        continue;
+                    }
+
+                    string text = string.Empty;
+                    if (entry.Completed == true)
+                    {
+                        text = entry.Total > 0
                             ? Lang.T("batch.resultComplete", entry.Unlocked, entry.Total)
                             : Lang.T("batch.resultCompleteNoData");
+                    }
+                    else if (entry.HasAchievementData == false)
+                    {
+                        text = Lang.T("batch.noStats");
+                    }
 
-                        int index = _grid.Rows.Add(entry.Name, text);
-                        entry.RowIndex = index;
+                    int index = _grid.Rows.Add(entry.Name, text);
+                    entry.RowIndex = index;
+
+                    if (entry.Completed == true || entry.HasAchievementData == false)
+                    {
                         _grid.Rows[index].DefaultCellStyle.ForeColor = Theme.TextDim;
                     }
                 }
@@ -924,9 +953,11 @@ namespace SAM.Batch
             {
                 _grid.ResumeLayout();
             }
+
+            UpdateCounts();
         }
 
-        /// <summary>顶部的账：全库多少款、待解锁多少款、已全解锁多少款，以及整库成就条数。</summary>
+        /// <summary>顶部的账：库内多少款、有成就多少款、待解锁多少款、已全解锁多少款，以及累计成就条数。</summary>
         private void UpdateCounts()
         {
             if (_countsLabel == null || _countsLabel.IsDisposed == true)
@@ -940,7 +971,7 @@ namespace SAM.Batch
                 return;
             }
 
-            string first = Lang.T("batch.counts", _candidates, _entries == null ? 0 : _entries.Count, _completed.Count);
+            string first = Lang.T("batch.counts2", _candidates, _candidates - _noStatsCount, _pendingCount, _completed.Count);
             if (_unlockedSum > 0)
             {
                 _countsLabel.Text = first + Environment.NewLine + Lang.T("batch.achievements", _unlockedSum);

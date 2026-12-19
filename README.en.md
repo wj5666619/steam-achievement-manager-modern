@@ -32,9 +32,11 @@ The exe is **not code-signed**, so SmartScreen shows "Unknown publisher" on firs
 
 ## What it does
 
-- **Whole library in one click.** Scans your real Steam library (librarycache + localconfig + app manifests, filtered
-  by app type so DLC / soundtracks / tools are dropped), then unlocks game by game. Protected achievements and games
-  without stats are skipped with a reason — the run never stops on one bad title.
+- **Whole library in one click.** Enumerates every AppID that exists on this machine (librarycache + localconfig +
+  manifests + achievement schemas + registry), asks Steam `IsSubscribedApp` for each one, and drops DLC / soundtracks /
+  tools / videos by app type — what's left is your actual library (2777 games on our test box, scanned in ~300 ms).
+  The list shows every owned game (pending → completed → no achievements) and only the actionable ones are dispatched.
+  Protected achievements and games without stats are skipped with a reason — the run never stops on one bad title.
 - **Crash-safe batches.** Progress is journalled in `batch-state.json`: stop or lose power, next run continues. Games
   confirmed to have no achievement data are skipped for 30 days; "retry failed" only re-runs failures.
 - **Snapshot & undo.** Before writing, each game gets a state snapshot (last 5 kept). Undo the whole run from the batch

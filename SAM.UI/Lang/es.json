@@ -121,9 +121,7 @@
   "picker.msgFailedStart": "No se pudo iniciar el gestor del juego.",
   "batch.title": "Desbloquear todo",
   "batch.subtitle": "Desbloquea todos los logros permitidos, juego por juego; protegidos o sin datos omitidos, 8 a la vez.",
-  "batch.scanning": "Analizando los datos de logros locales…",
   "batch.scanProgress": "Analizando {0}/{1} · {2} juegos encontrados",
-  "batch.found": "Se encontraron {0} juegos.",
   "batch.start": "Empezar",
   "batch.stop": "Detener",
   "batch.close": "Cerrar",
@@ -183,10 +181,16 @@
   "batch.rescan": "Reescanear",
   "batch.retryFailed": "Reintentar fallos",
   "batch.incremental": "Omitir vacíos",
-  "batch.quickOnly": "Solo con logros",
   "batch.counts": "Biblioteca {0} · por desbloquear {1} · completados {2}",
   "batch.showAll": "Mostrar completados",
   "batch.resultComplete": "Completado {0}/{1}",
   "batch.resultCompleteNoData": "Completado",
-  "batch.achievements": "{0} logros desbloqueados hasta ahora"
+  "batch.achievements": "{0} logros desbloqueados hasta ahora",
+  "batch.counts2": "Biblioteca {0} · con logros {1} · por desbloquear {2} · completados {3}",
+  "batch.onlyPending": "Solo pendientes",
+  "batch.noStats": "Sin logros",
+  "batch.nothingToDo": "No queda nada por desbloquear en tu biblioteca",
+  "batch.quickOnly": "Solo con logros",
+  "batch.found": "Tu biblioteca tiene {0} juegos.",
+  "batch.scanning": "Leyendo tu biblioteca de Steam…"
 }

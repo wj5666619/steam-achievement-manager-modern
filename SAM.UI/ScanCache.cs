@@ -17,6 +17,14 @@ namespace SAM.UI
         public bool Owned { get; set; } = true;
         public bool HasStats { get; set; }
         public long Stamp { get; set; }
+
+        /// <summary>8.10.0：这款已经全解锁（扫描时标注，缓存里不参与判断）。</summary>
+        public bool Completed { get; set; }
+
+        /// <summary>标注用的进度（已解锁/总数）。</summary>
+        public int Unlocked { get; set; }
+
+        public int Total { get; set; }
     }
 
     /// <summary>
