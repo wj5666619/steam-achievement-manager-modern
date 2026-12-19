@@ -600,6 +600,7 @@ namespace SAM.Batch
                 int done = 0;
                 int next = -1;
                 var lines = new string[_entries.Count];
+                var allDone = new List<uint>();
                 var gate = new object();
 
                 // 每款游戏都要单独起一个子进程（Steam 的 AppID 是进程级的），
@@ -619,7 +620,8 @@ namespace SAM.Batch
                                 return;
                             }
 
-                            GameEntry entry = _entries[index];
+                            // 只跑能跑的那些（work 已过滤），行号沿用它自己在表格里的位置。
+                            GameEntry entry = work[index];
                             InvokeUi(() => SetResult(entry, Lang.T("batch.resultRunning")));
 
                             // 增量：上次已经确认「没有成就数据 / 不是自己的」，30 天内别再白拉一个子进程。
@@ -664,6 +666,10 @@ namespace SAM.Batch
                                         skipped++;
                                     }
 
+                                    // 全是受保护成就 = 本工具没有可写的了，一并算「已全解锁」侧，
+                                    // 免得下次又起一遍子进程。
+                                    entry.Completed = true;
+                                    allDone.Add(entry.AppId);
                                     text = Lang.T("batch.resultProtected");
                                     break;
 
@@ -673,7 +679,21 @@ namespace SAM.Batch
                                         skipped++;
                                     }
 
-                                    text = Lang.T("batch.resultEmpty");
+                                    // 子进程说「一条都没得写」= 这款其实已经全解锁了，界面上就地标掉。
+                                    entry.Completed = true;
+                                    allDone.Add(entry.AppId);
+                                    text = Lang.T("batch.resultAllDone");
+                                    break;
+
+                                case "refused":
+                                    lock (gate)
+                                    {
+                                        skipped++;
+                                    }
+
+                                    entry.Completed = true;
+                                    allDone.Add(entry.AppId);
+                                    text = Lang.T("batch.resultRefused", result.ProtectedSkipped);
                                     break;
 
                                 case "not-owned":
@@ -682,6 +702,10 @@ namespace SAM.Batch
                                         skipped++;
                                     }
 
+                                    // 扫描说拥有、子进程却拿不到统计（试玩结束 / 已下架 / 撤权）：
+                                    // 本工具对它无能为力，记成「已处理」，别每次重跑。
+                                    entry.Completed = true;
+                                    allDone.Add(entry.AppId);
                                     text = Lang.T("batch.resultNotOwned");
                                     break;
 
@@ -696,6 +720,20 @@ namespace SAM.Batch
 
                                         kind = "empty";
                                         text = Lang.T("batch.resultNoSchema");
+                                        break;
+                                    }
+
+                                    if (result.Message != null &&
+                                        result.Message.StartsWith("exit 3", StringComparison.OrdinalIgnoreCase) == true)
+                                    {
+                                        // 子进程连 Steam 都初始化不了（试玩 / 已撤权的测试版）：跳过，不算失败
+                                        lock (gate)
+                                        {
+                                            skipped++;
+                                        }
+
+                                        kind = "unsupported";
+                                        text = Lang.T("batch.resultUnsupported");
                                         break;
                                     }
 
@@ -756,6 +794,13 @@ namespace SAM.Batch
                 await Task.WhenAll(jobs).ConfigureAwait(true);
 
                 _state.Save();
+
+                // 「一条都没得写」的结论写回名单缓存：下次扫描直接算已全解锁。
+                if (allDone.Count > 0)
+                {
+                    ScanCache.MarkCompleted(allDone);
+                    UpdateCounts();
+                }
 
                 string summary = Lang.T("batch.summary", ok, skipped, failed, unlockedTotal);
                 SetStatus(summary);
@@ -971,7 +1016,21 @@ namespace SAM.Batch
                 return;
             }
 
-            string first = Lang.T("batch.counts2", _candidates, _candidates - _noStatsCount, _pendingCount, _completed.Count);
+            int completed = 0;
+            int pending = 0;
+            foreach (GameEntry entry in _entries)
+            {
+                if (entry.Completed == true)
+                {
+                    completed++;
+                }
+                else if (entry.HasAchievementData == true)
+                {
+                    pending++;
+                }
+            }
+
+            string first = Lang.T("batch.counts2", _candidates, _candidates - _noStatsCount, pending, completed);
             if (_unlockedSum > 0)
             {
                 _countsLabel.Text = first + Environment.NewLine + Lang.T("batch.achievements", _unlockedSum);

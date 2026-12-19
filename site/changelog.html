@@ -44,6 +44,18 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.10.1</h2>
+    <div class="date">2026-12-19 · 让「开始解锁」真的解锁</div>
+    <ul>
+      <li><b>单条被拒不再拖垮整款</b>：<code>SetAchievement</code> 失败就跳过那条继续写，全军覆没才报「Steam 拒绝写入 N 项」。</li>
+      <li><b>修了名单错位</b>：只下发可执行子集时循环取错列表，跑 A 标 B。</li>
+      <li><b>试玩/测试版</b>（子进程 exit 3）归为跳过，不再算失败。</li>
+      <li><b>结论落盘</b>：<code>empty / protected / refused / not-owned</code> 写进 <code>completed.json</code>，重新扫描也不丢；行内文案改成「已无可解锁」。</li>
+      <li><b>旧账本清零</b>：探针时代几千条 <code>not-owned</code> 假结论作废，不再把该跑的游戏跳掉。</li>
+      <li><b>实测</b>：74 款解锁 2185 项、57 款全受保护、253 款本来就 100%；再扫 <code>待处理 0 · 已全解锁 1376 · 累计 83,192</code>。</li>
+    </ul>
+  </section>
+  <section class="rel">
     <h2>8.10.0</h2>
     <div class="date">2026-12-19 · 真正的 Steam 库</div>
     <ul>

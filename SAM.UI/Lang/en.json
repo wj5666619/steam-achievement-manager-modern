@@ -172,7 +172,6 @@
   "update.cli.installFailedSize": "Install failed: the new exe has an unexpected size, rolled back to the previous version.",
   "update.cli.installFailedStart": "Install failed: the new version would not start, rolled back to the previous version.",
   "update.cli.updated": "Updated to {0}, starting the new version…",
-  "batch.resultKnownEmpty": "Skipped (no achievements last time)",
   "batch.retryNone": "Nothing failed to retry.",
   "batch.restoreDone": "Restored {0} games.",
   "batch.restoreConfirm": "Restore {0} games to their pre-unlock state? Protected achievements cannot be reverted.",
@@ -184,13 +183,17 @@
   "batch.counts": "Library {0} · to unlock {1} · completed {2}",
   "batch.showAll": "Show completed",
   "batch.resultComplete": "Completed {0}/{1}",
-  "batch.resultCompleteNoData": "Completed",
   "batch.achievements": "{0} achievements unlocked so far",
-  "batch.counts2": "Library {0} · with achievements {1} · to unlock {2} · completed {3}",
   "batch.onlyPending": "Only pending",
   "batch.noStats": "No achievements",
   "batch.nothingToDo": "Nothing left to unlock in your library",
   "batch.quickOnly": "Only with achievements",
   "batch.found": "Your library has {0} games.",
-  "batch.scanning": "Reading your Steam library…"
+  "batch.scanning": "Reading your Steam library…",
+  "batch.counts2": "Library {0} · with achievements {1} · to process {2} · completed {3}",
+  "batch.resultAllDone": "Already fully unlocked",
+  "batch.resultRefused": "Steam refused {0} writes, skipped",
+  "batch.resultKnownEmpty": "Checked before, skipped",
+  "batch.resultUnsupported": "Steam cannot load this title (demo/beta), skipped",
+  "batch.resultCompleteNoData": "Nothing left to unlock"
 }

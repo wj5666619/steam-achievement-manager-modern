@@ -172,7 +172,6 @@
   "update.cli.installFailedSize": "Error de instalación: el nuevo exe tiene un tamaño anómalo, se revirtió a la versión anterior.",
   "update.cli.installFailedStart": "Error de instalación: la nueva versión no arranca, se revirtió a la versión anterior.",
   "update.cli.updated": "Actualizado a {0}, iniciando la nueva versión…",
-  "batch.resultKnownEmpty": "Omitido (sin logros la última vez)",
   "batch.retryNone": "No hay fallos que reintentar.",
   "batch.restoreDone": "{0} juegos restaurados.",
   "batch.restoreConfirm": "¿Restaurar {0} juegos al estado previo al desbloqueo? Los logros protegidos no se pueden revertir.",
@@ -184,13 +183,17 @@
   "batch.counts": "Biblioteca {0} · por desbloquear {1} · completados {2}",
   "batch.showAll": "Mostrar completados",
   "batch.resultComplete": "Completado {0}/{1}",
-  "batch.resultCompleteNoData": "Completado",
   "batch.achievements": "{0} logros desbloqueados hasta ahora",
-  "batch.counts2": "Biblioteca {0} · con logros {1} · por desbloquear {2} · completados {3}",
   "batch.onlyPending": "Solo pendientes",
   "batch.noStats": "Sin logros",
   "batch.nothingToDo": "No queda nada por desbloquear en tu biblioteca",
   "batch.quickOnly": "Solo con logros",
   "batch.found": "Tu biblioteca tiene {0} juegos.",
-  "batch.scanning": "Leyendo tu biblioteca de Steam…"
+  "batch.scanning": "Leyendo tu biblioteca de Steam…",
+  "batch.counts2": "Biblioteca {0} · con logros {1} · por procesar {2} · completados {3}",
+  "batch.resultAllDone": "Ya está todo desbloqueado",
+  "batch.resultRefused": "Steam rechazó {0} escrituras",
+  "batch.resultKnownEmpty": "Ya comprobado, omitido",
+  "batch.resultUnsupported": "Steam no puede cargar este título (demo/beta), omitido",
+  "batch.resultCompleteNoData": "Nada por desbloquear"
 }

@@ -172,7 +172,6 @@
   "update.cli.installFailedSize": "Échec de l'installation : taille du nouvel exe anormale, retour à la version précédente.",
   "update.cli.installFailedStart": "Échec de l'installation : la nouvelle version ne démarre pas, retour à la version précédente.",
   "update.cli.updated": "Mis à jour vers {0}, démarrage de la nouvelle version…",
-  "batch.resultKnownEmpty": "Ignoré (vide la dernière fois)",
   "batch.retryNone": "Aucun échec à réessayer.",
   "batch.restoreDone": "{0} jeux restaurés.",
   "batch.restoreConfirm": "Restaurer {0} jeux à leur état d'avant le déverrouillage ? Les succès protégés ne peuvent pas être rétablis.",
@@ -184,13 +183,17 @@
   "batch.counts": "Bibliothèque {0} · à débloquer {1} · terminés {2}",
   "batch.showAll": "Afficher terminés",
   "batch.resultComplete": "Terminé {0}/{1}",
-  "batch.resultCompleteNoData": "Terminé",
   "batch.achievements": "{0} succès débloqués à ce jour",
-  "batch.counts2": "Bibliothèque {0} · avec succès {1} · à débloquer {2} · terminés {3}",
   "batch.onlyPending": "À débloquer",
   "batch.noStats": "Sans succès",
   "batch.nothingToDo": "Plus rien à débloquer dans votre bibliothèque",
   "batch.quickOnly": "Avec succès",
   "batch.found": "Votre bibliothèque compte {0} jeux.",
-  "batch.scanning": "Lecture de votre bibliothèque Steam…"
+  "batch.scanning": "Lecture de votre bibliothèque Steam…",
+  "batch.counts2": "Bibliothèque {0} · avec succès {1} · à traiter {2} · terminés {3}",
+  "batch.resultAllDone": "Déjà entièrement débloqué",
+  "batch.resultRefused": "Steam a refusé {0} écritures",
+  "batch.resultKnownEmpty": "Déjà vérifié, ignoré",
+  "batch.resultUnsupported": "Steam ne peut pas charger ce titre (démo/bêta), ignoré",
+  "batch.resultCompleteNoData": "Plus rien à débloquer"
 }

@@ -111,6 +111,10 @@ namespace SAM.UI
                         Name = value.TryGetProperty("name", out JsonElement nameElement) == true ? nameElement.GetString() : null,
                         Type = value.TryGetProperty("type", out JsonElement typeElement) == true ? typeElement.GetString() : null,
                         Owned = value.TryGetProperty("owned", out JsonElement ownedElement) == false || ownedElement.GetBoolean() == true,
+                        HasStats = value.TryGetProperty("hasStats", out JsonElement statsElement) == true && statsElement.GetBoolean() == true,
+                        Completed = value.TryGetProperty("completed", out JsonElement completedElement) == true && completedElement.GetBoolean() == true,
+                        Unlocked = value.TryGetProperty("unlocked", out JsonElement unlockedElement) == true ? unlockedElement.GetInt32() : 0,
+                        Total = value.TryGetProperty("total", out JsonElement totalElement) == true ? totalElement.GetInt32() : 0,
                         Stamp = stamp,
                     };
                 }
@@ -122,6 +126,102 @@ namespace SAM.UI
 
             return map;
         }
+
+        /// <summary>
+        /// 8.10.1：子进程确认「一条都没得写」= 这款已经全解锁。结论单独存一份
+        /// （`completed.json`），「重新扫描」清名单缓存时不会把它一起清掉。
+        /// </summary>
+        public static void MarkCompleted(IEnumerable<uint> appIds)
+        {
+            if (appIds == null)
+            {
+                return;
+            }
+
+            var wanted = new HashSet<uint>(appIds);
+            if (wanted.Count == 0)
+            {
+                return;
+            }
+
+            Dictionary<uint, long> done = LoadCompleted();
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            foreach (uint appId in wanted)
+            {
+                done[appId] = now;
+            }
+
+            SaveCompleted(done);
+        }
+
+        /// <summary>读「已确认全解锁」的 AppID 集合（不吃 TTL：解锁了就不会退回去）。</summary>
+        public static Dictionary<uint, long> LoadCompleted()
+        {
+            var map = new Dictionary<uint, long>();
+            string path = CompletedPath;
+            if (string.IsNullOrEmpty(path) == true || File.Exists(path) == false)
+            {
+                return map;
+            }
+
+            try
+            {
+                using var stream = File.OpenRead(path);
+                using var document = JsonDocument.Parse(stream);
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                {
+                    if (uint.TryParse(property.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == true)
+                    {
+                        map[appId] = property.Value.ValueKind == JsonValueKind.Number ? property.Value.GetInt64() : 0;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                map.Clear();
+            }
+
+            return map;
+        }
+
+        private static void SaveCompleted(Dictionary<uint, long> map)
+        {
+            try
+            {
+                string path = CompletedPath;
+                string directory = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(directory) == false && Directory.Exists(directory) == false)
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                var builder = new System.Text.StringBuilder(32 + map.Count * 24);
+                builder.Append('{');
+                bool first = true;
+                foreach (KeyValuePair<uint, long> pair in map)
+                {
+                    if (first == false)
+                    {
+                        builder.Append(',');
+                    }
+
+                    first = false;
+                    builder.Append('"').Append(pair.Key.ToString(CultureInfo.InvariantCulture)).Append("\":").Append(pair.Value.ToString(CultureInfo.InvariantCulture));
+                }
+
+                builder.Append('}');
+                File.WriteAllText(path, builder.ToString());
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        public static string CompletedPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SAM-Modern",
+            "completed.json");
 
         /// <summary>写回缓存；失败就当没缓存，不打扰用户。</summary>
         public static void Save(IEnumerable<LibraryEntry> entries)
@@ -163,6 +263,22 @@ namespace SAM.UI
                     builder.Append("\"name\":").Append(Quote(entry.Name)).Append(',');
                     builder.Append("\"type\":").Append(Quote(entry.Type)).Append(',');
                     builder.Append("\"owned\":").Append(entry.Owned == true ? "true" : "false").Append(',');
+                    builder.Append("\"hasStats\":").Append(entry.HasStats == true ? "true" : "false").Append(',');
+                    if (entry.Completed == true)
+                    {
+                        builder.Append("\"completed\":true,");
+                    }
+
+                    if (entry.Unlocked > 0)
+                    {
+                        builder.Append("\"unlocked\":").Append(entry.Unlocked.ToString(CultureInfo.InvariantCulture)).Append(',');
+                    }
+
+                    if (entry.Total > 0)
+                    {
+                        builder.Append("\"total\":").Append(entry.Total.ToString(CultureInfo.InvariantCulture)).Append(',');
+                    }
+
                     builder.Append("\"stamp\":").Append(entry.Stamp.ToString(CultureInfo.InvariantCulture));
                     builder.Append('}');
                 }

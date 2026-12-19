@@ -172,7 +172,6 @@
   "update.cli.installFailedSize": "Не удалось установить: неверный размер нового exe, выполнен откат к предыдущей версии.",
   "update.cli.installFailedStart": "Не удалось установить: новая версия не запускается, выполнен откат к предыдущей версии.",
   "update.cli.updated": "Обновлено до {0}, запуск новой версии…",
-  "batch.resultKnownEmpty": "Пропущено (в прошлый раз без достижений)",
   "batch.retryNone": "Нет ошибок для повтора.",
   "batch.restoreDone": "Восстановлено игр: {0}.",
   "batch.restoreConfirm": "Вернуть {0} игр к состоянию до разблокировки? Защищённые достижения вернуть нельзя.",
@@ -184,13 +183,17 @@
   "batch.counts": "Библиотека {0} · к открытию {1} · завершено {2}",
   "batch.showAll": "Показать завершённые",
   "batch.resultComplete": "Завершено {0}/{1}",
-  "batch.resultCompleteNoData": "Завершено",
   "batch.achievements": "Всего открыто {0} достижений",
-  "batch.counts2": "Библиотека {0} · с достижениями {1} · к открытию {2} · завершено {3}",
   "batch.onlyPending": "Только к открытию",
   "batch.noStats": "Без достижений",
   "batch.nothingToDo": "В библиотеке больше нечего открывать",
   "batch.quickOnly": "Только с достижениями",
   "batch.found": "В библиотеке {0} игр.",
-  "batch.scanning": "Чтение библиотеки Steam…"
+  "batch.scanning": "Чтение библиотеки Steam…",
+  "batch.counts2": "Библиотека {0} · с достижениями {1} · к обработке {2} · завершено {3}",
+  "batch.resultAllDone": "Уже всё открыто",
+  "batch.resultRefused": "Steam отклонил {0} записей",
+  "batch.resultKnownEmpty": "Уже проверено, пропущено",
+  "batch.resultUnsupported": "Steam не может загрузить эту игру (демо/бета), пропущено",
+  "batch.resultCompleteNoData": "Нечего открывать"
 }

@@ -1,24 +1,24 @@
 {
-  "version": "8.10.0",
-  "tag": "v8.10.0",
+  "version": "8.10.1",
+  "tag": "v8.10.1",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.10.0：扫描改为直接问 Steam（IsSubscribedApp + 类型过滤），列表就是这个账户真实的整个库；实测 2777 款、扫描约 300 ms。",
-  "sha256": "d9a151285303e4cbe79778b741aefe01f01a30b36cb5d0199751c421b27b630a",
-  "bytes": 41250163,
+  "notes": "修复「开始解锁」几乎全是跳过：单条被拒不再拖垮整款、修名单错位、试玩版归为跳过、结论落盘不再反复白跑。",
+  "sha256": "0b33746ee7ce8949fda8bffb645c78387915a432e3c70e8e7b8426960d4fac93",
+  "bytes": 41251699,
   "downloads": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86.zip"
   ],
-  "sha256Lite": "be1f204728f4b635bb4021984ef3cdb3b23065a36837167d098aec277ea51f82",
-  "bytesLite": 683536,
+  "sha256Lite": "1926a8a53b26d66212a1d059eb423bfdc676ddc454df276cfa22ec871948329b",
+  "bytesLite": 685099,
   "downloadsLite": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86-fd.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86-fd.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86-fd.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86-fd.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.0/SAM-Modern-8.10.0-win-x86-fd.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86-fd.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86-fd.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86-fd.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86-fd.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.10.1/SAM-Modern-8.10.1-win-x86-fd.zip"
   ]
 }

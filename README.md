@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.10.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.10.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.10.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.10.1-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.10.1-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.10.1-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.10.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.10.1-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -198,6 +198,17 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **顶部两行账**：`库内 2777 款 · 有成就 1220 款 · 待解锁 369 款 · 已全解锁 851 款` + `已累计解锁 76,954 项成就`。
 - **实测**：枚举 43 ms + 拥有/名字 160 ms + 进度标注 91 ms = 扫描 **312 ms**（名字命中缓存就不再问 IPC）。
 - **历史（8.9.7–8.9.10）**：那几版把「本机成就定义」当库、并把 `Total` 从 0 修成真实比分、加上累计条数——这些统计与比分的逻辑保留下来了，只有「谁是库」这件事被 8.10.0 换掉。
+#### 开始解锁真的会解锁（8.10.1）
+
+8.10.0 列全了库，但按下「开始解锁」几乎全是跳过、0 款解锁。8.10.1 修的是执行链路：
+
+- **单条被拒不再拖垮整款**：`SetAchievement` 失败就记一笔、继续写下一条；能写的照样写，全部被拒才报「Steam 拒绝写入 N 项」。
+- **修名单错位**：只下发「有成就 + 未全解锁」子集时，循环却按原始列表取元素（跑 A 标 B）。
+- **试玩 / 测试版**（子进程 exit 3）归为跳过，不算失败。
+- **结论落盘**：`empty / protected / refused / not-owned` 写进 `%LOCALAPPDATA%\SAM-Modern\completed.json`，「重新扫描」也不清，下次直接算已无可解锁。
+- **旧账本清零**：探针时代留下的几千条 `not-owned` 假结论在加载时作废。
+- **实测**：1376 款有成就的库 → 74 款解锁 **2185 项**成就、57 款全受保护、253 款早就 100%；再扫 `待处理 0 款 · 已全解锁 1376 款 · 累计解锁 83,192 项`。
+
 #### 整库一键解锁（8.7.0）
 
 以前批量窗口默认只列「本机已经缓存过成就数据」的少数几款，库里其余游戏根本不出现。8.7.0 改成**默认列整库**，点「开始解锁」就把整个库过一遍：

@@ -71,8 +71,9 @@ namespace SAM.Game
                 }
 
                 // RequestUserStats 落到「不属于自己 / 已下架」的 App 上，Steam 要十几秒才回失败。
-                // 批量跑几千款时这是纯粹的空等，6 秒止损。
-                if (this._statsArrived == false && clock.ElapsedMilliseconds > 6000)
+                // 8.10.1：批量端现在只下发「扫描确认拥有」的游戏，6 秒对首次拉 stats 偏紧，
+                // 放宽到 10 秒；真没回应也不会无限等。
+                if (this._statsArrived == false && clock.ElapsedMilliseconds > 10000)
                 {
                     this.Finish("not-owned", 0, 0, null, null);
                 }
@@ -162,6 +163,7 @@ namespace SAM.Game
 
             int changed = 0;
             int protectedSkipped = 0;
+            int refused = 0;
             int total = 0;
 
             foreach (AchievementDefinition definition in this._definitions)
@@ -189,10 +191,12 @@ namespace SAM.Game
                     continue;
                 }
 
+                // 8.10.1：Steam 拒绝单条写入（部分共享 / 服务端托管的成就）不该把整款判失败，
+                // 记一笔、继续下一条，能写的照样写。
                 if (this._client.SteamUserStats.SetAchievement(definition.Id, true) == false)
                 {
-                    this.Finish("failed", 0, protectedSkipped, "set-achievement", backup);
-                    return;
+                    refused++;
+                    continue;
                 }
 
                 changed++;
@@ -200,6 +204,12 @@ namespace SAM.Game
 
             if (changed == 0)
             {
+                if (refused > 0)
+                {
+                    this.Finish("refused", 0, protectedSkipped + refused, "refused", backup);
+                    return;
+                }
+
                 string result = total > 0 && protectedSkipped > 0 ? "protected" : "empty";
                 this.Finish(result, 0, protectedSkipped, null, backup);
                 return;
@@ -211,7 +221,7 @@ namespace SAM.Game
                 return;
             }
 
-            this.Finish("ok", changed, protectedSkipped, null, backup);
+            this.Finish("ok", changed, protectedSkipped + refused, null, backup);
         }
 
         private void RunRestore(string path)

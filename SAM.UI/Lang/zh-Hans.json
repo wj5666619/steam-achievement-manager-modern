@@ -172,7 +172,6 @@
   "update.cli.installFailedSize": "安装失败：新 exe 体积异常，已回滚到旧版本。",
   "update.cli.installFailedStart": "安装失败：新版本启动不起来，已回滚到旧版本。",
   "update.cli.updated": "已更新到 {0}，正在启动新版本…",
-  "batch.resultKnownEmpty": "上次没有成就，已跳过",
   "batch.retryNone": "没有需要重试的失败项。",
   "batch.restoreDone": "已还原 {0} 款游戏。",
   "batch.restoreConfirm": "把这次动过的 {0} 款游戏按解锁前的快照还原？受保护成就无法改回。",
@@ -184,13 +183,17 @@
   "batch.counts": "全库 {0} 款 · 待解锁 {1} 款 · 已全解锁 {2} 款",
   "batch.showAll": "显示已全解锁",
   "batch.resultComplete": "已全解锁 {0}/{1}",
-  "batch.resultCompleteNoData": "已全解锁",
   "batch.achievements": "已累计解锁 {0} 项成就",
-  "batch.counts2": "库内 {0} 款 · 有成就 {1} 款 · 待解锁 {2} 款 · 已全解锁 {3} 款",
   "batch.onlyPending": "只看待解锁",
   "batch.noStats": "无成就",
   "batch.nothingToDo": "库里已经没有可解锁的游戏了",
   "batch.quickOnly": "只看有成就的",
   "batch.found": "你的库里有 {0} 款游戏。",
-  "batch.scanning": "正在读取你的 Steam 库…"
+  "batch.scanning": "正在读取你的 Steam 库…",
+  "batch.counts2": "库内 {0} 款 · 有成就 {1} 款 · 待处理 {2} 款 · 已全解锁 {3} 款",
+  "batch.resultAllDone": "已全部解锁，无需处理",
+  "batch.resultRefused": "Steam 拒绝写入 {0} 项，已跳过",
+  "batch.resultKnownEmpty": "此前已确认无需处理，已跳过",
+  "batch.resultUnsupported": "Steam 无法加载这款（试玩/测试版），已跳过",
+  "batch.resultCompleteNoData": "已无可解锁"
 }

@@ -124,6 +124,12 @@ namespace SAM.Batch
             var work = new List<GameEntry>(all.Count);
             foreach (GameEntry entry in all)
             {
+                // 8.10.1：列表是整个库，但只有「有成就 + 没全解锁」的值得起子进程。
+                if (options.OnlyFailed == false && (entry.HasAchievementData == false || entry.Completed == true))
+                {
+                    continue;
+                }
+
                 if (options.OnlyFailed == true && failedIds.Contains(entry.AppId) == false)
                 {
                     continue;
@@ -204,6 +210,13 @@ namespace SAM.Batch
                             kind = "empty";
                         }
 
+                        if (string.Equals(kind, "failed", StringComparison.OrdinalIgnoreCase) == true &&
+                            result.Message != null &&
+                            result.Message.StartsWith("exit 3", StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            kind = "unsupported";
+                        }
+
                         lock (gate)
                         {
                             switch (kind)
@@ -254,6 +267,26 @@ namespace SAM.Batch
             };
 
             Console.WriteLine($"完成：{ok} 款解锁 · {skipped} 款跳过 · {failed} 款失败 · 共 {unlockedTotal} 项成就 · {report.ElapsedSeconds} s");
+
+            // 8.10.1：把「已经没有可写的了」的结论落盘，下次扫描不再把它们算进待处理。
+            var finishedIds = new List<uint>();
+            foreach (BatchRow row in rows)
+            {
+                if (row == null)
+                {
+                    continue;
+                }
+
+                if (row.Result == "empty" || row.Result == "protected" || row.Result == "refused" || row.Result == "not-owned")
+                {
+                    finishedIds.Add(row.AppId);
+                }
+            }
+
+            if (finishedIds.Count > 0)
+            {
+                SAM.UI.ScanCache.MarkCompleted(finishedIds);
+            }
 
             if (string.IsNullOrWhiteSpace(options.ReportPath) == false)
             {

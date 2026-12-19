@@ -258,6 +258,13 @@ namespace SAM.Batch
             foreach (LibraryEntry cached in resolved.Values)
             {
                 cached.HasStats = withStats.Contains(cached.AppId);
+
+                // 8.10.1：上一轮子进程确认过「已全解锁」的，别因为 Steam 没写进度缓存又当成待办。
+                if (cache.TryGetValue(cached.AppId, out LibraryEntry remembered) == true &&
+                    remembered.Completed == true)
+                {
+                    cached.Completed = true;
+                }
             }
 
             // 8.10.0：列表 = 真实库全量（有成就、没成就都列，用户要的是「这个账户整个库」）。
@@ -340,6 +347,7 @@ namespace SAM.Batch
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
             Dictionary<uint, AchievementSnapshot> progressMap = SteamAchievementCache.Load();
+            Dictionary<uint, long> confirmedDone = ScanCache.LoadCompleted();
             long readMs = watch.ElapsedMilliseconds;
 
             int pendingCount = 0;
@@ -358,9 +366,26 @@ namespace SAM.Batch
                     entry.Total = snapshot.Total;
                 }
 
+                // 8.10.1：子进程亲自确认过「已经没有可写的了」，这份结论优先于 Steam 那份
+                // 可能没更新的进度缓存。
+                if (confirmedDone.ContainsKey(entry.AppId) == true)
+                {
+                    entry.Completed = true;
+                    if (entry.HasStats == true)
+                    {
+                        completeCount++;
+                    }
+
+                    continue;
+                }
+
                 if (known == true && snapshot.WorthListing == false)
                 {
-                    completeCount++;
+                    if (entry.HasStats == true)
+                    {
+                        completeCount++;
+                    }
+
                     entry.Completed = true;
 
                     if (stats != null)

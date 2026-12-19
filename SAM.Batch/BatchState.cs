@@ -62,6 +62,25 @@ namespace SAM.Batch
                 }
 
                 state.Games ??= new Dictionary<string, BatchRecord>(StringComparer.Ordinal);
+
+                // 8.10.1：旧版本用「子进程探针」判拥有，探针大面积超时，账本里留着几千条
+                // not-owned 的假结论，会把真正该跑的游戏也按「已知无成就」跳掉。
+                // 现在拥有关系由 GameScanner 直接问 Steam，这类旧结论一律作废。
+                var stale = new List<string>();
+                foreach (KeyValuePair<string, BatchRecord> pair in state.Games)
+                {
+                    if (pair.Value != null &&
+                        string.Equals(pair.Value.Result, "not-owned", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        stale.Add(pair.Key);
+                    }
+                }
+
+                foreach (string key in stale)
+                {
+                    state.Games.Remove(key);
+                }
+
                 return state;
             }
             catch (Exception)
@@ -115,6 +134,8 @@ namespace SAM.Batch
             }
 
             if (string.Equals(record.Result, "empty", StringComparison.OrdinalIgnoreCase) == false &&
+                string.Equals(record.Result, "unsupported", StringComparison.OrdinalIgnoreCase) == false &&
+                string.Equals(record.Result, "refused", StringComparison.OrdinalIgnoreCase) == false &&
                 string.Equals(record.Result, "not-owned", StringComparison.OrdinalIgnoreCase) == false)
             {
                 return false;
