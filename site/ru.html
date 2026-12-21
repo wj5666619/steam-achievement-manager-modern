@@ -70,7 +70,7 @@
     <tr><th>Пакет</th><th>Размер</th><th>Когда использовать</th></tr>
     <tr>
       <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.16.0-win-x86.zip">SAM-Modern-8.16.0-win-x86.zip</a></td>
-      <td>≈41 МБ</td>
+      <td>≈26 МБ</td>
       <td>Самодостаточный одиночный exe. Ничего дополнительно ставить не нужно — рекомендуется.</td>
     </tr>
     <tr>
@@ -80,7 +80,7 @@
     </tr>
     <tr>
       <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.16.0-source.zip">SAM-Modern-8.16.0-source.zip</a></td>
-      <td>≈4 МБ</td>
+      <td>≈1,1 МБ</td>
       <td>Полные исходники. Сборка: <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
@@ -90,7 +90,7 @@
   <h2>Что изменила ветка 8.9</h2>
   <ul>
     <li>Пакетный режим без окна: пик памяти на игру <b>138,6 → 113,6 МБ</b>, время на игру <b>1269 → 855 мс</b>.</li>
-    <li>Пакет обновления выбирается по форме установки: лёгкая установка тянет 0,7 МБ, полная — 41 МБ.</li>
+    <li>Пакет обновления выбирается по форме установки: лёгкая установка тянет 0,7 МБ, полная — 26 МБ.</li>
     <li>Контрольная сумма для каждого пакета (<code>site/version.json</code> содержит <code>sha256</code> / <code>bytes</code> для обеих форм).</li>
     <li>Единственный источник манифеста: jsDelivr, raw и все прокси читают один файл — зеркало больше не может показать устаревшую версию.</li>
     <li>Диагностический журнал в <code>%LOCALAPPDATA%\SAM-Modern\logs\app-ГГГГММДД.log</code>, хранится семь дней.</li>
