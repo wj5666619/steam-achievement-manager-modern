@@ -44,6 +44,15 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.16.0</h2>
+    <div class="date">2026-12-21 · 再瘦 6 MB、常驻内存再降一档</div>
+    <ul>
+      <li><b>单文件包 36.4 → 31.1 MB</b>（下载 zip 26.1 MB）：打包时再摘掉 25 个永远不加载的运行时程序集——调试器/DI、VB 与 <code>Microsoft.CSharp</code>、CodeDom、<code>XDocument</code>、邮件/HttpListener/QUIC 等用不到的网络分支。</li>
+      <li><b>常驻内存</b>：关掉后台并发 GC；选择器封面改成<b>只取看得见的行</b>（原来等于整库预载），并给图片列表加 900 张上限。挂时长窗口 168.5 → 154.6 MB，私有内存 104 → 90 MB。</li>
+      <li>踩坑记录：<code>System.Diagnostics.DiagnosticSource</code> 不能摘，否则启动器一开就崩（<code>PictureBox</code> 静态构造会建 <code>HttpClientHandler</code>）。</li>
+      <li>七个角色全部真机回归：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。</li>
+    </ul>
+
     <h2>8.15.0</h2>
     <div class="date">2026-12-21 · 自定义游戏名更好用</div>
     <ul>

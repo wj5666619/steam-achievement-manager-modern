@@ -42,9 +42,41 @@
                                  or '%(Filename)%(Extension)' == 'System.Private.DataContractSerialization.dll'
                                  or '%(Filename)%(Extension)' == 'System.Data.Common.dll'
                                  or '%(Filename)%(Extension)' == 'System.Private.Xml.dll'
-                                 or '%(Filename)%(Extension)' == 'System.Linq.Expressions.dll'" />
+                                 or '%(Filename)%(Extension)' == 'System.Linq.Expressions.dll'
+                                 or '%(Filename)%(Extension)' == 'mscordaccore.dll'
+                                 or '%(Filename)%(Extension)' == 'mscordbi.dll'
+                                 or '%(Filename)%(Extension)' == 'clretwrc.dll'
+                                 or '%(Filename)%(Extension)' == 'clrgc.dll'
+                                 or '%(Filename)%(Extension)' == 'Microsoft.VisualBasic.Core.dll'
+                                 or '%(Filename)%(Extension)' == 'System.DirectoryServices.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Diagnostics.EventLog.Messages.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Linq.Parallel.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Security.Cryptography.Pkcs.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Transactions.Local.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.HttpListener.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.Mail.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Threading.Tasks.Dataflow.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Security.Cryptography.Xml.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Private.Xml.Linq.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.Requests.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.Quic.dll'
+                                 or '%(Filename)%(Extension)' == 'msquic.dll'
+                                 or '%(Filename)%(Extension)' == 'System.CodeDom.dll'
+                                 or '%(Filename)%(Extension)' == 'System.ComponentModel.Annotations.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Diagnostics.EventLog.dll'
+                                 or '%(Filename)%(Extension)' == 'Microsoft.CSharp.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Collections.Immutable.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Reflection.Metadata.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Configuration.ConfigurationManager.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Runtime.Numerics.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Text.Encoding.CodePages.dll'" />
     </ItemGroup>
-    <Message Importance="high" Text="体积优化：摘掉设计器 / PDB / DataContract / System.Data.Common，剩余 @(_FilesToBundle->Count()) 个文件进包" />
+    <!-- 调试器辅助（mscordaccore* / mscordbi）只在挂调试器时才会用到，SAM 永远不需要 -->
+    <ItemGroup>
+      <_FilesToBundle Remove="@(_FilesToBundle)"
+                      Condition="$([System.String]::Copy('%(Filename)').StartsWith('mscordaccore'))" />
+    </ItemGroup>
+    <Message Importance="high" Text="体积优化：摘掉设计器 / 调试器 / VB / 目录服务 / 邮件 / QUIC 等未使用程序集，剩余 @(_FilesToBundle->Count()) 个文件进包" />
   </Target>
 </Project>
 

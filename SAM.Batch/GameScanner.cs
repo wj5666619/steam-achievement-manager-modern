@@ -36,7 +36,7 @@ namespace SAM.Batch
         /// <summary>8.10.0：库内真实游戏数（IsSubscribedApp 判定拥有 + 类型是游戏）。</summary>
         public int Candidates { get; set; }
 
-        /// <summary>其中没有成就数据的款数（列出来也解锁不了）。</summary>
+        /// <summary>其中有成就数据的款数（列出来也解锁不了）。</summary>
         public int NoAchievement { get; set; }
 
         /// <summary>有成就、还没全解锁的款数。</summary>

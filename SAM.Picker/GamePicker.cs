@@ -42,6 +42,9 @@ namespace SAM.Picker
     {
         private const int LvmGetTopIndex = 0x1027;
 
+        // 封面图在 ImageList 里的条目上限（约 900 × 38 KB ≈ 34 MB），超过就不再加新图，避免整库预载吃内存
+        private const int MaxCovers = 900;
+
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
@@ -142,7 +145,6 @@ namespace SAM.Picker
             }
 
             game.Name = this._SteamClient.SteamApps001.GetAppData(game.Id, "name");
-            this.EnsureCover(game);
         }
 
         private void SetStatus(string text)
@@ -403,6 +405,12 @@ namespace SAM.Picker
         private void EnsureCover(GameInfo info)
         {
             if (info.ImageIndex > 0)
+            {
+                return;
+            }
+
+            // 8.16.0 内存上限：一张封面在 ImageList 里约占 38 KB，滚很久也不让它无限涨。
+            if (this._LogoImageList.Images.Count >= MaxCovers)
             {
                 return;
             }

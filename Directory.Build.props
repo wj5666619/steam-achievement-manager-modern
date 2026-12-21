@@ -17,14 +17,17 @@
     <Authors>Gibbed</Authors>
     <Product>Steam Achievement Manager</Product>
     <Copyright>Copyright © Gibbed 2019–2026 · Modernized fork</Copyright>
-    <Version>8.15.0</Version>
-    <AssemblyVersion>8.15.0.0</AssemblyVersion>
-    <FileVersion>8.15.0.0</FileVersion>
+    <Version>8.16.0</Version>
+    <AssemblyVersion>8.16.0.0</AssemblyVersion>
+    <FileVersion>8.16.0.0</FileVersion>
     <RepositoryUrl>https://github.com/wj5666619/steam-achievement-manager-modern</RepositoryUrl>
     <RepositoryType>Git</RepositoryType>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- 关闭仅与分析器/旧框架相关的告警噪音 -->
     <NoWarn>$(NoWarn);CA1416;SYSLIB0014;WFO1000</NoWarn>
+    <!-- 内存优化（8.16.0）：工作台/客户端类 UI 不需要后台并发 GC 线程，关掉可省常驻内存与启动抖动 -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 </Project>
 

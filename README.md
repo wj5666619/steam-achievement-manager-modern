@@ -15,7 +15,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 > 1. 如果觉得这个项目有用，请在 GitHub 上点个 Star 支持一下 → [项目主页](https://github.com/wj5666619/steam-achievement-manager-modern)
 > 2. Bug 反馈与交流群：🐧 QQ **1090095824** ・ ✈️ 电报群 [t.me/wj5666619](https://t.me/wj5666619)
 
-从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 46 MB；另有一个约 1 MB 的轻量包，需装 .NET 10 桌面运行时），靠第一条参数切换角色。
+从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 31 MB；另有一个约 1 MB 的轻量包，需装 .NET 10 桌面运行时），靠第一条参数切换角色。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
 
@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.15.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.15.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.15.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.16.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.16.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.16.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.15.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.16.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -208,10 +208,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **改名与别名（8.15.0）**：列表任意一行右键 → `重命名…`（`F2` 同效）/ `恢复库内原名` / `复制 AppID` / `删除这条自定义` / `清空全部自定义`。库内游戏也能直接起别名；改名窗口留空＝用 AppID，最多 60 字。悬停名字显示 `#AppID`（自定义行同时带库内原名）。
 - **注意**：AppID 是进程级的，所以一款一个子进程；`停止` 会立刻杀掉当前子进程（这一款不足一分钟的部分通常不计）。
 
-#### 体积：44.0 → 36.4 MB（8.13.0）
+#### 体积与内存：44.0 → 31.1 MB（8.13.0 → 8.16.0）
 
-- WinForms 明确不支持 `PublishTrimmed`（`NETSDK1175`），所以没走裁剪；改在**单文件打包清单算完之后**摘掉六个一次都用不到的运行时程序集：`System.Windows.Forms.Design`、`Microsoft.DiaSymReader.Native.x86`、`System.Private.DataContractSerialization`、`System.Data.Common`、`System.Private.Xml`、`System.Linq.Expressions`。
-- 五个角色全部回归过：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。
+- WinForms 明确不支持 `PublishTrimmed`（`NETSDK1175`），所以没走裁剪；改在**单文件打包清单算完之后**摘掉用不到的运行时程序集 —— 8.13.0 先摘 6 个（44.0 → 36.4 MB），8.16.0 再摘 25 个（36.4 → 31.1 MB，zip 26.1 MB）：调试器/DI（`mscordaccore*`、`mscordbi`、`clrgc`、`clretwrc`）、老技术栈（VB、`Microsoft.CSharp`、`CodeDom`、`XDocument`、`ConfigurationManager`）、网络里用不到的分支（Mail、HttpListener、QUIC/msquic、HttpWebRequest、Pkcs、Cryptography.Xml）等。
+- **`System.Diagnostics.DiagnosticSource` 必须留**：`PictureBox` 的静态构造会建 `HttpClientHandler`，摘了启动器直接 `TypeInitializationException`。
+- **常驻内存**：`ConcurrentGarbageCollection=false`（桌面工具不需要后台 GC 线程）+ 选择器封面改成「只取可视行」（原来是收到一款游戏的 `AppDataChanged` 就排队取封面，等于整库预载），`ImageList` 加 900 张硬上限。挂时长窗口 168.5 → 154.6 MB、私有内存 104 → 90 MB。
+- 所有角色全部回归过：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。
 - 还嫌大就走轻量包（~700 KB + .NET 10 桌面运行时）。
 
 #### 第二轮打磨：少等、好点（8.12.0）
@@ -424,7 +426,7 @@ SAM-Modern/
 # 编译
 dotnet build SAM.sln -c Release
 
-# 发布：一个 SAM.exe（约 44 MB，内含 .NET 运行时）
+# 发布：一个 SAM.exe（约 31 MB，内含 .NET 运行时）
 dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dist
 ```
 
@@ -458,7 +460,7 @@ dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dis
 
 ## 七、已知说明
 
-- 单文件 `SAM.exe` 约 **43.9 MB**（内含 .NET 10 运行时）。单文件包里的原生库首次运行会解压到临时目录，启动比目录版略慢一两秒。
+- 单文件 `SAM.exe` 约 **31.1 MB**（内含 .NET 10 运行时）。单文件包里的原生库首次运行会解压到临时目录，启动比目录版略慢一两秒。
 - 若目标机器已装 x86 版 .NET 10 桌面运行时，可 `--self-contained false` 得到几百 KB 的产物。
 - 批量解锁只处理 Steam 本地 `appcache\stats` 里有成就定义的游戏；部分在线服务型游戏由服务端校验，本地提交可能被服务器忽略，这与原版 SAM 行为一致。
 - 启动器靠进程名 `steam` 与注册表判断状态，属于只读检测；判断失误不影响手动启动。

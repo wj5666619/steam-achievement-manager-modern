@@ -2,6 +2,32 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.16.0 — 2026-12-21 · 再瘦 6 MB、常驻内存再降一档
+
+> 这一版只做两件事：让包更小、让进程更省内存。界面、功能、协议都没动。
+
+**体积：36.4 → 31.1 MB（zip 33.4 → 26.1 MB）**
+- 单文件打包清单里再摘掉 25 个「一次都不会加载」的运行时程序集，分三组：
+  - 调试器/诊断：`mscordaccore*`、`mscordbi`、`clretwrc`、`clrgc`（只在挂调试器或换 GC 时才用）。
+  - 老技术栈：`Microsoft.VisualBasic.Core`、`Microsoft.CSharp`（SAM 不用 VB、不用 `dynamic`）、`System.CodeDom`、`System.ComponentModel.Annotations`、`System.Private.Xml.Linq`（不读 XML）、`System.Configuration.ConfigurationManager`。
+  - 网络/服务里用不到的分支：`System.Net.Mail`、`System.Net.HttpListener`、`System.Net.Quic` + `msquic`（HTTP/3）、`System.Net.Requests`、`System.Security.Cryptography.Pkcs`、`System.Security.Cryptography.Xml`、`System.Transactions.Local`、`System.Threading.Tasks.Dataflow`、`System.Linq.Parallel`、`System.DirectoryServices`、`System.Diagnostics.EventLog*`、`System.Reflection.Metadata`、`System.Collections.Immutable`、`System.Runtime.Numerics`、`System.Text.Encoding.CodePages`。
+- 一次踩坑记录（留着别再试）：`System.Diagnostics.DiagnosticSource` **不能摘**。`System.Windows.Forms.PictureBox` 的静态构造会先建 `HttpClientHandler` → `HttpConnectionSettings`，缺这个程序集启动器会以 `TypeInitializationException` 直接崩。
+- 未裁剪（`PublishTrimmed` 在 WinForms 上仍是 NETSDK1175），所以体积靠这份白名单逐步逼近，每次删完都要真机跑一遍全部角色。
+
+**内存**
+- **关掉并发 GC**：`ConcurrentGarbageCollection=false`。桌面小工具不需要后台 GC 线程，常驻内存直接掉一档。
+- **封面不再整库预载**：选择器以前每收到一款游戏的 `AppDataChanged` 就去排队取封面，等于把整个库的图都塞进 `ImageList`。现在只在**画到可视区域时**取（`DrawItem` 里按行判断），并给 `ImageList` 加了 900 张的硬上限，滚再久也不会无限涨。
+- 实测（同一台机器、同一份库、静置后读数）：
+
+| 角色 | 8.15.0 工作集 / 私有 | 8.16.0 工作集 / 私有 |
+| --- | --- | --- |
+| 启动器 | 130.5 / 64.3 MB | 131.9 / 63.3 MB |
+| 选择器 | 139.4 / 74.2 MB | 137.6 / 72.7 MB |
+| 挂时长 | 168.5 / 104.0 MB | **154.6 / 90.0 MB**（−14 / −14 MB） |
+| 成就管理器 | 130.4 / 61.5 MB | 132.1 / 62.9 MB |
+
+**验证**：启动器、选择器、`game 730`、挂时长、`batch --headless --dry-run`（2777 款 / 134 ms，与 8.15.0 一致）、`update`（已是最新）全部真机跑过，无异常。
+
 ## 8.15.0 — 2026-12-21 · 自定义游戏名更好用
 
 - **右键菜单**（列表任意一行）：`重命名…` / `恢复库内原名` / `复制 AppID` / `删除这条自定义` / `清空全部自定义（n）`。库内的游戏也能直接起别名，不用再走「自定义」那三个框。
