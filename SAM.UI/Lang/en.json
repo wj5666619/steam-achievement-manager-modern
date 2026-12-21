@@ -241,5 +241,20 @@
   "idle.customTag": "custom",
   "idle.customNeedId": "Fill in an AppID first.",
   "idle.customAdded": "Added \"{0}\".",
-  "idle.customRemoved": "Custom entry removed."
+  "idle.customRemoved": "Custom entry removed.",
+  "idle.customBadId": "Cannot read that AppID — use digits or a Steam store link.",
+  "idle.menu.rename": "Rename…",
+  "idle.menu.restore": "Restore library name",
+  "idle.menu.copyId": "Copy AppID",
+  "idle.menu.remove": "Remove this custom entry",
+  "idle.menu.clear": "Clear custom",
+  "idle.menu.clearCount": "Clear all custom ({0})",
+  "idle.rename.title": "Rename",
+  "idle.rename.label": "Display name (blank = AppID)",
+  "idle.ok": "OK",
+  "idle.cancel": "Cancel",
+  "idle.copied": "AppID {0} copied.",
+  "idle.renamed": "Renamed to \"{0}\".",
+  "idle.restored": "Restored library name \"{0}\".",
+  "idle.cleared": "Cleared {0} custom entries."
 }

@@ -241,5 +241,20 @@
   "idle.customTag": "perso.",
   "idle.customNeedId": "Indiquez un AppID.",
   "idle.customAdded": "« {0} » ajouté.",
-  "idle.customRemoved": "Entrée perso. supprimée."
+  "idle.customRemoved": "Entrée perso. supprimée.",
+  "idle.customBadId": "AppID illisible — chiffres ou lien Steam.",
+  "idle.menu.rename": "Renommer…",
+  "idle.menu.restore": "Nom d'origine",
+  "idle.menu.copyId": "Copier l'AppID",
+  "idle.menu.remove": "Supprimer cette entrée",
+  "idle.menu.clear": "Vider les perso",
+  "idle.menu.clearCount": "Vider tous les perso ({0})",
+  "idle.rename.title": "Renommer",
+  "idle.rename.label": "Nom affiché (vide = AppID)",
+  "idle.ok": "OK",
+  "idle.cancel": "Annuler",
+  "idle.copied": "AppID {0} copié.",
+  "idle.renamed": "Renommé en « {0} ».",
+  "idle.restored": "Nom d'origine « {0} » restauré.",
+  "idle.cleared": "{0} entrées perso. supprimées."
 }

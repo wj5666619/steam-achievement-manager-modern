@@ -11,6 +11,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -32,6 +33,12 @@ namespace SAM.Idle
         private readonly TextBox _customIdBox;
         private readonly TextBox _customNameBox;
         private readonly RoundedButton _addButton;
+        private ContextMenuStrip _menu;
+        private ToolStripMenuItem _renameItem;
+        private ToolStripMenuItem _restoreItem;
+        private ToolStripMenuItem _copyItem;
+        private ToolStripMenuItem _removeItem;
+        private ToolStripMenuItem _clearItem;
         private readonly HashSet<TextBox> _hintBoxes = new();
         private readonly NumericUpDown _minutesBox;
         private readonly CheckBox _loopBox;
@@ -410,12 +417,14 @@ namespace SAM.Idle
                     {
                         e.Handled = true;
                         e.SuppressKeyPress = true;
-                        _custom.RemoveAll(item => item.AppId == removeId);
-                        _picked.Remove(removeId);
-                        SaveSettings();
-                        BuildRows();
-                        _statusLabel.Text = Lang.T("idle.customRemoved");
+                        RemoveCustom(removeId);
                     }
+                }
+                else if (e.KeyCode == Keys.F2 && _running == false && _grid.CurrentRow != null && _grid.CurrentRow.Tag is uint renameId)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    PromptRename(renameId);
                 }
                 else if (e.KeyCode == Keys.Space && _running == false && _grid.Focused == true && _grid.CurrentRow != null)
                 {
@@ -440,7 +449,211 @@ namespace SAM.Idle
             Theme.UseDarkScrollBars(this);
             Theme.EnableDarkFrame(this);
 
+            BuildMenu();
+            _grid.CellMouseDown += (sender, e) =>
+            {
+                if (e.Button == MouseButtons.Right && e.RowIndex >= 0)
+                {
+                    _grid.CurrentCell = _grid.Rows[e.RowIndex].Cells[Math.Max(0, e.ColumnIndex)];
+                    _grid.Rows[e.RowIndex].Selected = true;
+                }
+            };
+
             Shown += (sender, e) => Reload();
+        }
+
+        /// <summary>右键菜单：改名 / 恢复原名 / 复制 AppID / 删除自定义。</summary>
+        private void BuildMenu()
+        {
+            _menu = new ContextMenuStrip
+            {
+                Renderer = new DarkToolStripRenderer(),
+                BackColor = Theme.SurfaceAlt,
+                ForeColor = Theme.Text,
+                ShowImageMargin = false,
+            };
+
+            _renameItem = new ToolStripMenuItem(Lang.T("idle.menu.rename"));
+            _restoreItem = new ToolStripMenuItem(Lang.T("idle.menu.restore"));
+            _copyItem = new ToolStripMenuItem(Lang.T("idle.menu.copyId"));
+            _removeItem = new ToolStripMenuItem(Lang.T("idle.menu.remove"));
+            _clearItem = new ToolStripMenuItem(Lang.T("idle.menu.clear"));
+
+            _renameItem.Click += (sender, e) => RunOnSelected(appId => PromptRename(appId));
+            _restoreItem.Click += (sender, e) => RunOnSelected(appId => PromptRename(appId, true));
+            _copyItem.Click += (sender, e) => RunOnSelected(appId =>
+            {
+                try
+                {
+                    Clipboard.SetText(appId.ToString(CultureInfo.InvariantCulture));
+                    _statusLabel.Text = Lang.T("idle.copied", appId);
+                }
+                catch (Exception)
+                {
+                }
+            });
+            _removeItem.Click += (sender, e) => RunOnSelected(RemoveCustom);
+            _clearItem.Click += (sender, e) => ClearCustom();
+
+            _menu.Items.Add(_renameItem);
+            _menu.Items.Add(_restoreItem);
+            _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add(_copyItem);
+            _menu.Items.Add(_removeItem);
+            _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add(_clearItem);
+            _menu.Opening += (sender, e) => UpdateMenu();
+
+            _grid.ContextMenuStrip = _menu;
+        }
+
+        private void UpdateMenu()
+        {
+            uint appId = SelectedAppId();
+            bool hasRow = appId != 0;
+            bool isCustom = hasRow == true && _custom.Any(item => item.AppId == appId) == true;
+            bool inLibrary = hasRow == true && _entries.Any(entry => entry.AppId == appId) == true;
+
+            _renameItem.Enabled = hasRow;
+            _restoreItem.Enabled = isCustom && inLibrary;
+            _restoreItem.Visible = isCustom && inLibrary;
+            _copyItem.Enabled = hasRow;
+            _removeItem.Enabled = isCustom;
+            _removeItem.Visible = isCustom;
+            _clearItem.Enabled = _custom.Count > 0;
+            _clearItem.Text = Lang.T("idle.menu.clearCount", _custom.Count);
+            _menu.Items[_menu.Items.Count - 1].Visible = _custom.Count > 0;
+        }
+
+        private uint SelectedAppId()
+        {
+            if (_grid.CurrentRow == null)
+            {
+                return 0;
+            }
+
+            return _grid.CurrentRow.Tag is uint appId ? appId : 0;
+        }
+
+        private void RunOnSelected(Action<uint> action)
+        {
+            uint appId = SelectedAppId();
+            if (appId != 0 && action != null)
+            {
+                action(appId);
+            }
+        }
+
+        private string LibraryName(uint appId)
+        {
+            GameEntry entry = _entries.FirstOrDefault(item => item.AppId == appId);
+            return entry == null || string.IsNullOrEmpty(entry.Name) == true ? null : entry.Name;
+        }
+
+        private void PromptRename(uint appId, bool restore = false)
+        {
+            string current = SelectedLabel(appId);
+            if (restore == true)
+            {
+                current = LibraryName(appId) ?? current;
+            }
+
+            using (var dialog = new RenameForm(Lang.T("idle.rename.title"), current, appId))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                string name = dialog.Value;
+                if (name.Length > 60)
+                {
+                    name = name.Substring(0, 60);
+                }
+
+                IdleCustom existing = _custom.FirstOrDefault(item => item.AppId == appId);
+                if (restore == true)
+                {
+                    if (existing != null)
+                    {
+                        _custom.Remove(existing);
+                    }
+                }
+                else if (existing == null)
+                {
+                    _custom.Add(new IdleCustom { AppId = appId, Name = name });
+                }
+                else
+                {
+                    existing.Name = name;
+                }
+
+                SaveSettings();
+                BuildRows();
+                _statusLabel.Text = restore == true
+                    ? Lang.T("idle.restored", NameOf(appId))
+                    : Lang.T("idle.renamed", NameOf(appId));
+            }
+        }
+
+        private void RemoveCustom(uint appId)
+        {
+            _custom.RemoveAll(item => item.AppId == appId);
+            _picked.Remove(appId);
+            SaveSettings();
+            BuildRows();
+            _statusLabel.Text = Lang.T("idle.customRemoved");
+        }
+
+        private void ClearCustom()
+        {
+            if (_custom.Count == 0)
+            {
+                return;
+            }
+
+            int count = _custom.Count;
+            foreach (IdleCustom item in _custom)
+            {
+                _picked.Remove(item.AppId);
+            }
+
+            _custom.Clear();
+            SaveSettings();
+            BuildRows();
+            _statusLabel.Text = Lang.T("idle.cleared", count);
+        }
+
+        /// <summary>列表里这条现在显示的名字（去掉「· 自定义」后缀），改名时用它当初始值。</summary>
+        private string SelectedLabel(uint appId)
+        {
+            string suffix = "  ·  " + Lang.T("idle.customTag");
+            if (_grid.CurrentRow != null && _grid.CurrentRow.Tag is uint rowId && rowId == appId)
+            {
+                string text = _grid.CurrentRow.Cells[1].Value as string;
+                if (string.IsNullOrEmpty(text) == false)
+                {
+                    if (text.EndsWith(suffix, StringComparison.Ordinal) == true)
+                    {
+                        text = text.Substring(0, text.Length - suffix.Length);
+                    }
+
+                    return text;
+                }
+            }
+
+            return NameOf(appId);
+        }
+
+        private string NameOf(uint appId)
+        {
+            IdleCustom custom = _custom.FirstOrDefault(item => item.AppId == appId);
+            if (custom != null)
+            {
+                return DisplayName(custom);
+            }
+
+            return LibraryName(appId) ?? appId.ToString(CultureInfo.InvariantCulture);
         }
 
         private void SaveSettings()
@@ -498,14 +711,19 @@ namespace SAM.Idle
         private void AddCustom()
         {
             string idText = TextOf(_customIdBox);
-            if (uint.TryParse(idText, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == false || appId == 0)
+            if (TryParseAppId(idText, out uint appId) == false || appId == 0)
             {
-                _statusLabel.Text = Lang.T("idle.customNeedId");
+                _statusLabel.Text = Lang.T("idle.customBadId");
                 _customIdBox.Focus();
                 return;
             }
 
             string name = TextOf(_customNameBox);
+            if (name.Length > 60)
+            {
+                name = name.Substring(0, 60);
+            }
+
             IdleCustom existing = _custom.FirstOrDefault(item => item.AppId == appId);
             if (existing == null)
             {
@@ -539,6 +757,32 @@ namespace SAM.Idle
             return string.IsNullOrWhiteSpace(item.Name) == true
                 ? item.AppId.ToString(CultureInfo.InvariantCulture)
                 : item.Name.Trim();
+        }
+
+        /// <summary>AppID 输入：纯数字、商店链接、任意含 AppID 的文本都能认。</summary>
+        private static bool TryParseAppId(string text, out uint appId)
+        {
+            appId = 0;
+            if (string.IsNullOrWhiteSpace(text) == true)
+            {
+                return false;
+            }
+
+            text = text.Trim();
+            if (uint.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out appId) == true && appId > 0)
+            {
+                return true;
+            }
+
+            Match match = Regex.Match(text, @"store\.steampowered\.com/app/(\d{1,8})", RegexOptions.IgnoreCase);
+            if (match.Success == false)
+            {
+                match = Regex.Match(text, @"\b(\d{1,8})\b");
+            }
+
+            return match.Success == true &&
+                   uint.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out appId) == true &&
+                   appId > 0;
         }
 
         private void Reload()
@@ -591,9 +835,15 @@ namespace SAM.Idle
                 rows.Add((item.AppId, DisplayName(item), true));
             }
 
+            var seen = new HashSet<uint>();
+            foreach (IdleCustom item in _custom)
+            {
+                seen.Add(item.AppId);
+            }
+
             foreach (GameEntry entry in _entries)
             {
-                if (_custom.Any(item => item.AppId == entry.AppId) == true)
+                if (seen.Add(entry.AppId) == false)
                 {
                     continue;
                 }
@@ -618,6 +868,19 @@ namespace SAM.Idle
                     : row.Name;
                 int index = _grid.Rows.Add(_picked.Contains(row.AppId), label, Describe(played));
                 _grid.Rows[index].Tag = row.AppId;
+
+                // 悬停能看到 AppID，自定义行再带上库里的原名，方便对照
+                string tip = "#" + row.AppId.ToString(CultureInfo.InvariantCulture);
+                if (row.Custom == true)
+                {
+                    string library = LibraryName(row.AppId);
+                    if (library != null)
+                    {
+                        tip += "  ·  " + library;
+                    }
+                }
+
+                _grid.Rows[index].Cells[1].ToolTipText = tip;
             }
 
             UpdateSummary();
@@ -811,6 +1074,8 @@ namespace SAM.Idle
         }
     }
 }
+
+
 
 
 

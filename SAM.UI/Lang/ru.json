@@ -241,5 +241,20 @@
   "idle.customTag": "своё",
   "idle.customNeedId": "Сначала укажите AppID.",
   "idle.customAdded": "Добавлено «{0}».",
-  "idle.customRemoved": "Своя запись удалена."
+  "idle.customRemoved": "Своя запись удалена.",
+  "idle.customBadId": "Не удалось разобрать AppID — цифры или ссылка Steam.",
+  "idle.menu.rename": "Переименовать…",
+  "idle.menu.restore": "Вернуть исходное имя",
+  "idle.menu.copyId": "Копировать AppID",
+  "idle.menu.remove": "Удалить эту запись",
+  "idle.menu.clear": "Очистить свои",
+  "idle.menu.clearCount": "Очистить все свои ({0})",
+  "idle.rename.title": "Переименовать",
+  "idle.rename.label": "Название (пусто = AppID)",
+  "idle.ok": "OK",
+  "idle.cancel": "Отмена",
+  "idle.copied": "AppID {0} скопирован.",
+  "idle.renamed": "Переименовано в «{0}».",
+  "idle.restored": "Возвращено имя «{0}».",
+  "idle.cleared": "Удалено своих записей: {0}."
 }

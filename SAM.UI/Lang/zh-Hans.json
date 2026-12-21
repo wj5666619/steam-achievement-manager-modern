@@ -241,5 +241,20 @@
   "idle.customTag": "自定义",
   "idle.customNeedId": "先填 AppID（数字）。",
   "idle.customAdded": "已加入「{0}」。",
-  "idle.customRemoved": "已移除这条自定义。"
+  "idle.customRemoved": "已移除这条自定义。",
+  "idle.customBadId": "AppID 认不出来，填数字或 Steam 商店链接。",
+  "idle.menu.rename": "重命名…",
+  "idle.menu.restore": "恢复库内原名",
+  "idle.menu.copyId": "复制 AppID",
+  "idle.menu.remove": "删除这条自定义",
+  "idle.menu.clear": "清空自定义",
+  "idle.menu.clearCount": "清空全部自定义（{0}）",
+  "idle.rename.title": "重命名",
+  "idle.rename.label": "显示名（留空＝用 AppID）",
+  "idle.ok": "确定",
+  "idle.cancel": "取消",
+  "idle.copied": "已复制 AppID {0}。",
+  "idle.renamed": "已改名为「{0}」。",
+  "idle.restored": "已恢复库内原名「{0}」。",
+  "idle.cleared": "已清空 {0} 条自定义。"
 }

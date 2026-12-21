@@ -241,5 +241,20 @@
   "idle.customTag": "propio",
   "idle.customNeedId": "Primero pon un AppID.",
   "idle.customAdded": "Añadido «{0}».",
-  "idle.customRemoved": "Entrada propia eliminada."
+  "idle.customRemoved": "Entrada propia eliminada.",
+  "idle.customBadId": "No se entiende el AppID — usa números o un enlace de Steam.",
+  "idle.menu.rename": "Renombrar…",
+  "idle.menu.restore": "Nombre original",
+  "idle.menu.copyId": "Copiar AppID",
+  "idle.menu.remove": "Quitar esta entrada",
+  "idle.menu.clear": "Vaciar propios",
+  "idle.menu.clearCount": "Vaciar todos los propios ({0})",
+  "idle.rename.title": "Renombrar",
+  "idle.rename.label": "Nombre visible (vacío = AppID)",
+  "idle.ok": "Aceptar",
+  "idle.cancel": "Cancelar",
+  "idle.copied": "AppID {0} copiado.",
+  "idle.renamed": "Renombrado a «{0}».",
+  "idle.restored": "Restaurado «{0}».",
+  "idle.cleared": "{0} entradas propias borradas."
 }
