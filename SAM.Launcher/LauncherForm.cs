@@ -28,6 +28,7 @@ namespace SAM.Launcher
         private readonly RoundedButton _rescanButton;
         private readonly RoundedButton _startButton;
         private readonly RoundedButton _batchButton;
+        private readonly RoundedButton _idleButton;
         private readonly RoundedButton _appIdButton;
         private readonly RoundedButton _languageButton;
         private readonly TextBox _appIdBox;
@@ -166,8 +167,18 @@ namespace SAM.Launcher
                 GlyphSize = 18,
             };
 
-            _batchButton = new RoundedButton
+            _idleButton = new RoundedButton
             {
+                // 8.13.0：挂时长入口。放在 AppID 那一行的右侧，和「用 AppID 打开」并列。
+                Bounds = new Rectangle(368, 242, 256, 42),
+                CornerRadius = 8,
+                Ghost = true,
+                Font = Theme.FontStrong,
+                Glyph = Glyphs.Create(Glyphs.Clock, 17, Theme.Accent),
+                GlyphSize = 17,
+            };
+
+            _batchButton = new RoundedButton            {
                 Bounds = new Rectangle(288, 166, 336, 46),
                 CornerRadius = 9,
                 Ghost = true,
@@ -329,6 +340,7 @@ namespace SAM.Launcher
             Controls.Add(_statusCard);
             Controls.Add(_startButton);
             Controls.Add(_batchButton);
+            Controls.Add(_idleButton);
             Controls.Add(_appIdLabel);
             Controls.Add(appIdFrame);
             Controls.Add(_appIdButton);
@@ -339,6 +351,7 @@ namespace SAM.Launcher
 
             _startButton.Click += OnStart;
             _batchButton.Click += OnBatch;
+            _idleButton.Click += (sender, e) => { try { SAM.UI.Self.Start(SAM.UI.Self.IdleCommand); } catch (Exception) { } };
             _appIdButton.Click += OnOpenAppId;
             _rescanButton.Click += (sender, e) => RefreshSteamStatus();
             _githubButton.Click += OnUpdateClicked;
@@ -406,6 +419,7 @@ namespace SAM.Launcher
             _rescanButton.Text = Lang.T("launcher.rescan");
             _startButton.Text = Lang.T("launcher.start");
             _batchButton.Text = Lang.T("launcher.batch");
+            _idleButton.Text = Lang.T("launcher.idle");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _appIdLabel.Text = Lang.T("launcher.appIdLabel");
             _appIdPlaceholder.Text = Lang.T("launcher.appIdPlaceholder");
@@ -1214,3 +1228,4 @@ namespace SAM.Launcher
         }
     }
 }
+

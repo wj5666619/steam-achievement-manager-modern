@@ -80,6 +80,13 @@ namespace SAM
                 return;
             }
 
+            // SAM.exe idle [--apps …] / idle <appId> --minutes N
+            if (Is(command, Self.IdleCommand) == true)
+            {
+                SAM.Idle.Program.Run(rest);
+                return;
+            }
+
             // 以 - 开头的开关（--dry-run / --auto-start / …）当作批量的参数
             if (command.StartsWith("-", StringComparison.Ordinal) == true)
             {

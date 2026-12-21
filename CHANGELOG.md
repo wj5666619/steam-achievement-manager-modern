@@ -2,6 +2,22 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.13.0 — 2026-12-21 · 挂时长 + 体积再砍 7.6 MB
+
+> 两件事：多一个「挂时长」，单文件包从 44.0 MB 降到 36.4 MB。
+
+**挂时长（新角色 `idle`）**
+- **原理**：SAM 连客户端时本来就是「以某款游戏的身份」连的（`Client.Initialize(appId)` 会写 `SteamAppId`，客户端据此认为该 AppID 在跑）。实测保持 N 分钟再断开，客户端把这 N 分钟记进 `localconfig.vdf` 的 `Playtime` —— **游戏不用装在本机**。
+- **界面**：整库列表 + 搜索 + 勾选，每款挂多少分钟（1–1440）、跑完是否重来；列表直接显示「已挂 X 小时」（读 `localconfig.vdf`）。
+- **并发模型**：AppID 是进程级的，所以一款一个子进程，界面只负责排队、计时、停止；勾选与分钟数存 `%LOCALAPPDATA%\SAM-Modern\idle.json`。
+- **命令行**：`SAM.exe idle --apps 440,570 --minutes 30 [--loop]`，单款子进程是 `SAM.exe idle <appId> --minutes N --child`。
+- 启动器新增入口「挂时长」，五种语言都补齐（`launcher.idle` / `idle.*` 22 个键）。
+
+**体积与优化**
+- **单文件包 44.0 → 36.4 MB（−17%）**：WinForms 不允许 `PublishTrimmed`（NETSDK1175），改成在单文件打包清单算完后摘掉四个一次都不会加载的运行时程序集：`System.Windows.Forms.Design`、`Microsoft.DiaSymReader.Native.x86`、`System.Private.DataContractSerialization`、`System.Data.Common`，外加 `System.Private.Xml`、`System.Linq.Expressions`（SAM 不读 XML、不用表达式树）。
+- **验证**：五个角色全跑过一遍 —— 启动器、选择器、管理器、`batch --dry-run`（2777 款 / 149 ms）、`idle --child`（时长照记）、`update`（已是最新）、`restore`（无备份时正常写报告）。
+- 轻量包（依赖 .NET 桌面运行时）仍是 ~700 KB，体积敏感的用户走这条。
+
 ## 8.12.0 — 2026-12-19 · 第二轮 A/B/C：少等、好点、能验收
 
 > 8.11.0 之后又扫了一遍全链路，剩下的「白等」和「手酸」逐条消掉。

@@ -30,6 +30,7 @@ namespace SAM.UI
         public const int Play = 0xE768;
         public const int Skip = 0xE893;
         public const int Layers = 0xE8FD;
+        public const int Clock = 0xE823;
 
         private const float Grid = 24f;
         private const float Stroke = 2.15f;
@@ -156,6 +157,13 @@ namespace SAM.UI
                         new PointF(5.2f, 18.6f),
                     });
                     graphics.DrawLine(pen, 17.6f, 5.2f, 17.6f, 18.8f);
+                    break;
+
+                case Clock:
+                    // 一个表盘 + 两根指针：挂时长的意思一眼就看懂
+                    graphics.DrawEllipse(pen, 4.2f, 4.2f, 15.6f, 15.6f);
+                    graphics.DrawLine(pen, 12f, 12f, 12f, 7.4f);
+                    graphics.DrawLine(pen, 12f, 12f, 15.6f, 13.4f);
                     break;
 
                 case Layers:
@@ -357,3 +365,4 @@ namespace SAM.UI
         }
     }
 }
+

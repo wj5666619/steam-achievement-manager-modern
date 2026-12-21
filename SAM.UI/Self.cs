@@ -17,6 +17,7 @@ namespace SAM.UI
         public const string PickerCommand = "picker";
         public const string GameCommand = "game";
         public const string BatchCommand = "batch";
+        public const string IdleCommand = "idle";
         public const string UpdateCommand = "update";
 
         /// <summary>按快照还原成就：restore &lt;appId&gt; [--from backup.json]。</summary>
@@ -57,3 +58,4 @@ namespace SAM.UI
         }
     }
 }
+

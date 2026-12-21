@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SAM：唯一的可执行文件。四个窗口（启动器 / 选择器 / 管理器 / 全库解锁）合并进同一个 exe，
+  <!-- SAM：唯一的可执行文件。五个窗口（启动器 / 选择器 / 管理器 / 全库解锁 / 挂时长）合并进同一个 exe，
        靠第一条参数区分角色；窗口之间互相“拉起自己”，保证每款游戏仍是一个独立进程。 -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>SAM</AssemblyName>
     <RootNamespace>SAM</RootNamespace>
     <AssemblyTitle>Steam Achievement Manager</AssemblyTitle>
-    <Description>Single-exe Steam Achievement Manager: launcher, picker, achievement manager and library-wide unlocker.</Description>
+    <Description>Single-exe Steam Achievement Manager: launcher, picker, achievement manager, library-wide unlocker and idle-time farm.</Description>
     <ApplicationIcon>..\SAM.UI\Assets\launcher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <OutputPath>..\bin\$(Configuration)\</OutputPath>
@@ -28,5 +28,23 @@
     <ProjectReference Include="..\SAM.Picker\SAM.Picker.csproj" />
     <ProjectReference Include="..\SAM.Game\SAM.Game.csproj" />
     <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
+    <ProjectReference Include="..\SAM.Idle\SAM.Idle.csproj" />
   </ItemGroup>
+
+  <!-- 8.13.0 体积优化：WinForms 不允许 PublishTrimmed（NETSDK1175），
+       但运行时包里确实有四个 SAM 一次都不会加载的程序集：WinForms 设计器、PDB 读取器、
+       DataContract 序列化、System.Data 公共层。在单文件打包清单算出来之后把它们摘掉。 -->
+  <Target Name="DropUnusedBundle" AfterTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <_FilesToBundle Remove="@(_FilesToBundle)"
+                      Condition="'%(Filename)%(Extension)' == 'System.Windows.Forms.Design.dll'
+                                 or '%(Filename)%(Extension)' == 'Microsoft.DiaSymReader.Native.x86.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Private.DataContractSerialization.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Data.Common.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Private.Xml.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Linq.Expressions.dll'" />
+    </ItemGroup>
+    <Message Importance="high" Text="体积优化：摘掉设计器 / PDB / DataContract / System.Data.Common，剩余 @(_FilesToBundle->Count()) 个文件进包" />
+  </Target>
 </Project>
+

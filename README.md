@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.12.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.12.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.12.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.13.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.13.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.13.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.12.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.13.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -198,6 +198,20 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **顶部两行账**：`库内 2777 款 · 有成就 1220 款 · 待解锁 369 款 · 已全解锁 851 款` + `已累计解锁 76,954 项成就`。
 - **实测**：枚举 43 ms + 拥有/名字 160 ms + 进度标注 91 ms = 扫描 **312 ms**（名字命中缓存就不再问 IPC）。
 - **历史（8.9.7–8.9.10）**：那几版把「本机成就定义」当库、并把 `Total` 从 0 修成真实比分、加上累计条数——这些统计与比分的逻辑保留下来了，只有「谁是库」这件事被 8.10.0 换掉。
+#### 挂时长（8.13.0）
+
+- **入口**：启动器「挂时长」，或 `SAM.exe idle`。
+- **原理**：SAM 连客户端本来就是以某款游戏的身份连的（写 `SteamAppId`，客户端据此认为该 AppID 在跑）。保持 N 分钟再断开，客户端就把这 N 分钟记进 `localconfig.vdf` 的 `Playtime` —— **游戏不用装在本机，也不改任何成就/统计**。
+- **界面**：整库列表 + 搜索 + 勾选，每款挂多少分钟（1–1440）、跑完是否从头再来；「已挂」一列直接读 `localconfig.vdf`，跑一次就能看到涨。勾选和分钟数存在 `%LOCALAPPDATA%\SAM-Modern\idle.json`。
+- **命令行**：`SAM.exe idle --apps 440,570 --minutes 30 [--loop]`；单款子进程 `SAM.exe idle <appId> --minutes N --child`。
+- **注意**：AppID 是进程级的，所以一款一个子进程；`停止` 会立刻杀掉当前子进程（这一款不足一分钟的部分通常不计）。
+
+#### 体积：44.0 → 36.4 MB（8.13.0）
+
+- WinForms 明确不支持 `PublishTrimmed`（`NETSDK1175`），所以没走裁剪；改在**单文件打包清单算完之后**摘掉六个一次都用不到的运行时程序集：`System.Windows.Forms.Design`、`Microsoft.DiaSymReader.Native.x86`、`System.Private.DataContractSerialization`、`System.Data.Common`、`System.Private.Xml`、`System.Linq.Expressions`。
+- 五个角色全部回归过：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。
+- 还嫌大就走轻量包（~700 KB + .NET 10 桌面运行时）。
+
 #### 第二轮打磨：少等、好点（8.12.0）
 
 - **按文件戳缓存**：`achievements_*.cachedmsg` 的「修改时间 + 长度」没变就不再解 gzip / parse，第二次扫描直接复用对象；标注日志末尾会写「复用 N 个解析结果」。

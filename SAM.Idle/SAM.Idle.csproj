@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 挂时长：把「Steam 客户端以为是这款游戏在跑」这件事做成一件事。
+       子进程一次只连一款（AppID 是进程级的），父进程/界面按清单排队。 -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>SAM.Idle</AssemblyName>
+    <RootNamespace>SAM.Idle</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
+    <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
+    <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
+  </ItemGroup>
+
+</Project>

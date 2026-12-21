@@ -44,6 +44,16 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
   <section class="rel">
+    <h2>8.13.0</h2>
+    <div class="date">2026-12-21 · 挂时长 + 体积再砍 7.6 MB</div>
+    <ul>
+      <li><b>挂时长</b>：勾游戏、填分钟，程序以「这款正在运行」的身份连 Steam，断开后客户端把时间记进 <code>Playtime</code> —— 游戏不用装。</li>
+      <li>列表直接显示「已挂 X 小时」（读 <code>localconfig.vdf</code>），跑完可循环；勾选存 <code>idle.json</code>。</li>
+      <li>命令行：<code>SAM.exe idle --apps 440,570 --minutes 30 [--loop]</code>。</li>
+      <li><b>体积</b>：单文件包 44.0 → <b>36.4 MB</b>。WinForms 不能 trim，改为从单文件清单里摘掉设计器 / PDB 读取器 / DataContract / <code>System.Data.Common</code> / <code>System.Private.Xml</code> / <code>System.Linq.Expressions</code>。</li>
+      <li>五个角色全量回归：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。</li>
+    </ul>
+
     <h2>8.12.0</h2>
     <div class="date">2026-12-19 · 第二轮 A/B/C：少等、好点、能验收</div>
     <ul>
@@ -291,3 +301,4 @@
 </div>
 </body>
 </html>
+

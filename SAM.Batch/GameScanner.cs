@@ -9,7 +9,7 @@ using SAM.UI;
 namespace SAM.Batch
 {
     /// <summary>一款待处理的游戏。</summary>
-    internal sealed class GameEntry
+    public sealed class GameEntry
     {
         public uint AppId { get; init; }
         public string Name { get; init; }
@@ -31,7 +31,7 @@ namespace SAM.Batch
     /// 一次扫描的账：全库多少款、多少款没成就数据被跳过、多少款已全解锁被跳过，
     /// 以及「已全解锁」那一批本身（界面上的「全部显示」要用）。
     /// </summary>
-    internal sealed class ScanStats
+    public sealed class ScanStats
     {
         /// <summary>8.10.0：库内真实游戏数（IsSubscribedApp 判定拥有 + 类型是游戏）。</summary>
         public int Candidates { get; set; }
@@ -63,7 +63,7 @@ namespace SAM.Batch
     /// 3. 拥有关系必须每轮问（这是「真实库」的唯一权威来源），用最多 4 条连接分片并行。
     /// 4. 成就进度只读 Steam 本地缓存文件，纯磁盘、零 IPC。
     /// </summary>
-    internal static class GameScanner
+    public static class GameScanner
     {
         private const int MaxConnections = 4;
 
@@ -666,4 +666,6 @@ namespace SAM.Batch
         }
     }
 }
+
+
 
