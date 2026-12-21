@@ -232,5 +232,14 @@
   "idle.never": "jamais",
   "idle.close": "Fermer",
   "idle.failOne": "{0} en échec ({1}).",
-  "idle.noSteam": "Steam n'est pas lancé ou pas connecté. {0}"
+  "idle.noSteam": "Steam n'est pas lancé ou pas connecté. {0}",
+  "idle.customLabel": "Personnalisé",
+  "idle.customId": "AppID (nombre)",
+  "idle.customName": "Nom affiché (facultatif)",
+  "idle.add": "Ajouter",
+  "idle.customTip": "nom libre",
+  "idle.customTag": "perso.",
+  "idle.customNeedId": "Indiquez un AppID.",
+  "idle.customAdded": "« {0} » ajouté.",
+  "idle.customRemoved": "Entrée perso. supprimée."
 }

@@ -232,5 +232,14 @@
   "idle.never": "未玩过",
   "idle.close": "关闭",
   "idle.failOne": "{0} 失败（{1}）。",
-  "idle.noSteam": "Steam 未运行或未登录。{0}"
+  "idle.noSteam": "Steam 未运行或未登录。{0}",
+  "idle.customLabel": "自定义",
+  "idle.customId": "AppID（数字）",
+  "idle.customName": "显示名（可选）",
+  "idle.add": "加入",
+  "idle.customTip": "名字随你起，可不填",
+  "idle.customTag": "自定义",
+  "idle.customNeedId": "先填 AppID（数字）。",
+  "idle.customAdded": "已加入「{0}」。",
+  "idle.customRemoved": "已移除这条自定义。"
 }

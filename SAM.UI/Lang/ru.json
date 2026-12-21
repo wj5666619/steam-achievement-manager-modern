@@ -232,5 +232,14 @@
   "idle.never": "никогда",
   "idle.close": "Закрыть",
   "idle.failOne": "{0} — ошибка ({1}).",
-  "idle.noSteam": "Steam не запущен или вход не выполнен. {0}"
+  "idle.noSteam": "Steam не запущен или вход не выполнен. {0}",
+  "idle.customLabel": "Своё",
+  "idle.customId": "AppID (число)",
+  "idle.customName": "Название (необязательно)",
+  "idle.add": "Добавить",
+  "idle.customTip": "любое имя",
+  "idle.customTag": "своё",
+  "idle.customNeedId": "Сначала укажите AppID.",
+  "idle.customAdded": "Добавлено «{0}».",
+  "idle.customRemoved": "Своя запись удалена."
 }

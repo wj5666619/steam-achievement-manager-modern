@@ -166,6 +166,14 @@ namespace SAM.Idle
         }
     }
 
+    /// <summary>用户自己加的一条：AppID + 自定义显示名。</summary>
+    internal sealed class IdleCustom
+    {
+        public uint AppId { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+    }
+
     /// <summary>界面/命令行共用的清单与设置（%LOCALAPPDATA%\SAM-Modern\idle.json）。</summary>
     internal sealed class IdleSettings
     {
@@ -174,6 +182,8 @@ namespace SAM.Idle
         public bool Loop { get; set; }
 
         public List<uint> Apps { get; set; } = new();
+
+        public List<IdleCustom> Custom { get; set; } = new();
 
         private static string PathFile
         {
@@ -214,7 +224,12 @@ namespace SAM.Idle
                     Directory.CreateDirectory(directory);
                 }
 
-                File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(this));
+                var options = new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                };
+                File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(this, options));
             }
             catch (Exception)
             {
@@ -312,3 +327,4 @@ namespace SAM.Idle
         }
     }
 }
+

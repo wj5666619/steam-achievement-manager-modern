@@ -232,5 +232,14 @@
   "idle.never": "never",
   "idle.close": "Close",
   "idle.failOne": "{0} failed ({1}).",
-  "idle.noSteam": "Steam is not running or not signed in. {0}"
+  "idle.noSteam": "Steam is not running or not signed in. {0}",
+  "idle.customLabel": "Custom",
+  "idle.customId": "AppID (number)",
+  "idle.customName": "Display name (optional)",
+  "idle.add": "Add",
+  "idle.customTip": "your own label",
+  "idle.customTag": "custom",
+  "idle.customNeedId": "Fill in an AppID first.",
+  "idle.customAdded": "Added \"{0}\".",
+  "idle.customRemoved": "Custom entry removed."
 }

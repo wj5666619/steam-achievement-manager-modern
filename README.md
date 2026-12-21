@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.13.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.13.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.13.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.14.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.14.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.14.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.13.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.14.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -204,6 +204,7 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **原理**：SAM 连客户端本来就是以某款游戏的身份连的（写 `SteamAppId`，客户端据此认为该 AppID 在跑）。保持 N 分钟再断开，客户端就把这 N 分钟记进 `localconfig.vdf` 的 `Playtime` —— **游戏不用装在本机，也不改任何成就/统计**。
 - **界面**：整库列表 + 搜索 + 勾选，每款挂多少分钟（1–1440）、跑完是否从头再来；「已挂」一列直接读 `localconfig.vdf`，跑一次就能看到涨。勾选和分钟数存在 `%LOCALAPPDATA%\SAM-Modern\idle.json`。
 - **命令行**：`SAM.exe idle --apps 440,570 --minutes 30 [--loop]`；单款子进程 `SAM.exe idle <appId> --minutes N --child`。
+- **自定义（8.14.0）**：顶部一行 `自定义 | AppID | 显示名 | 加入`，填任意 AppID（不必在库里、不必安装），名字随你起；回车即加入，排在列表最前并标「· 自定义」。同一 AppID 再加一次＝改名，`选中 → Delete` 删除。条目存在 `idle.json` 的 `custom`（缩进、中文不转义，记事本可直接改）。
 - **注意**：AppID 是进程级的，所以一款一个子进程；`停止` 会立刻杀掉当前子进程（这一款不足一分钟的部分通常不计）。
 
 #### 体积：44.0 → 36.4 MB（8.13.0）

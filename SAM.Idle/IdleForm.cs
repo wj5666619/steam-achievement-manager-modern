@@ -28,7 +28,11 @@ namespace SAM.Idle
         private readonly Label _summaryLabel;
         private readonly Label _statusLabel;
         private readonly TextBox _searchBox;
-        private bool _hintOn;
+        private readonly Label _customLabel;
+        private readonly TextBox _customIdBox;
+        private readonly TextBox _customNameBox;
+        private readonly RoundedButton _addButton;
+        private readonly HashSet<TextBox> _hintBoxes = new();
         private readonly NumericUpDown _minutesBox;
         private readonly CheckBox _loopBox;
         private readonly RoundedButton _startButton;
@@ -37,6 +41,7 @@ namespace SAM.Idle
         private readonly ThemedDataGridView _grid;
 
         private List<GameEntry> _entries = new();
+        private List<IdleCustom> _custom = new();
         private Dictionary<uint, int> _playtime = new();
         private readonly HashSet<uint> _picked = new();
         private readonly IdleSettings _settings;
@@ -50,6 +55,7 @@ namespace SAM.Idle
         {
             _client = client;
             _settings = IdleSettings.Load();
+            _custom = _settings.Custom ?? new List<IdleCustom>();
             foreach (uint appId in _settings.Apps)
             {
                 _picked.Add(appId);
@@ -106,17 +112,58 @@ namespace SAM.Idle
                 Font = Theme.FontSmall,
             };
             // 深色主题下 PlaceholderText 是系统灰、几乎看不见：用「空框里放提示文字」的老办法。
-            _searchBox.GotFocus += (s, e) =>
+            AttachHint(_searchBox, Lang.T("idle.searchHint"));
+
+            _customLabel = new Label
             {
-                if (_hintOn)
-                {
-                    _hintOn = false;
-                    _searchBox.Text = string.Empty;
-                    _searchBox.ForeColor = Theme.Text;
-                }
+                Bounds = new Rectangle(24, 146, 62, 20),
+                Font = Theme.FontSmall,
+                ForeColor = Theme.TextDim,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Text = Lang.T("idle.customLabel"),
             };
-            _searchBox.LostFocus += (s, e) => { if (_searchBox.Text.Length == 0) ShowHint(); };
-            ShowHint();
+
+            _customIdBox = new TextBox
+            {
+                Bounds = new Rectangle(88, 142, 104, 24),
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Theme.ListBackground,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+            };
+            AttachHint(_customIdBox, Lang.T("idle.customId"));
+
+            _customNameBox = new TextBox
+            {
+                Bounds = new Rectangle(198, 142, 244, 24),
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Theme.ListBackground,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+            };
+            AttachHint(_customNameBox, Lang.T("idle.customName"));
+
+            _addButton = new RoundedButton
+            {
+                Bounds = new Rectangle(450, 138, 92, 30),
+                CornerRadius = 8,
+                Ghost = true,
+                Font = Theme.FontSmall,
+                Text = Lang.T("idle.add"),
+            };
+
+            var customTip = new Label
+            {
+                Bounds = new Rectangle(550, 146, 186, 20),
+                Font = Theme.FontSmall,
+                ForeColor = Theme.TextDim,
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Text = Lang.T("idle.customTip"),
+            };
 
             var minutesLabel = new Label
             {
@@ -155,7 +202,7 @@ namespace SAM.Idle
 
             _grid = new ThemedDataGridView
             {
-                Bounds = new Rectangle(24, 144, 712, 344),
+                Bounds = new Rectangle(24, 176, 712, 312),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
@@ -231,6 +278,11 @@ namespace SAM.Idle
             Controls.Add(_subtitleLabel);
             Controls.Add(_summaryLabel);
             Controls.Add(_searchBox);
+            Controls.Add(_customLabel);
+            Controls.Add(_customIdBox);
+            Controls.Add(_customNameBox);
+            Controls.Add(_addButton);
+            Controls.Add(customTip);
             Controls.Add(minutesLabel);
             Controls.Add(_minutesBox);
             Controls.Add(_loopBox);
@@ -254,7 +306,7 @@ namespace SAM.Idle
             _searchTimer.Tick += (sender, e) =>
             {
                 _searchTimer.Stop();
-                _search = _hintOn ? string.Empty : _searchBox.Text.Trim();
+                _search = TextOf(_searchBox);
                 BuildRows();
             };
             _searchBox.TextChanged += (sender, e) =>
@@ -308,6 +360,29 @@ namespace SAM.Idle
             _grid.DataError += (sender, e) => e.ThrowException = false;
 
             _minutesBox.ValueChanged += (sender, e) => UpdateSummary();
+            _addButton.Click += (sender, e) => AddCustom();
+            _customIdBox.KeyDown += (sender, e) =>
+            {
+                if (e.KeyCode != Keys.Enter)
+                {
+                    return;
+                }
+
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                AddCustom();
+            };
+            _customNameBox.KeyDown += (sender, e) =>
+            {
+                if (e.KeyCode != Keys.Enter)
+                {
+                    return;
+                }
+
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                AddCustom();
+            };
             _startButton.Click += (sender, e) => StartIdle();
             _stopButton.Click += (sender, e) => StopIdle();
             _closeButton.Click += (sender, e) => Close();
@@ -323,11 +398,24 @@ namespace SAM.Idle
                 {
                     Close();
                 }
-                else if (e.Control == true && e.KeyCode == Keys.Enter)
+                else if (e.Control == true && e.KeyCode == Keys.Enter && _customIdBox.Focused == false && _customNameBox.Focused == false)
                 {
                     e.Handled = true;
                     e.SuppressKeyPress = true;
                     StartIdle();
+                }
+                else if (e.KeyCode == Keys.Delete && _running == false && _grid.Focused == true && _grid.CurrentRow != null)
+                {
+                    if (_grid.CurrentRow.Tag is uint removeId && _custom.Any(item => item.AppId == removeId) == true)
+                    {
+                        e.Handled = true;
+                        e.SuppressKeyPress = true;
+                        _custom.RemoveAll(item => item.AppId == removeId);
+                        _picked.Remove(removeId);
+                        SaveSettings();
+                        BuildRows();
+                        _statusLabel.Text = Lang.T("idle.customRemoved");
+                    }
                 }
                 else if (e.KeyCode == Keys.Space && _running == false && _grid.Focused == true && _grid.CurrentRow != null)
                 {
@@ -360,14 +448,97 @@ namespace SAM.Idle
             _settings.Minutes = (int)_minutesBox.Value;
             _settings.Loop = _loopBox.Checked;
             _settings.Apps = _picked.ToList();
+            _settings.Custom = _custom.ToList();
             _settings.Save();
         }
 
-        private void ShowHint()
+        /// <summary>深色主题里 PlaceholderText 看不见，用「空框里放提示字」：聚焦清空、失焦还原。</summary>
+        private void AttachHint(TextBox box, string hint)
         {
-            _hintOn = true;
-            _searchBox.Text = Lang.T("idle.searchHint");
-            _searchBox.ForeColor = Theme.TextDim;
+            box.Tag = hint;
+            box.Text = hint;
+            box.ForeColor = Theme.TextDim;
+            _hintBoxes.Add(box);
+            box.GotFocus += (sender, e) => ClearHint(box);
+            box.LostFocus += (sender, e) =>
+            {
+                if (box.Text.Length == 0)
+                {
+                    RestoreHint(box);
+                }
+            };
+        }
+
+        private void ClearHint(TextBox box)
+        {
+            if (_hintBoxes.Remove(box) == true)
+            {
+                box.Text = string.Empty;
+                box.ForeColor = Theme.Text;
+            }
+        }
+
+        private void RestoreHint(TextBox box)
+        {
+            if (box.Text.Length > 0)
+            {
+                return;
+            }
+
+            box.Text = box.Tag as string ?? string.Empty;
+            box.ForeColor = Theme.TextDim;
+            _hintBoxes.Add(box);
+        }
+
+        private string TextOf(TextBox box)
+        {
+            return _hintBoxes.Contains(box) == true ? string.Empty : box.Text.Trim();
+        }
+
+        private void AddCustom()
+        {
+            string idText = TextOf(_customIdBox);
+            if (uint.TryParse(idText, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == false || appId == 0)
+            {
+                _statusLabel.Text = Lang.T("idle.customNeedId");
+                _customIdBox.Focus();
+                return;
+            }
+
+            string name = TextOf(_customNameBox);
+            IdleCustom existing = _custom.FirstOrDefault(item => item.AppId == appId);
+            if (existing == null)
+            {
+                existing = new IdleCustom { AppId = appId, Name = name };
+                _custom.Add(existing);
+            }
+            else
+            {
+                existing.Name = name;
+            }
+
+            _picked.Add(appId);
+            SaveSettings();
+            BuildRows();
+            ResetCustomInputs();
+            _statusLabel.Text = Lang.T("idle.customAdded", DisplayName(existing));
+        }
+
+        private void ResetCustomInputs()
+        {
+            _hintBoxes.Remove(_customIdBox);
+            _hintBoxes.Remove(_customNameBox);
+            _customIdBox.Text = string.Empty;
+            _customNameBox.Text = string.Empty;
+            RestoreHint(_customIdBox);
+            RestoreHint(_customNameBox);
+        }
+
+        private static string DisplayName(IdleCustom item)
+        {
+            return string.IsNullOrWhiteSpace(item.Name) == true
+                ? item.AppId.ToString(CultureInfo.InvariantCulture)
+                : item.Name.Trim();
         }
 
         private void Reload()
@@ -412,18 +583,41 @@ namespace SAM.Idle
         private void BuildRows()
         {
             _grid.Rows.Clear();
-            IEnumerable<GameEntry> query = _entries;
-            if (string.IsNullOrEmpty(_search) == false)
+
+            // 自定义的排在最前面，库里同 AppID 的那款不再重复出现
+            var rows = new List<(uint AppId, string Name, bool Custom)>();
+            foreach (IdleCustom item in _custom)
             {
-                query = query.Where(entry =>
-                    entry.Name != null && entry.Name.IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0);
+                rows.Add((item.AppId, DisplayName(item), true));
             }
 
-            foreach (GameEntry entry in query.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
+            foreach (GameEntry entry in _entries)
             {
-                int played = _playtime.TryGetValue(entry.AppId, out int minutes) == true ? minutes : 0;
-                int index = _grid.Rows.Add(_picked.Contains(entry.AppId), entry.Name, Describe(played));
-                _grid.Rows[index].Tag = entry.AppId;
+                if (_custom.Any(item => item.AppId == entry.AppId) == true)
+                {
+                    continue;
+                }
+
+                string name = string.IsNullOrEmpty(entry.Name) == true
+                    ? entry.AppId.ToString(CultureInfo.InvariantCulture)
+                    : entry.Name;
+                rows.Add((entry.AppId, name, false));
+            }
+
+            if (string.IsNullOrEmpty(_search) == false)
+            {
+                rows = rows.Where(row => row.Name.IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            }
+
+            foreach (var row in rows.OrderByDescending(item => item.Custom)
+                         .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                int played = _playtime.TryGetValue(row.AppId, out int minutes) == true ? minutes : 0;
+                string label = row.Custom == true
+                    ? row.Name + "  ·  " + Lang.T("idle.customTag")
+                    : row.Name;
+                int index = _grid.Rows.Add(_picked.Contains(row.AppId), label, Describe(played));
+                _grid.Rows[index].Tag = row.AppId;
             }
 
             UpdateSummary();
@@ -489,9 +683,17 @@ namespace SAM.Idle
             Task.Run(() =>
             {
                 var names = new Dictionary<uint, string>();
+                foreach (IdleCustom item in _custom)
+                {
+                    names[item.AppId] = DisplayName(item);
+                }
+
                 foreach (GameEntry entry in _entries)
                 {
-                    names[entry.AppId] = entry.Name;
+                    if (names.ContainsKey(entry.AppId) == false)
+                    {
+                        names[entry.AppId] = entry.Name;
+                    }
                 }
 
                 do
@@ -609,6 +811,7 @@ namespace SAM.Idle
         }
     }
 }
+
 
 
 
