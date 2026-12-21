@@ -22,6 +22,10 @@ namespace SAM.UI
             /// <summary>上次成功应答的清单源主机（例如 cdn.jsdelivr.net），检查更新时先问它。</summary>
             [JsonPropertyName("updateManifestSource")]
             public string UpdateManifestSource { get; set; }
+
+            /// <summary>Steam Web API Key（可选）：用来区分自有游戏与家人共享，只存在本机。</summary>
+            [JsonPropertyName("steamApiKey")]
+            public string SteamApiKey { get; set; }
         }
 
         private static Model _Model;
@@ -81,6 +85,13 @@ namespace SAM.UI
         {
             get => Instance.UpdateManifestSource;
             set => Instance.UpdateManifestSource = value;
+        }
+
+        /// <summary>Steam Web API Key（可选）；空表示没配，界面上就不标注家人共享。</summary>
+        public static string SteamApiKey
+        {
+            get => Instance.SteamApiKey;
+            set => Instance.SteamApiKey = value;
         }
 
         public static void Save()

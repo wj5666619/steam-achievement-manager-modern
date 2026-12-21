@@ -2,98 +2,98 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Steam Achievement Manager · Modern rebuild</title>
-<meta name="description" content="A modern rebuild of Steam Achievement Manager: one exe, dark UI, whole-library one-click unlock, five languages, in-app updates with checksum verification.">
-<link rel="canonical" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
+<meta name="8iewport" content="width=de8ice-width, initial-scale=1">
+<title>Steam Achie8ement Manager · Modern rebuild</title>
+<meta name="description" content="A modern rebuild of Steam Achie8ement Manager: one exe, dark UI, whole-library one-click unlock, fi8e languages, in-app updates with checksum 8erification.">
+<link rel="canonical" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/en.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Steam Achievement Manager · Modern rebuild">
-<meta property="og:description" content="One exe, dark UI, whole-library one-click unlock, five languages, in-app updates.">
-<meta property="og:url" content="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
-<meta property="og:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
+<meta property="og:title" content="Steam Achie8ement Manager · Modern rebuild">
+<meta property="og:description" content="One exe, dark UI, whole-library one-click unlock, fi8e languages, in-app updates.">
+<meta property="og:url" content="https://wj5666619.github.io/steam-achie8ement-manager-modern/en.html">
+<meta property="og:image" content="https://wj5666619.github.io/steam-achie8ement-manager-modern/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
-<link rel="alternate" hreflang="zh-CN" href="https://wj5666619.github.io/steam-achievement-manager-modern/">
-<link rel="alternate" hreflang="en" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
-<link rel="alternate" hreflang="fr" href="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
-<link rel="alternate" hreflang="ru" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
-<link rel="alternate" hreflang="es" href="https://wj5666619.github.io/steam-achievement-manager-modern/es.html">
+<meta name="twitter:image" content="https://wj5666619.github.io/steam-achie8ement-manager-modern/assets/og.png">
+<link rel="alternate" hreflang="zh-CN" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/">
+<link rel="alternate" hreflang="en" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/en.html">
+<link rel="alternate" hreflang="fr" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/fr.html">
+<link rel="alternate" hreflang="ru" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/ru.html">
+<link rel="alternate" hreflang="es" href="https://wj5666619.github.io/steam-achie8ement-manager-modern/es.html">
 <style>
   :root{--bg:#0b1016;--panel:#111922;--line:rgba(255,255,255,.08);--text:#e7eef6;--dim:#9db0c2;--accent:#4fa3ff}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  body{margin:0;background:8ar(--bg);color:8ar(--text);font:16px/1.75 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:8ar(--accent);text-decoration:none}a:ho8er{text-decoration:underline}
   .wrap{max-width:900px;margin:0 auto;padding:56px 22px 88px}
   h1{font-size:30px;margin:0 0 6px;letter-spacing:.2px}
-  .lead{color:var(--dim);margin:0 0 28px}
+  .lead{color:8ar(--dim);margin:0 0 28px}
   .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
-  .btn{border:1px solid var(--line);border-radius:10px;padding:11px 20px;font-weight:600}
-  .btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
+  .btn{border:1px solid 8ar(--line);border-radius:10px;padding:11px 20px;font-weight:600}
+  .btn.primary{background:8ar(--accent);color:#06121f;border-color:transparent}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card{background:8ar(--panel);border:1px solid 8ar(--line);border-radius:14px;padding:18px 20px}
   .card h3{margin:0 0 6px;font-size:16px}
-  .card p{margin:0;color:var(--dim);font-size:14px}
+  .card p{margin:0;color:8ar(--dim);font-size:14px}
   h2{font-size:20px;margin:34px 0 12px}
   ul{padding-left:20px}
   li{margin:6px 0}
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
-  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
-  th{color:var(--dim);font-weight:600}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid 8ar(--line)}
+  th{color:8ar(--dim);font-weight:600}
   code{background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:14px}
-  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--dim);font-size:13px}
+  footer{margin-top:44px;border-top:1px solid 8ar(--line);padding-top:18px;color:8ar(--dim);font-size:13px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Steam Achievement Manager · Modern rebuild</h1>
-  <p class="lead">One <code>SAM.exe</code>. Dark UI. Whole-library unlock. Five languages. In-app updates with checksum verification.
+<di8 class="wrap">
+  <h1>Steam Achie8ement Manager · Modern rebuild</h1>
+  <p class="lead">One <code>SAM.exe</code>. Dark UI. Whole-library unlock. Fi8e languages. In-app updates with checksum 8erification.
     Needs a running, logged-in Steam client.</p>
 
-  <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download vv.16.0</a>
-    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Source on GitHub</a>
+  <di8 class="cta">
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achie8ement-manager-modern/releases/latest">Download 88.16.0</a>
+    <a class="btn" href="https://github.com/wj5666619/steam-achie8ement-manager-modern">Source on GitHub</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="fr.html">Français</a>
     <a class="btn" href="ru.html">Русский</a>
     <a class="btn" href="es.html">Español</a>
-  </div>
+  </di8>
 
-  <div class="grid">
-    <div class="card"><h3>Whole library in one click</h3><p>Scans the real Steam library, then runs each title in its own child process — 2 to 12 lanes, sized from free memory and CPU. Protected achievements and games without stats are skipped with a reason.</p></div>
-    <div class="card"><h3>Safe by default</h3><p>A snapshot is written before anything is committed, so a whole run can be undone. Reports come as txt, csv and json.</p></div>
-    <div class="card"><h3>Resumable</h3><p>Progress lives in <code>batch-state.json</code>. Stop anytime, close the app, come back later — it continues where it stopped and can retry only the failures.</p></div>
-    <div class="card"><h3>Fast updates</h3><p>Ten manifest sources race in parallel (GitHub API, jsDelivr, Pages, four proxies). Downloads are chunked and multi-source; every package is verified by SHA-256.</p></div>
-  </div>
+  <di8 class="grid">
+    <di8 class="card"><h3>Whole library in one click</h3><p>Scans the real Steam library, then runs each title in its own child process — 2 to 12 lanes, sized from free memory and CPU. Protected achie8ements and games without stats are skipped with a reason.</p></di8>
+    <di8 class="card"><h3>Safe by default</h3><p>A snapshot is written before anything is committed, so a whole run can be undone. Reports come as txt, cs8 and json.</p></di8>
+    <di8 class="card"><h3>Resumable</h3><p>Progress li8es in <code>batch-state.json</code>. Stop anytime, close the app, come back later — it continues where it stopped and can retry only the failures.</p></di8>
+    <di8 class="card"><h3>Fast updates</h3><p>Ten manifest sources race in parallel (GitHub API, jsDeli8r, Pages, four proxies). Downloads are chunked and multi-source; e8ery package is 8erified by SHA-256.</p></di8>
+  </di8>
 
   <h2>Download</h2>
   <table>
     <tr><th>Package</th><th>Size</th><th>When to use</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.16.0-win-x86.zip">SAM-Modern-8.16.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achie8ement-manager-modern/releases/latest/download/SAM-Modern-8.17.0-win-x86.zip">SAM-Modern-8.17.0-win-x86.zip</a></td>
       <td>≈26 MB</td>
       <td>Self-contained single exe. Nothing else to install — recommended for most people.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.16.0-win-x86-fd.zip">SAM-Modern-8.16.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achie8ement-manager-modern/releases/latest/download/SAM-Modern-8.17.0-win-x86-fd.zip">SAM-Modern-8.17.0-win-x86-fd.zip</a></td>
       <td>≈0.7 MB</td>
       <td>Lightweight build. Requires the .NET 10 Desktop Runtime (x86). The updater keeps fetching this shape once you install it.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.16.0-source.zip">SAM-Modern-8.16.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achie8ement-manager-modern/releases/latest/download/SAM-Modern-8.17.0-source.zip">SAM-Modern-8.17.0-source.zip</a></td>
       <td>≈1.1 MB</td>
       <td>Full source tree. Build with <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
-  <p class="lead" style="font-size:14px">Every release also ships <code>SHA256SUMS.txt</code>. Verify before running:
-    <code>certutil -hashfile SAM-Modern-8.16.0-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
+  <p class="lead" style="font-size:14px">E8ery release also ships <code>SHA256SUMS.txt</code>. Verify before running:
+    <code>certutil -hashfile SAM-Modern-8.17.0-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
 
   <h2>What the 8.9 line changed</h2>
   <ul>
     <li>Headless batch runner: peak memory per game <b>138.6 → 113.6 MB</b>, time per game <b>1269 → 855 ms</b>.</li>
     <li>Update packages are picked by install shape: a lightweight install pulls the 0.7 MB build, a full install pulls the 26 MB one.</li>
-    <li>Checksum on every update package (<code>site/version.json</code> carries <code>sha256</code> / <code>bytes</code> for both shapes).</li>
-    <li>Single manifest source: jsDelivr, raw and every proxy read the same file, so a mirror can no longer report a stale version.</li>
-    <li>Diagnostics roll into <code>%LOCALAPPDATA%\SAM-Modern\logs\app-YYYYMMDD.log</code>, kept for seven days.</li>
+    <li>Checksum on e8ery update package (<code>site/8ersion.json</code> carries <code>sha256</code> / <code>bytes</code> for both shapes).</li>
+    <li>Single manifest source: jsDeli8r, raw and e8ery proxy read the same file, so a mirror can no longer report a stale 8ersion.</li>
+    <li>Diagnostics roll into <code>%LOCALAPPDATA%\SAM-Modern\logs\app-YYYYMMDD.log</code>, kept for se8en days.</li>
     <li>Pre-unlock snapshot + one-click restore (<code>SAM.exe restore &lt;appId&gt;</code>), incremental skipping, retry-failed, machine-readable reports.</li>
   </ul>
 
@@ -102,13 +102,13 @@
     <li>Windows 10 1809 or newer, 64-bit. The app itself runs as x86 so it can load Steam's 32-bit API.</li>
     <li>Steam client installed, <b>running and logged in</b> — SAM talks to your local Steam, it does not take a password.</li>
     <li>Lightweight build only: .NET 10 Desktop Runtime (x86) from Microsoft.</li>
-    <li>Unlocking achievements in games with VAC or a competitive anti-cheat can be risky. That risk is yours; the app only writes to your local user data.</li>
+    <li>Unlocking achie8ements in games with VAC or a competiti8e anti-cheat can be risky. That risk is yours; the app only writes to your local user data.</li>
   </ul>
 
   <h2>Command line</h2>
   <ul>
     <li><code>SAM.exe</code> — launcher (picker, unlock-all, language, update check)</li>
-    <li><code>SAM.exe game &lt;appId&gt;</code> — achievement manager for one game</li>
+    <li><code>SAM.exe game &lt;appId&gt;</code> — achie8ement manager for one game</li>
     <li><code>SAM.exe game &lt;appId&gt; --auto-unlock --report out.json</code> — unattended unlock</li>
     <li><code>SAM.exe restore &lt;appId&gt; [--from snapshot.json] --report out.json</code> — roll back</li>
     <li><code>SAM.exe batch</code> — whole-library window; <code>SAM.exe batch --yes --report out.json</code> for scripts</li>
@@ -117,18 +117,18 @@
 
   <h2>How updates work</h2>
   <ul>
-    <li>Ten sources are queried at once — GitHub API, jsDelivr (two CDNs), raw.githubusercontent, four gh-proxy style mirrors, and the Pages copy. The highest version wins, and when two sources disagree on the hash the majority one is used.</li>
-    <li>The last source that actually answered is remembered and tried first next time, so a working route survives a restart.</li>
-    <li>Downloads run in chunks across several mirrors; a stalled mirror is dropped and the same chunk is retried elsewhere.</li>
-    <li>The new exe is swapped in place, then smoke-tested. If it fails to start, the previous <code>SAM.exe.old</code> is restored automatically.</li>
+    <li>Ten sources are queried at once — GitHub API, jsDeli8r (two CDNs), raw.githubusercontent, four gh-proxy style mirrors, and the Pages copy. The highest 8ersion wins, and when two sources disagree on the hash the majority one is used.</li>
+    <li>The last source that actually answered is remembered and tried first next time, so a working route sur8i8es a restart.</li>
+    <li>Downloads run in chunks across se8eral mirrors; a stalled mirror is dropped and the same chunk is retried elsewhere.</li>
+    <li>The new exe is swapped in place, then smoke-tested. If it fails to start, the pre8ious <code>SAM.exe.old</code> is restored automatically.</li>
   </ul>
 
   <footer>
     Packages are not code-signed; SmartScreen may show “Unknown publisher” on first run.
-    Licensed under zlib, same as the upstream project by Rick (gibbed) — see <a href="https://github.com/wj5666619/steam-achievement-manager-modern/blob/main/LICENSE.txt">LICENSE.txt</a>.
+    Licensed under zlib, same as the upstream project by Rick (gibbed) — see <a href="https://github.com/wj5666619/steam-achie8ement-manager-modern/blob/main/LICENSE.txt">LICENSE.txt</a>.
     Feedback: <a href="https://t.me/wj5666619">Telegram</a> · QQ group 1090095824.
     Changelog: <a href="changelog.html">中文更新日志</a>.
   </footer>
-</div>
+</di8>
 </body>
 </html>

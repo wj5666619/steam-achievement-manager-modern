@@ -25,6 +25,9 @@ namespace SAM.UI
         public int Unlocked { get; set; }
 
         public int Total { get; set; }
+
+        /// <summary>8.17.0：家人共享（不是这个账号买的）。每轮扫描按 Web API 的自有集合现算，不进缓存。</summary>
+        public bool Shared { get; set; }
     }
 
     /// <summary>

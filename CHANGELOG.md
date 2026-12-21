@@ -2,6 +2,30 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.17.0 — 2026-12-21 · 分得清「我的」和「家人共享的」
+
+> Steam 官方口径只有 302 款，SAM 却列 2777 款 —— 差出来的 2475 款全是家人共享。这一版把这件事摆到明面上，但不砍功能：**全库照旧列出、照旧能解锁**，只是把共享的那几行标出来。
+
+**为什么之前数不对**
+- Steam 客户端对家人共享的游戏同样返回 `IsSubscribedApp = true`，所以「能玩」和「是我的」是两件事。
+- 本机没有任何落盘授权信息：`userdata\<id>\config\localconfig.vdf` 里每款只有 `LastPlayed` / `Playtime` / `BadgeData`，没有 owner 字段；`config\config.vdf`、`loginusers.vdf`、`libraryfolders.vdf` 也没有 License/Owner；`appcache\httpcache` 只有 0.1 MB 没有可挖的缓存。
+- 试过直问 Steam 客户端：`ISteamApps008.GetAppOwner` 槽位签名对不上，调用当场 `0xC0000005` 崩（探针留在 `tools\OwnerProbe` 备查）。所以只能走 Web API。
+
+**新增**
+- **共享标注**：选择器列表、批量解锁列表里，家人共享的款行尾带 `· 共享`；状态栏 / 计数行给出「共 N 款，其中家人共享 M 款」。
+- **Steam Web API Key（可选）**：启动器右上角语言菜单 → `设置 Steam API Key…`。Key 只存本机 `%APPDATA%\SAM-Modern\settings.json`，不写日志、不上传，用完可直接清除。也支持环境变量 `SAM_WEBAPI_KEY`。
+- **自有集合缓存 12 小时**（`%LOCALAPPDATA%\SAM-Modern\owned-apps.json`），冷启动只多一次 8 秒上限的网络请求，之后每次扫描只是查表（实测 +12 ms）。
+- **没填 Key 也能用**：整库照常列出与解锁，只是不标注、界面上不出现「共享」字样（绝不瞎标）。
+
+**扫描耗时**（2777 款，同机同库）
+
+| 场景 | 8.16.0 | 8.17.0 |
+| --- | --- | --- |
+| 冷缓存 + 有 Key | — | 193 ms（其中判定 84 ms） |
+| 热缓存 / 无 Key | 137 ms | 137 ms（判定 12 ms） |
+
+**验证**：60 个单元测试全绿；用本地桩服务（`SAM_WEBAPI_ENDPOINT` 指到本机）跑通整条链路 —— 桩只承认 2 款自有，界面正确标出 2775 款共享、状态栏与 trace 一致；清掉 Key 后回到「不标注」状态。
+
 ## 8.16.0 — 2026-12-21 · 再瘦 6 MB、常驻内存再降一档
 
 > 这一版只做两件事：让包更小、让进程更省内存。界面、功能、协议都没动。

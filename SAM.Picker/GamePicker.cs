@@ -64,6 +64,9 @@ namespace SAM.Picker
         private string _SteamPath;
         private string _CoverLanguage;
 
+        /// <summary>8.17.0：自有 / 家人共享的判定结果；没配 API Key 时是 Unknown，界面就不标注。</summary>
+        private SAM.UI.OwnershipSnapshot _Ownership = SAM.UI.OwnershipSnapshot.Unknown;
+
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
         public GamePicker(API.Client client)
@@ -188,6 +191,16 @@ namespace SAM.Picker
 
             if (string.IsNullOrEmpty(steamPath) == false)
             {
+                // 8.17.0：先拿一次自有集合（本地缓存命中就不联网），用来标注哪些是家人共享。
+                try
+                {
+                    this._Ownership = SAM.UI.SteamOwnership.Load(this._SteamClient.SteamUser.GetSteamId(), false);
+                }
+                catch (Exception)
+                {
+                    this._Ownership = SAM.UI.OwnershipSnapshot.Unknown;
+                }
+
                 // 真实库名单：appcache\librarycache + localconfig + 已安装 + 有成就定义的
                 var ids = SAM.UI.SteamLibrary.GetCandidateAppIds(steamPath);
 
@@ -330,8 +343,9 @@ namespace SAM.Picker
             }
 
             this._GameListView.VirtualListSize = this._FilteredGames.Count;
-            this._PickerStatusLabel.Text =
-                SAM.UI.Lang.T("picker.statusDisplaying", this._GameListView.Items.Count, this._Games.Count);
+            this._PickerStatusLabel.Text = this._Ownership.Known == true
+                ? SAM.UI.Lang.T("picker.statusDisplayingShared", this._GameListView.Items.Count, this._Games.Count, SharedCount())
+                : SAM.UI.Lang.T("picker.statusDisplaying", this._GameListView.Items.Count, this._Games.Count);
 
             if (this._GameListView.Items.Count > 0)
             {
@@ -347,7 +361,9 @@ namespace SAM.Picker
             var info = this._FilteredGames[e.ItemIndex];
             e.Item = info.Item = new()
             {
-                Text = info.Name,
+                Text = info.Shared == true
+                    ? SAM.UI.Lang.T("owned.tagFmt", info.Name)
+                    : info.Name,
                 ImageIndex = info.ImageIndex,
             };
         }
@@ -648,6 +664,21 @@ namespace SAM.Picker
             return this._SteamClient.SteamApps008.IsSubscribedApp(id);
         }
 
+        /// <summary>列表里家人共享的款数（只影响状态栏文案）。</summary>
+        private int SharedCount()
+        {
+            int shared = 0;
+            foreach (GameInfo info in this._Games.Values)
+            {
+                if (info.Shared == true)
+                {
+                    shared++;
+                }
+            }
+
+            return shared;
+        }
+
         private void AddGame(uint id, string type)
         {
             if (this._Games.ContainsKey(id) == true)
@@ -662,6 +693,7 @@ namespace SAM.Picker
 
             GameInfo info = new(id, type);
             info.Name = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
+            info.Shared = this._Ownership != null && this._Ownership.IsShared(id);
             this._Games.Add(id, info);
         }
 

@@ -24,6 +24,9 @@ namespace SAM.Batch
         public int Unlocked { get; init; }
         public int Total { get; init; }
 
+        /// <summary>8.17.0：家人共享库里的游戏（仍是这个账户能玩的，照常列出并解锁，只是标出来）。</summary>
+        public bool Shared { get; set; }
+
         public override string ToString() => $"{Name} ({AppId})";
     }
 
@@ -47,6 +50,12 @@ namespace SAM.Batch
 
         /// <summary>整库累计已解锁的成就条数（只统计本地有记录的游戏）。</summary>
         public long UnlockedSum { get; set; }
+
+        /// <summary>8.17.0：其中家人共享来的款数（拿不到自有集合时一直是 0，界面不提这一行）。</summary>
+        public int Shared { get; set; }
+
+        /// <summary>自有集合有没有拿到；没拿到就不显示「共享」标注，也不显示共享款数。</summary>
+        public bool OwnershipKnown { get; set; }
 
         public List<GameEntry> Completed { get; } = new();
     }
@@ -339,6 +348,45 @@ namespace SAM.Batch
                 stats.NoAchievement = noAchievement;
             }
 
+            // 8.17.0：区分「自有」与「家人共享」。Steam 客户端对家人共享的游戏也报 IsSubscribedApp=true，
+            // 本机没有任何文件能说清授权归属，所以真值只能问 Web API 的 GetOwnedGames
+            // （需要用户填一枚免费的 Web API Key）。拿不到就整库照常列，只是不标注、不瞎猜。
+            long ownershipStart = watch.ElapsedMilliseconds;
+            try            {
+                ulong steamId = client.SteamUser.GetSteamId();
+                OwnershipSnapshot ownership = SteamOwnership.Load(steamId, false);
+                if (ownership.Known == true)
+                {
+                    int shared = 0;
+                    foreach (LibraryEntry entry in keep)
+                    {
+                        entry.Shared = ownership.IsShared(entry.AppId);
+                        if (entry.Shared == true)
+                        {
+                            shared++;
+                        }
+                    }
+
+                    if (stats != null)
+                    {
+                        stats.Shared = shared;
+                        stats.OwnershipKnown = true;
+                    }
+
+                    Trace($"owned={ownership.Count} shared={shared}");
+                }
+                else
+                {
+                    Trace($"owned-unknown reason={ownership.Reason ?? "none"}");
+                }
+            }
+            catch (Exception exception)
+            {
+                Trace($"owned-probe-failed {exception.GetType().Name}");
+            }
+
+            long afterOwnership = watch.ElapsedMilliseconds;
+
             keep = AnnotateProgress(keep, progress, stats);
 
             // 8.11.0：连未拥有的也存，下一轮命中快照就不用再问 IPC。
@@ -375,7 +423,7 @@ namespace SAM.Batch
             Trace($"ids={ids.Count} pending={pending.Count} fast={(fastPath ? 1 : 0)} localNames={localNames.Count} kept={entries.Count} connections={connections} " +
                   $"notOwned={notOwnedCount} otherTypes=[{typeStats}] " +
                   $"list={afterList}ms stats={afterStats - afterList}ms cache={afterCache - afterStats}ms " +
-                  $"query={afterQuery - afterCache}ms total={watch.ElapsedMilliseconds}ms boot={boot}ms");
+                  $"query={afterQuery - afterCache}ms owned={afterOwnership - ownershipStart}ms total={watch.ElapsedMilliseconds}ms boot={boot}ms");
 
             return entries;
         }
@@ -517,6 +565,7 @@ namespace SAM.Batch
                 Completed = entry.Completed,
                 Unlocked = entry.Unlocked,
                 Total = entry.Total,
+                Shared = entry.Shared,
             };
         }
 

@@ -33,6 +33,9 @@ namespace SAM.Picker
         public string Type;
         public int ImageIndex;
 
+        /// <summary>8.17.0：家人共享来的游戏（照样能开、能解锁，只是标出来）。</summary>
+        public bool Shared;
+
         public string Name
         {
             get => this._Name;

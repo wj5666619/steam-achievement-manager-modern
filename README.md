@@ -23,12 +23,12 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 
 ## 下载
 
-- 直接用：[SAM-Modern-8.16.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.16.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
-- 源码：[SAM-Modern-8.16.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
+- 直接用：[SAM-Modern-8.17.0-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
+- 轻量包：[SAM-Modern-8.17.0-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 源码：[SAM-Modern-8.17.0-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
-  certutil -hashfile SAM-Modern-8.16.0-win-x86.zip SHA256
+  certutil -hashfile SAM-Modern-8.17.0-win-x86.zip SHA256
   ```
   程序内的在线更新同样会校验（`version.json` 的 `sha256` / `bytes`），对不上直接丢弃。
 
@@ -207,6 +207,15 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 - **自定义（8.14.0）**：顶部一行 `自定义 | AppID | 显示名 | 加入`，填任意 AppID（不必在库里、不必安装），名字随你起；回车即加入，排在列表最前并标「· 自定义」。同一 AppID 再加一次＝改名，`选中 → Delete` 删除。条目存在 `idle.json` 的 `custom`（缩进、中文不转义，记事本可直接改）。
 - **改名与别名（8.15.0）**：列表任意一行右键 → `重命名…`（`F2` 同效）/ `恢复库内原名` / `复制 AppID` / `删除这条自定义` / `清空全部自定义`。库内游戏也能直接起别名；改名窗口留空＝用 AppID，最多 60 字。悬停名字显示 `#AppID`（自定义行同时带库内原名）。
 - **注意**：AppID 是进程级的，所以一款一个子进程；`停止` 会立刻杀掉当前子进程（这一款不足一分钟的部分通常不计）。
+
+#### 自有与家人共享（8.17.0）
+
+Steam 客户端对「家人共享」的游戏同样报 `IsSubscribedApp = true`，所以 2777 款里混着别人的库。8.17.0 把这些标注出来，但**一款都不藏**：
+
+- **判据**：Steam Web API `IPlayerService/GetOwnedGames`。本机磁盘上没有任何授权归属信息（`localconfig.vdf` 只有 `LastPlayed`/`Playtime`/`BadgeData`；`config.vdf`、`loginusers.vdf`、`libraryfolders.vdf` 都没有 License/Owner），直问客户端的 `ISteamApps008.GetAppOwner` 会让进程当场 `0xC0000005` 崩，所以只能走 Web API。
+- **Key 是可选的**：启动器右上角语言菜单 → `设置 Steam API Key…`（免费申请），只存本机 `%APPDATA%\SAM-Modern\settings.json`，可一键清除，也认环境变量 `SAM_WEBAPI_KEY`。不填 Key 时整库照常列出、照常解锁，只是不标注。
+- **缓存 12 小时**：`%LOCALAPPDATA%\SAM-Modern\owned-apps.json`，冷启动多一次 8 秒上限的请求，之后每次扫描只是查表（+12 ms）。
+- **哪里能看到**：选择器列表与批量列表里，共享款行尾带 `· 共享`；状态栏/计数行写「共 N 款，其中家人共享 M 款」。
 
 #### 体积与内存：44.0 → 31.1 MB（8.13.0 → 8.16.0）
 

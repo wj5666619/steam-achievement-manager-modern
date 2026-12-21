@@ -58,6 +58,8 @@ namespace SAM.Batch
         private int _pendingCount;                 // 有成就、还没全解锁
         private int _noStatsCount;                 // 库里没有成就数据的款数
         private long _unlockedSum;                 // 整库累计已解锁成就条数
+        private int _sharedCount;                  // 其中家人共享的款数（8.17.0）
+        private bool _ownershipKnown;              // 自有集合拿到了没有；没拿到就不显示共享标注
         private string _lastReport;
         private string _lastStatus;
 
@@ -495,6 +497,8 @@ namespace SAM.Batch
                 _pendingCount = stats.Pending;
                 _noStatsCount = stats.NoAchievement;
                 _unlockedSum = stats.UnlockedSum;
+                _sharedCount = stats.Shared;
+                _ownershipKnown = stats.OwnershipKnown;
 
                 // 重新扫描后「已全解锁」这一批变了，勾选状态保留但列表要重铺。
                 UpdateCounts();
@@ -640,6 +644,8 @@ namespace SAM.Batch
                     _pendingCount = stats.Pending;
                     _noStatsCount = stats.NoAchievement;
                     _unlockedSum = stats.UnlockedSum;
+                    _sharedCount = stats.Shared;
+                    _ownershipKnown = stats.OwnershipKnown;
                     UpdateCounts();
                     BuildRows();
 
@@ -1167,9 +1173,10 @@ namespace SAM.Batch
                         text = Lang.T("batch.noStats");
                     }
 
+                    string label = entry.Shared == true ? Lang.T("owned.tagFmt", entry.Name) : entry.Name;
                     int index = _grid.Columns.Contains("cover") == true
-                        ? _grid.Rows.Add(null, entry.Name, text)
-                        : _grid.Rows.Add(entry.Name, text);
+                        ? _grid.Rows.Add(null, label, text)
+                        : _grid.Rows.Add(label, text);
                     entry.RowIndex = index;
 
                     if (entry.Completed == true || entry.HasAchievementData == false)
@@ -1546,6 +1553,13 @@ namespace SAM.Batch
             }
 
             string first = Lang.T("batch.counts2", _candidates, _candidates - _noStatsCount, pending, completed);
+
+            // 8.17.0：拿得到自有集合时，把「其中家人共享 N 款」接在后面（拿不到就不提这一行）。
+            if (_ownershipKnown == true && _sharedCount > 0)
+            {
+                first += " · " + Lang.T("owned.countShared", _sharedCount);
+            }
+
             if (_unlockedSum > 0)
             {
                 _countsLabel.Text = first + Environment.NewLine + Lang.T("batch.achievements", _unlockedSum);

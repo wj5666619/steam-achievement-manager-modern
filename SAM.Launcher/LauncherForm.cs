@@ -439,7 +439,24 @@ namespace SAM.Launcher
         private void OnPickLanguage(object sender, EventArgs e)
         {
             var menu = LanguageMenu.CreateContextMenu();
+
+            // 8.17.0：顺手把「设置 Steam API Key」放在同一个菜单里，不再单开一个设置窗入口。
+            menu.Items.Add(new ToolStripSeparator());
+            var keyItem = new ToolStripMenuItem(Lang.T("apikey.menu"));
+            keyItem.Click += (s, args) => OnEditApiKey();
+            menu.Items.Add(keyItem);
+
             menu.Show(_languageButton, new Point(0, _languageButton.Height + 4));
+        }
+
+        private void OnEditApiKey()
+        {
+            using var form = new SteamKeyForm();
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                // 换了 / 清了 key，下次扫描就会重新问一次自有库。
+                RefreshSteamStatus();
+            }
         }
 
         /// <summary>启动时静默查一次更新，失败就当没这回事。</summary>
