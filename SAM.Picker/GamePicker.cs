@@ -67,6 +67,57 @@ namespace SAM.Picker
         /// <summary>8.17.0：自有 / 家人共享的判定结果；没配 API Key 时是 Unknown，界面就不标注。</summary>
         private SAM.UI.OwnershipSnapshot _Ownership = SAM.UI.OwnershipSnapshot.Unknown;
 
+        /// <summary>8.18.0：进度筛选（数据来自批量扫描落在本地的 library-cache.json）。</summary>
+        private ProgressFilter _ProgressFilter = ProgressFilter.All;
+
+        /// <summary>8.18.0：自有 / 共享筛选；没拿到自有集合时强制保持 All。</summary>
+        private OwnerFilter _OwnerFilter = OwnerFilter.All;
+
+        /// <summary>8.18.0：排序方式。</summary>
+        private GameSort _Sort = GameSort.Name;
+
+        /// <summary>8.18.0：本地的成就进度快照（AppID → 条目），扫描前为空。</summary>
+        private Dictionary<uint, SAM.UI.LibraryEntry> _Progress = new();
+
+        /// <summary>8.18.0：localconfig.vdf 里的游玩时长 / 最近启动。</summary>
+        private Dictionary<uint, SAM.UI.PlayRecord> _PlayInfo = new();
+
+        private readonly List<ToolStripMenuItem> _ProgressItems = new();
+        private readonly List<ToolStripMenuItem> _OwnerItems = new();
+        private readonly List<ToolStripMenuItem> _SortItems = new();
+        private ToolStripMenuItem _ProgressMenu;
+        private ToolStripMenuItem _OwnerMenu;
+        private ToolStripMenuItem _SortMenu;
+
+        /// <summary>状态栏里「共 N 款」那段，选中详情拼在它后面。</summary>
+        private string _CountsText;
+
+        private enum ProgressFilter
+        {
+            All,
+            Pending,
+            Nearly,
+            Complete,
+            HasStats,
+            NoStats,
+        }
+
+        private enum OwnerFilter
+        {
+            All,
+            Owned,
+            Shared,
+        }
+
+        private enum GameSort
+        {
+            Name,
+            Remaining,
+            Completion,
+            Recent,
+            Playtime,
+        }
+
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
         public GamePicker(API.Client client)
@@ -94,11 +145,15 @@ namespace SAM.Picker
             this._LanguageButton.Alignment = ToolStripItemAlignment.Right;
             this._PickerToolStrip.Items.Add(this._LanguageButton);
 
+            this.BuildFilterMenus();
+
             SAM.UI.Lang.Changed += this.OnLanguageChanged;
             this.ApplyLanguage();
 
             this._AppDataChangedCallback = client.CreateAndRegisterCallback<API.Callbacks.AppDataChanged>();
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
+
+            this._GameListView.SelectedIndexChanged += (sender, e) => this.UpdateStatus();
 
             // 滚动 / 改尺寸时补排队看得见的封面，不再一次性下载全部
             this._GameListView.Scroll += (sender, e) => this.PumpVisibleCovers();
@@ -132,7 +187,142 @@ namespace SAM.Picker
             this._FilterModsMenuItem.Text = SAM.UI.Lang.T("picker.menuMods");
             this._FilterJunkMenuItem.Text = SAM.UI.Lang.T("picker.menuJunk");
 
+            if (this._ProgressMenu != null)
+            {
+                this._ProgressMenu.Text = SAM.UI.Lang.T("picker.progress");
+                this._OwnerMenu.Text = SAM.UI.Lang.T("picker.owner");
+                this._SortMenu.Text = SAM.UI.Lang.T("picker.sort");
+
+                foreach (ToolStripMenuItem item in this._ProgressItems)
+                {
+                    item.Text = ProgressText((ProgressFilter)item.Tag);
+                }
+
+                foreach (ToolStripMenuItem item in this._OwnerItems)
+                {
+                    item.Text = OwnerText((OwnerFilter)item.Tag);
+                }
+
+                foreach (ToolStripMenuItem item in this._SortItems)
+                {
+                    item.Text = SortText((GameSort)item.Tag);
+                }
+            }
+
             SAM.UI.LanguageMenu.Refresh(this._LanguageButton);
+            this.UpdateStatus();
+        }
+
+        /// <summary>8.18.0：在原有「显示类型」菜单下面接三段——进度 / 归属 / 排序。</summary>
+        private void BuildFilterMenus()
+        {
+            var dropdown = this._FilterDropDownButton;
+            dropdown.DropDownItems.Add(new ToolStripSeparator());
+
+            this._ProgressMenu = new ToolStripMenuItem();
+            foreach (ProgressFilter value in Enum.GetValues<ProgressFilter>())
+            {
+                var item = new ToolStripMenuItem { Tag = value };
+                item.Click += (sender, e) => this.SetProgressFilter((ProgressFilter)((ToolStripMenuItem)sender).Tag);
+                this._ProgressItems.Add(item);
+                this._ProgressMenu.DropDownItems.Add(item);
+            }
+
+            dropdown.DropDownItems.Add(this._ProgressMenu);
+
+            this._OwnerMenu = new ToolStripMenuItem();
+            foreach (OwnerFilter value in Enum.GetValues<OwnerFilter>())
+            {
+                var item = new ToolStripMenuItem { Tag = value };
+                item.Click += (sender, e) => this.SetOwnerFilter((OwnerFilter)((ToolStripMenuItem)sender).Tag);
+                this._OwnerItems.Add(item);
+                this._OwnerMenu.DropDownItems.Add(item);
+            }
+
+            dropdown.DropDownItems.Add(this._OwnerMenu);
+
+            this._SortMenu = new ToolStripMenuItem();
+            foreach (GameSort value in Enum.GetValues<GameSort>())
+            {
+                var item = new ToolStripMenuItem { Tag = value };
+                item.Click += (sender, e) => this.SetSort((GameSort)((ToolStripMenuItem)sender).Tag);
+                this._SortItems.Add(item);
+                this._SortMenu.DropDownItems.Add(item);
+            }
+
+            dropdown.DropDownItems.Add(this._SortMenu);
+
+            this.SyncMenuChecks();
+        }
+
+        private static string ProgressText(ProgressFilter value) => value switch
+        {
+            ProgressFilter.Pending => SAM.UI.Lang.T("picker.progressPending"),
+            ProgressFilter.Nearly => SAM.UI.Lang.T("picker.progressNearly"),
+            ProgressFilter.Complete => SAM.UI.Lang.T("picker.progressComplete"),
+            ProgressFilter.HasStats => SAM.UI.Lang.T("picker.progressHasStats"),
+            ProgressFilter.NoStats => SAM.UI.Lang.T("picker.progressNoStats"),
+            _ => SAM.UI.Lang.T("picker.progressAll"),
+        };
+
+        private static string OwnerText(OwnerFilter value) => value switch
+        {
+            OwnerFilter.Owned => SAM.UI.Lang.T("picker.ownerOwned"),
+            OwnerFilter.Shared => SAM.UI.Lang.T("picker.ownerShared"),
+            _ => SAM.UI.Lang.T("picker.ownerAll"),
+        };
+
+        private static string SortText(GameSort value) => value switch
+        {
+            GameSort.Remaining => SAM.UI.Lang.T("picker.sortRemaining"),
+            GameSort.Completion => SAM.UI.Lang.T("picker.sortCompletion"),
+            GameSort.Recent => SAM.UI.Lang.T("picker.sortRecent"),
+            GameSort.Playtime => SAM.UI.Lang.T("picker.sortPlaytime"),
+            _ => SAM.UI.Lang.T("picker.sortName"),
+        };
+
+        private void SyncMenuChecks()
+        {
+            foreach (ToolStripMenuItem item in this._ProgressItems)
+            {
+                item.Checked = (ProgressFilter)item.Tag == this._ProgressFilter;
+            }
+
+            foreach (ToolStripMenuItem item in this._OwnerItems)
+            {
+                item.Checked = (OwnerFilter)item.Tag == this._OwnerFilter;
+                item.Enabled = this._Ownership.Known == true;
+            }
+
+            foreach (ToolStripMenuItem item in this._SortItems)
+            {
+                item.Checked = (GameSort)item.Tag == this._Sort;
+            }
+        }
+
+        private void SetProgressFilter(ProgressFilter value)
+        {
+            this._ProgressFilter = value;
+            this.SyncMenuChecks();
+            this.RefreshGames();
+            this._SearchGameTextBox.Focus();
+        }
+
+        private void SetOwnerFilter(OwnerFilter value)
+        {
+            // 没有自有集合时不允许按归属筛：否则「我的」会把整库都算进来，等于骗人。
+            this._OwnerFilter = this._Ownership.Known == true ? value : OwnerFilter.All;
+            this.SyncMenuChecks();
+            this.RefreshGames();
+            this._SearchGameTextBox.Focus();
+        }
+
+        private void SetSort(GameSort value)
+        {
+            this._Sort = value;
+            this.SyncMenuChecks();
+            this.RefreshGames();
+            this._SearchGameTextBox.Focus();
         }
 
         private void OnAppDataChanged(APITypes.AppDataChanged param)
@@ -199,6 +389,26 @@ namespace SAM.Picker
                 catch (Exception)
                 {
                     this._Ownership = SAM.UI.OwnershipSnapshot.Unknown;
+                }
+
+                // 8.18.0：成就进度（批量扫描落在本地的快照）+ 游玩时长（localconfig.vdf），
+                // 纯本地读取：快照缺失就当作「进度未知」，筛选菜单会给出提示。
+                try
+                {
+                    this._Progress = SAM.UI.ScanCache.Load();
+                }
+                catch (Exception)
+                {
+                    this._Progress = new Dictionary<uint, SAM.UI.LibraryEntry>();
+                }
+
+                try
+                {
+                    this._PlayInfo = SAM.UI.SteamPlayInfo.Load(steamPath);
+                }
+                catch (Exception)
+                {
+                    this._PlayInfo = new Dictionary<uint, SAM.UI.PlayRecord>();
                 }
 
                 // 真实库名单：appcache\librarycache + localconfig + 已安装 + 有成就定义的
@@ -271,6 +481,9 @@ namespace SAM.Picker
             {
                 SAM.UI.Perf.Mark($"picker:refresh-error {exception.GetType().Name} {exception.Message}");
             }
+
+            // 自有集合是这一轮才拿到的：把「我的 / 家人共享」两项的可用状态刷一下。
+            this.SyncMenuChecks();
             this._RefreshGamesButton.Enabled = true;
 
             if (this._Games.Count == 0)
@@ -318,7 +531,7 @@ namespace SAM.Picker
             var wantJunk = this._FilterJunkMenuItem.Checked == true;
 
             this._FilteredGames.Clear();
-            foreach (var info in this._Games.Values.OrderBy(gi => gi.Name))
+            foreach (var info in this._Games.Values)
             {
                 if (nameSearch != null &&
                     info.Name.IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0)
@@ -339,13 +552,18 @@ namespace SAM.Picker
                     continue;
                 }
 
+                if (this.PassesProgress(info) == false)
+                {
+                    continue;
+                }
+
                 this._FilteredGames.Add(info);
             }
 
+            this.SortGames();
+
             this._GameListView.VirtualListSize = this._FilteredGames.Count;
-            this._PickerStatusLabel.Text = this._Ownership.Known == true
-                ? SAM.UI.Lang.T("picker.statusDisplayingShared", this._GameListView.Items.Count, this._Games.Count, SharedCount())
-                : SAM.UI.Lang.T("picker.statusDisplaying", this._GameListView.Items.Count, this._Games.Count);
+            this.UpdateStatus();
 
             if (this._GameListView.Items.Count > 0)
             {
@@ -356,16 +574,191 @@ namespace SAM.Picker
             this.PumpVisibleCovers();
         }
 
+        /// <summary>8.18.0：进度 / 归属两道筛选。</summary>
+        private bool PassesProgress(GameInfo info)
+        {
+            bool hasStats = info.HasStats == true;
+            bool complete = hasStats == true && info.Total > 0 && info.Unlocked >= info.Total;
+
+            bool ok = this._ProgressFilter switch
+            {
+                ProgressFilter.Pending => hasStats == true && complete == false,
+                ProgressFilter.Nearly => hasStats == true && complete == false && info.Remaining >= 1 && info.Remaining <= 3,
+                ProgressFilter.Complete => complete == true,
+                ProgressFilter.HasStats => hasStats == true,
+                ProgressFilter.NoStats => hasStats == false,
+                _ => true,
+            };
+
+            if (ok == false)
+            {
+                return false;
+            }
+
+            return this._OwnerFilter switch
+            {
+                OwnerFilter.Owned => info.Shared == false,
+                OwnerFilter.Shared => info.Shared == true,
+                _ => true,
+            };
+        }
+
+        /// <summary>8.18.0：排序。进度/时间未知的条目一律沉到最后，用名字兜底。</summary>
+        private void SortGames()
+        {
+            Comparison<GameInfo> byName = (a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+
+            switch (this._Sort)
+            {
+                case GameSort.Remaining:
+                    this._FilteredGames.Sort((a, b) =>
+                    {
+                        if (a.Remaining != b.Remaining)
+                        {
+                            return a.Remaining.CompareTo(b.Remaining);
+                        }
+
+                        return byName(a, b);
+                    });
+                    break;
+
+                case GameSort.Completion:
+                    this._FilteredGames.Sort((a, b) =>
+                    {
+                        if (a.Completion != b.Completion)
+                        {
+                            return b.Completion.CompareTo(a.Completion);
+                        }
+
+                        return byName(a, b);
+                    });
+                    break;
+
+                case GameSort.Recent:
+                    this._FilteredGames.Sort((a, b) =>
+                    {
+                        if (a.LastPlayed != b.LastPlayed)
+                        {
+                            return b.LastPlayed.CompareTo(a.LastPlayed);
+                        }
+
+                        return byName(a, b);
+                    });
+                    break;
+
+                case GameSort.Playtime:
+                    this._FilteredGames.Sort((a, b) =>
+                    {
+                        if (a.PlayMinutes != b.PlayMinutes)
+                        {
+                            return b.PlayMinutes.CompareTo(a.PlayMinutes);
+                        }
+
+                        return byName(a, b);
+                    });
+                    break;
+
+                default:
+                    this._FilteredGames.Sort(byName);
+                    break;
+            }
+        }
+
+        /// <summary>8.18.0：状态栏 = 「共 N 款（其中共享 M 款）」+ 选中这行的进度/时长。</summary>
+        private void UpdateStatus()
+        {
+            string counts = this._Ownership.Known == true
+                ? SAM.UI.Lang.T("picker.statusDisplayingShared", this._GameListView.Items.Count, this._Games.Count, SharedCount())
+                : SAM.UI.Lang.T("picker.statusDisplaying", this._GameListView.Items.Count, this._Games.Count);
+
+            if (this._Progress.Count == 0 && this._Games.Count > 0)
+            {
+                counts += "  ·  " + SAM.UI.Lang.T("picker.hintNoProgress");
+            }
+
+            this._CountsText = counts;
+
+            string selected = this.SelectedInfo();
+            this._PickerStatusLabel.Text = selected == null ? counts : counts + "  ·  " + selected;
+        }
+
+        /// <summary>选中那款的进度与游玩时长；没选中返回 null。</summary>
+        private string SelectedInfo()
+        {
+            int index = this._GameListView.SelectedIndices.Count > 0 ? this._GameListView.SelectedIndices[0] : -1;
+            if (index < 0 || index >= this._FilteredGames.Count)
+            {
+                return null;
+            }
+
+            GameInfo info = this._FilteredGames[index];
+            var parts = new List<string>();
+
+            if (info.Total > 0)
+            {
+                parts.Add(SAM.UI.Lang.T(
+                    "picker.selectedProgress",
+                    info.Unlocked,
+                    info.Total,
+                    (int)Math.Round(100.0 * info.Unlocked / info.Total)));
+            }
+            else
+            {
+                parts.Add(SAM.UI.Lang.T("picker.selectedUnknown"));
+            }
+
+            if (info.PlayMinutes > 0)
+            {
+                parts.Add(SAM.UI.Lang.T("picker.selectedPlayed", (info.PlayMinutes / 60.0).ToString("0.#", CultureInfo.CurrentCulture)));
+            }
+
+            if (info.LastPlayed > 0)
+            {
+                try
+                {
+                    parts.Add(SAM.UI.Lang.T(
+                        "picker.selectedRecent",
+                        DateTimeOffset.FromUnixTimeSeconds(info.LastPlayed).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)));
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                }
+            }
+
+            if (info.Shared == true)
+            {
+                parts.Add(SAM.UI.Lang.T("picker.selectedShared"));
+            }
+
+            return info.Name + " — " + string.Join(" · ", parts);
+        }
+
         private void OnGameListViewRetrieveVirtualItem(object sender, RetrieveVirtualItemEventArgs e)
         {
             var info = this._FilteredGames[e.ItemIndex];
             e.Item = info.Item = new()
             {
-                Text = info.Shared == true
-                    ? SAM.UI.Lang.T("owned.tagFmt", info.Name)
-                    : info.Name,
+                Text = this.RowText(info),
                 ImageIndex = info.ImageIndex,
             };
+        }
+
+        /// <summary>8.18.0：磁贴文字。「差 N」只在「就差一点」视图里加，平时保持名字干净。</summary>
+        private string RowText(GameInfo info)
+        {
+            string text = info.Name;
+
+            if (this._ProgressFilter == ProgressFilter.Nearly && info.Total > 0)
+            {
+                text = SAM.UI.Lang.T("picker.rowRemaining", text, info.Remaining);
+            }
+
+            if (info.Shared == true)
+            {
+                text = SAM.UI.Lang.T("owned.tagFmt", text);
+            }
+
+            return text;
         }
 
         private void OnGameListViewSearchForVirtualItem(object sender, SearchForVirtualItemEventArgs e)
@@ -694,6 +1087,20 @@ namespace SAM.Picker
             GameInfo info = new(id, type);
             info.Name = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
             info.Shared = this._Ownership != null && this._Ownership.IsShared(id);
+
+            if (this._Progress.TryGetValue(id, out SAM.UI.LibraryEntry entry) == true)
+            {
+                info.Unlocked = entry.Unlocked;
+                info.Total = entry.Total;
+                info.HasStats = entry.HasStats;
+            }
+
+            if (this._PlayInfo.TryGetValue(id, out SAM.UI.PlayRecord play) == true)
+            {
+                info.PlayMinutes = play.Minutes;
+                info.LastPlayed = play.LastPlayed;
+            }
+
             this._Games.Add(id, info);
         }
 

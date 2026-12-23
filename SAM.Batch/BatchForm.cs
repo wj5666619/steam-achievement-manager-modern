@@ -52,6 +52,7 @@ namespace SAM.Batch
         private CheckBox _quickOnlyBox;
         private CheckBox _incrementalBox;
         private CheckBox _onlyPendingBox;
+        private CheckBox _nearlyBox;               // 8.18.0：只看差 1–3 项就满的
         private Label _countsLabel;
         private List<GameEntry> _completed = new(); // 已全解锁（列表里灰显）
         private int _candidates;                   // 该账户 Steam 库里的真实游戏数
@@ -186,6 +187,18 @@ namespace SAM.Batch
                 Checked = false,
             };
 
+            // 8.18.0：「就差一点」——只留还差 1–3 项就 100% 的游戏，对付强迫症专用。
+            _nearlyBox = new CheckBox
+            {
+                Bounds = new Rectangle(486, 124, 208, 24),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Checked = false,
+            };
+
             _quickOnlyBox = new CheckBox
             {
                 Bounds = new Rectangle(240, 396, 148, 24),
@@ -303,6 +316,7 @@ namespace SAM.Batch
             Controls.Add(_quickOnlyBox);
             Controls.Add(_incrementalBox);
             Controls.Add(_onlyPendingBox);
+            Controls.Add(_nearlyBox);
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_retryButton);
@@ -340,6 +354,7 @@ namespace SAM.Batch
             _languageButton.Click += OnPickLanguage;
             _quickOnlyBox.CheckedChanged += (sender, e) => _quickOnly = _quickOnlyBox.Checked;
             _onlyPendingBox.CheckedChanged += OnToggleShowAll;
+            _nearlyBox.CheckedChanged += OnToggleShowAll;
 
             // 8.11.0：搜索、排序、右键菜单、可选封面；8.12.0 打字时不再每敲一个字母就重排 2777 行
             _searchText = string.Empty;
@@ -557,6 +572,7 @@ namespace SAM.Batch
             _quickOnlyBox.Text = Lang.T("batch.quickOnly");
             _incrementalBox.Text = Lang.T("batch.incremental");
             _onlyPendingBox.Text = Lang.T("batch.onlyPending");
+            _nearlyBox.Text = Lang.T("batch.nearly");
             _closeButton.Text = Lang.T("batch.close");
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
@@ -1109,6 +1125,7 @@ namespace SAM.Batch
 
             bool onlyPending = _onlyPendingBox != null && _onlyPendingBox.Checked == true;
             bool skipNoStats = onlyPending || _quickOnly;
+            bool nearly = _nearlyBox != null && _nearlyBox.Checked == true;
 
             // 8.11.0：先按条件挑出这一屏要显示的，再按用户点的列排序。
             var view = new List<GameEntry>(_entries.Count);
@@ -1126,6 +1143,17 @@ namespace SAM.Batch
                 {
                     entry.RowIndex = -1;
                     continue;
+                }
+
+                // 8.18.0：「就差一点」= 有成就、还没满，且只差 1–3 项。
+                if (nearly == true)
+                {
+                    int remaining = entry.Total - entry.Unlocked;
+                    if (entry.HasAchievementData == false || entry.Completed == true || remaining < 1 || remaining > 3)
+                    {
+                        entry.RowIndex = -1;
+                        continue;
+                    }
                 }
 
                 if (_searchText.Length > 0 && entry.Name.IndexOf(_searchText, StringComparison.OrdinalIgnoreCase) < 0)
@@ -1171,6 +1199,10 @@ namespace SAM.Batch
                     else if (entry.HasAchievementData == false)
                     {
                         text = Lang.T("batch.noStats");
+                    }
+                    else if (nearly == true && entry.Total > 0)
+                    {
+                        text = Lang.T("batch.remaining", entry.Total - entry.Unlocked);
                     }
 
                     string label = entry.Shared == true ? Lang.T("owned.tagFmt", entry.Name) : entry.Name;
@@ -2015,6 +2047,7 @@ namespace SAM.Batch
         }
     }
 }
+
 
 
 

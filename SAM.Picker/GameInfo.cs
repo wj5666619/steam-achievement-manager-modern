@@ -20,6 +20,7 @@
  *    distribution.
  */
 
+using System;
 using System.Globalization;
 using System.Windows.Forms;
 
@@ -35,6 +36,25 @@ namespace SAM.Picker
 
         /// <summary>8.17.0：家人共享来的游戏（照样能开、能解锁，只是标出来）。</summary>
         public bool Shared;
+
+        /// <summary>8.18.0：已知的成就进度（来自批量扫描的本地快照）；Total=0 表示未知。</summary>
+        public int Unlocked;
+
+        public int Total;
+
+        /// <summary>8.18.0：本机有成就定义（否则「待解锁」这类筛选不该把它算进来）。</summary>
+        public bool HasStats;
+
+        /// <summary>8.18.0：累计游玩分钟数与最近启动时间（localconfig.vdf），0 表示没记录。</summary>
+        public int PlayMinutes;
+
+        public long LastPlayed;
+
+        /// <summary>还差几项就 100%；进度未知时返回 int.MaxValue，排序自然沉到底。</summary>
+        public int Remaining => this.Total <= 0 ? int.MaxValue : Math.Max(0, this.Total - this.Unlocked);
+
+        /// <summary>完成度百分比；进度未知时 -1。</summary>
+        public double Completion => this.Total <= 0 ? -1 : (100.0 * this.Unlocked) / this.Total;
 
         public string Name
         {
