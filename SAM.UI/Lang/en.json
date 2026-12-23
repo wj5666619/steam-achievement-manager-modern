@@ -292,5 +292,14 @@
   "idle.copied": "AppID {0} copied.",
   "idle.renamed": "Renamed to \"{0}\".",
   "idle.restored": "Restored library name \"{0}\".",
-  "idle.cleared": "Cleared {0} custom entries."
+  "idle.cleared": "Cleared {0} custom entries.",
+  "idle.autoStart": "Start with Windows (stay in tray)",
+  "idle.autoStartFail": "Couldn't write the registry key",
+  "idle.tray.show": "Show window",
+  "idle.tray.start": "Start idling",
+  "idle.tray.stop": "Stop idling",
+  "idle.tray.exit": "Quit",
+  "idle.tray.idle": "SAM Idle · idle",
+  "idle.tray.running": "SAM Idle · {0}",
+  "idle.tray.balloon": "Minimized to tray — idling keeps running. Click the icon to come back; use the tray menu to quit."
 }

@@ -1,6 +1,7 @@
 /* 挂时长的入口（本文件为新增代码）
  *
  *   SAM.exe idle                     打开窗口（默认）
+ *   SAM.exe idle --tray              常驻：直接缩到托盘，上次选过清单就接着挂（开机自启用这条）
  *   SAM.exe idle 440 --minutes 30 --child    子进程：连一款挂 N 分钟（界面/命令行都拉它）
  *   SAM.exe idle --apps 440,570 --minutes 30 --loop   命令行排队
  */
@@ -16,6 +17,15 @@ namespace SAM.Idle
     {
         public static void Run(string[] args)
         {
+            bool startHidden = false;
+            foreach (string argument in args)
+            {
+                if (string.Equals(argument, "--tray", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    startHidden = true;
+                }
+            }
+
             if (args.Length > 0)
             {
                 if (uint.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == true && appId > 0)
@@ -33,7 +43,7 @@ namespace SAM.Idle
                     return;
                 }
 
-                if (args[0].StartsWith("-", StringComparison.Ordinal) == true)
+                if (startHidden == false && args[0].StartsWith("-", StringComparison.Ordinal) == true)
                 {
                     Environment.ExitCode = IdleOrchestrator.RunCli(args);
                     return;
@@ -71,7 +81,7 @@ namespace SAM.Idle
             Application.SetCompatibleTextRenderingDefault(false);
             using (client)
             {
-                Application.Run(new IdleForm(client));
+                Application.Run(new IdleForm(client, startHidden));
             }
         }
     }

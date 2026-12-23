@@ -292,5 +292,14 @@
   "idle.copied": "AppID {0} скопирован.",
   "idle.renamed": "Переименовано в «{0}».",
   "idle.restored": "Возвращено имя «{0}».",
-  "idle.cleared": "Удалено своих записей: {0}."
+  "idle.cleared": "Удалено своих записей: {0}.",
+  "idle.autoStart": "Запускать с Windows (оставаться в трее)",
+  "idle.autoStartFail": "Не удалось записать ключ реестра",
+  "idle.tray.show": "Показать окно",
+  "idle.tray.start": "Начать накрутку",
+  "idle.tray.stop": "Остановить накрутку",
+  "idle.tray.exit": "Выход",
+  "idle.tray.idle": "SAM Idle · простой",
+  "idle.tray.running": "SAM Idle · {0}",
+  "idle.tray.balloon": "Свёрнуто в трей — накрутка продолжается. Нажмите на значок, чтобы вернуться; выход — через меню трея."
 }

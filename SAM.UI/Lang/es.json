@@ -292,5 +292,14 @@
   "idle.copied": "AppID {0} copiado.",
   "idle.renamed": "Renombrado a «{0}».",
   "idle.restored": "Restaurado «{0}».",
-  "idle.cleared": "{0} entradas propias borradas."
+  "idle.cleared": "{0} entradas propias borradas.",
+  "idle.autoStart": "Iniciar con Windows (permanecer en la bandeja)",
+  "idle.autoStartFail": "No se pudo escribir la clave del registro",
+  "idle.tray.show": "Mostrar ventana",
+  "idle.tray.start": "Empezar a farmear",
+  "idle.tray.stop": "Detener el farmeo",
+  "idle.tray.exit": "Salir",
+  "idle.tray.idle": "SAM Idle · inactivo",
+  "idle.tray.running": "SAM Idle · {0}",
+  "idle.tray.balloon": "Minimizado a la bandeja: el farmeo continúa. Haz clic en el icono para volver; para salir usa el menú."
 }

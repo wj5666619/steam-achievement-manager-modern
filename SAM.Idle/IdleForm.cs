@@ -58,9 +58,21 @@ namespace SAM.Idle
         private Process _child;
         private bool _running;
 
-        public IdleForm(SAM.API.Client client)
+        // 常驻：托盘图标 + 关窗不退出（挂机继续在后台跑）
+        private NotifyIcon _tray;
+        private ToolStripMenuItem _trayShowItem;
+        private ToolStripMenuItem _trayStartItem;
+        private ToolStripMenuItem _trayStopItem;
+        private ToolStripMenuItem _trayExitItem;
+        private CheckBox _autoStartBox;
+        private readonly bool _startHidden;
+        private bool _exiting;
+        private bool _trayHintShown;
+
+        public IdleForm(SAM.API.Client client, bool startHidden = false)
         {
             _client = client;
+            _startHidden = startHidden;
             _settings = IdleSettings.Load();
             _custom = _settings.Custom ?? new List<IdleCustom>();
             foreach (uint appId in _settings.Apps)
@@ -207,6 +219,18 @@ namespace SAM.Idle
                 Checked = _settings.Loop,
             };
 
+            _autoStartBox = new CheckBox
+            {
+                Bounds = new Rectangle(408, 528, 182, 42),
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Theme.TextDim,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Text = Lang.T("idle.autoStart"),
+                Checked = SAM.UI.AutoStart.IsEnabled,
+            };
+
             _grid = new ThemedDataGridView
             {
                 Bounds = new Rectangle(24, 176, 712, 312),
@@ -298,6 +322,7 @@ namespace SAM.Idle
             Controls.Add(_startButton);
             Controls.Add(_stopButton);
             Controls.Add(_closeButton);
+            Controls.Add(_autoStartBox);
 
             _grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             _summaryLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -308,6 +333,7 @@ namespace SAM.Idle
             _startButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             _stopButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             _closeButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _autoStartBox.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             _searchTimer = new System.Windows.Forms.Timer { Interval = 180 };
             _searchTimer.Tick += (sender, e) =>
@@ -392,7 +418,16 @@ namespace SAM.Idle
             };
             _startButton.Click += (sender, e) => StartIdle();
             _stopButton.Click += (sender, e) => StopIdle();
-            _closeButton.Click += (sender, e) => Close();
+            _closeButton.Click += (sender, e) => HideToTray(true);
+            _autoStartBox.CheckedChanged += (sender, e) =>
+            {
+                bool want = _autoStartBox.Checked;
+                if (SAM.UI.AutoStart.Set(want) == false)
+                {
+                    _autoStartBox.Checked = !want;
+                    _statusLabel.Text = Lang.T("idle.autoStartFail");
+                }
+            };
             KeyDown += (sender, e) =>
             {
                 if (e.KeyCode == Keys.F5)
@@ -403,7 +438,7 @@ namespace SAM.Idle
                 }
                 else if (e.KeyCode == Keys.Escape && _running == false)
                 {
-                    Close();
+                    HideToTray(true);
                 }
                 else if (e.Control == true && e.KeyCode == Keys.Enter && _customIdBox.Focused == false && _customNameBox.Focused == false)
                 {
@@ -435,21 +470,25 @@ namespace SAM.Idle
                 }
             };
 
+            // 关窗不再「有任务就拦着不让关」，而是缩到托盘继续挂：真退出走托盘菜单「退出」。
             FormClosing += (sender, e) =>
             {
-                if (_running == true)
+                SaveSettings();
+
+                if (_exiting == true)
                 {
-                    e.Cancel = true;
                     return;
                 }
 
-                SaveSettings();
+                e.Cancel = true;
+                HideToTray(true);
             };
 
             Theme.UseDarkScrollBars(this);
             Theme.EnableDarkFrame(this);
 
             BuildMenu();
+            BuildTray();
             _grid.CellMouseDown += (sender, e) =>
             {
                 if (e.Button == MouseButtons.Right && e.RowIndex >= 0)
@@ -459,7 +498,139 @@ namespace SAM.Idle
                 }
             };
 
-            Shown += (sender, e) => Reload();
+            Shown += (sender, e) =>
+            {
+                Reload();
+
+                if (_startHidden == true)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        HideToTray(false);
+
+                        // 开机自启就该接着干活：上次选过清单就直接开挂
+                        if (_picked.Count > 0)
+                        {
+                            StartIdle();
+                        }
+                    }));
+                }
+            };
+
+            Resize += (sender, e) =>
+            {
+                if (WindowState == FormWindowState.Minimized)
+                {
+                    HideToTray(true);
+                }
+            };
+        }
+
+        /// <summary>常驻托盘：关窗 / 最小化 / Esc 都只是缩起来，挂机照跑；真退出走托盘「退出」。</summary>
+        private void BuildTray()
+        {
+            var menu = new ContextMenuStrip
+            {
+                Renderer = new DarkToolStripRenderer(),
+                BackColor = Theme.SurfaceAlt,
+                ForeColor = Theme.Text,
+                ShowImageMargin = false,
+            };
+
+            _trayShowItem = new ToolStripMenuItem(Lang.T("idle.tray.show"));
+            _trayShowItem.Click += (sender, e) => ShowFromTray();
+            _trayStartItem = new ToolStripMenuItem(Lang.T("idle.tray.start"));
+            _trayStartItem.Click += (sender, e) => StartIdle();
+            _trayStopItem = new ToolStripMenuItem(Lang.T("idle.tray.stop"));
+            _trayStopItem.Enabled = false;
+            _trayStopItem.Click += (sender, e) => StopIdle();
+            _trayExitItem = new ToolStripMenuItem(Lang.T("idle.tray.exit"));
+            _trayExitItem.Click += (sender, e) => ExitApp();
+
+            menu.Items.Add(_trayShowItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_trayStartItem);
+            menu.Items.Add(_trayStopItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_trayExitItem);
+
+            _tray = new NotifyIcon
+            {
+                Icon = Theme.AppIcon,
+                Text = Lang.T("idle.tray.idle"),
+                ContextMenuStrip = menu,
+                Visible = true,
+            };
+            _tray.DoubleClick += (sender, e) => ShowFromTray();
+        }
+
+        private void UpdateTray()
+        {
+            if (_tray == null)
+            {
+                return;
+            }
+
+            try
+            {
+                string name = _statusLabel.Text;
+                string tip = _running == true
+                    ? Lang.T("idle.tray.running", string.IsNullOrWhiteSpace(name) == true ? Lang.T("idle.tray.idle") : name)
+                    : Lang.T("idle.tray.idle");
+                _tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
+                _trayStartItem.Enabled = _running == false;
+                _trayStopItem.Enabled = _running == true;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private void HideToTray(bool hint)
+        {
+            if (IsDisposed == true)
+            {
+                return;
+            }
+
+            Hide();
+            ShowInTaskbar = false;
+            UpdateTray();
+
+            if (hint == true && _trayHintShown == false && _tray != null)
+            {
+                _trayHintShown = true;
+                try
+                {
+                    _tray.ShowBalloonTip(3000, Lang.T("idle.title"), Lang.T("idle.tray.balloon"), ToolTipIcon.Info);
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+
+        private void ShowFromTray()
+        {
+            Show();
+            ShowInTaskbar = true;
+            WindowState = FormWindowState.Normal;
+            Activate();
+            UpdateTray();
+        }
+
+        private void ExitApp()
+        {
+            _exiting = true;
+            SaveSettings();
+            StopIdle();
+
+            if (_tray != null)
+            {
+                _tray.Visible = false;
+            }
+
+            Close();
         }
 
         /// <summary>右键菜单：改名 / 恢复原名 / 复制 AppID / 删除自定义。</summary>
@@ -941,6 +1112,7 @@ namespace SAM.Idle
             _cts = new CancellationTokenSource();
             _startButton.Enabled = false;
             _stopButton.Enabled = true;
+            UpdateTray();
 
             CancellationToken token = _cts.Token;
             Task.Run(() =>
@@ -1042,6 +1214,7 @@ namespace SAM.Idle
                     UpdateSummary();
                     _statusLabel.Text = token.IsCancellationRequested == true ? Lang.T("idle.stopped") : Lang.T("idle.finished");
                     Reload();
+                    UpdateTray();
                 }));
             });
         }
@@ -1053,7 +1226,11 @@ namespace SAM.Idle
                 return;
             }
 
-            BeginInvoke(new Action(() => _statusLabel.Text = text));
+            BeginInvoke(new Action(() =>
+            {
+                _statusLabel.Text = text;
+                UpdateTray();
+            }));
         }
 
         private void StopIdle()
@@ -1070,6 +1247,14 @@ namespace SAM.Idle
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             StopIdle();
+
+            if (_tray != null)
+            {
+                _tray.Visible = false;
+                _tray.Dispose();
+                _tray = null;
+            }
+
             base.OnFormClosed(e);
         }
     }

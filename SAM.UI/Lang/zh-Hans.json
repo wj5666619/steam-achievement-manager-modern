@@ -292,5 +292,14 @@
   "idle.copied": "已复制 AppID {0}。",
   "idle.renamed": "已改名为「{0}」。",
   "idle.restored": "已恢复库内原名「{0}」。",
-  "idle.cleared": "已清空 {0} 条自定义。"
+  "idle.cleared": "已清空 {0} 条自定义。",
+  "idle.autoStart": "开机自启（常驻托盘）",
+  "idle.autoStartFail": "写注册表失败，自启没设上",
+  "idle.tray.show": "显示窗口",
+  "idle.tray.start": "开始挂机",
+  "idle.tray.stop": "停止挂机",
+  "idle.tray.exit": "退出",
+  "idle.tray.idle": "SAM 挂时长 · 空闲",
+  "idle.tray.running": "SAM 挂时长 · {0}",
+  "idle.tray.balloon": "已缩到托盘，挂机继续；点图标回来，要退出请用托盘菜单"
 }

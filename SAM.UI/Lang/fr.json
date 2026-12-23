@@ -292,5 +292,14 @@
   "idle.copied": "AppID {0} copié.",
   "idle.renamed": "Renommé en « {0} ».",
   "idle.restored": "Nom d'origine « {0} » restauré.",
-  "idle.cleared": "{0} entrées perso. supprimées."
+  "idle.cleared": "{0} entrées perso. supprimées.",
+  "idle.autoStart": "Lancer avec Windows (rester dans la zone de notification)",
+  "idle.autoStartFail": "Écriture de la clé de registre impossible",
+  "idle.tray.show": "Afficher la fenêtre",
+  "idle.tray.start": "Démarrer le farming",
+  "idle.tray.stop": "Arrêter le farming",
+  "idle.tray.exit": "Quitter",
+  "idle.tray.idle": "SAM Idle · au repos",
+  "idle.tray.running": "SAM Idle · {0}",
+  "idle.tray.balloon": "Réduit dans la zone de notification — le farming continue. Cliquez sur l'icône pour revenir ; quittez via le menu."
 }
