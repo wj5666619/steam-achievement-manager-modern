@@ -31,8 +31,10 @@ jobs:
       - name: 配置 Pages
         uses: actions/configure-pages@v5
 
+      # 2026-12 起 GitHub 把 Node 20 的 action 强制跑在 Node 24 上，upload-pages-artifact@v3
+      # 会「上传成功但产物不存在」，deploy-pages 随后报 No artifacts named "github-pages"。升 v4 正常。
       - name: 打包 site/ 目录
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
