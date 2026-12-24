@@ -88,14 +88,19 @@
   <p class="lead" style="font-size:14px">Cada versión publica además <code>SHA256SUMS.txt</code>. Verifica antes de ejecutar:
     <code>certutil -hashfile SAM-Modern-8.20.0-win-x86.zip SHA256</code>, o <code>sha256sum -c SHA256SUMS.txt</code> en Linux/WSL.</p>
 
-  <h2>Novedades de la 8.19.0</h2>
+  <h2>Novedades de la 8.20.0</h2>
   <ul>
-    <li><b>El farmeo sobrevive a la ventana</b>: cerrar, minimizar o pulsar <code>Esc</code> guarda la ventana en la bandeja en lugar de detener la ronda. Un clic en el icono la recupera; la primera vez un globo recuerda que el farmeo sigue y que para salir hay que usar el menú.</li>
-    <li><b>Menú del icono</b>: Mostrar ventana / Empezar a farmear / Detener el farmeo / Salir; empezar y detener se atenúan según el estado y la información dice «inactivo» o el juego en curso.</li>
-    <li><b>Iniciar con Windows (permanecer en la bandeja)</b>: una casilla al pie de la ventana escribe <code>SAM.exe idle --tray</code> en <code>HKCU\…\Run</code>: arranque silencioso, solo icono, última lista retomada. Desmarcarla borra la entrada; si falla la escritura, la casilla vuelve atrás y lo avisa.</li>
-    <li><b>Rotación de registros corregida</b>: la limpieza solo ocurría en la primera escritura del proceso y sin tope por archivo, así que un proceso residente podía inflar un día hasta decenas de MB. Ahora el archivo rota a <b>2 MB</b> (<code>.1/.2/.3</code>), la limpieza corre como mucho cada <b>30 minutos</b> y borra lo de más de siete días, con la carpeta limitada a <b>40 MB</b>.</li>
-    <li>Pruebas 63 → <b>66</b> (tres casos de rotación); cada ruta de bandeja y de autoarranque se comprobó en una máquina real.</li>
+    <li><b>Lista blanca para el lote</b>: una columna de casillas ejecuta solo las filas marcadas (clic derecho: marcar todo / limpiar, la barra de estado cuenta la selección). En la línea de comandos: <code>--apps 440,570</code> o <code>--from-file lista.txt</code>. Un número de diez cifras en un archivo de lista se recortaba a siete y se tomaba por un juego: corregido.</li>
+    <li><b>Rareza de logros</b>: la lista gana una columna <b>Rareza</b> con los porcentajes globales de Steam (sin clave de API), resaltada por debajo del <b>5 %</b>, con caché de 7 días, ordenable al pulsar el encabezado; el informe del lote incluye el logro más raro de cada juego.</li>
+    <li><b>Registro de farmeo y objetivo diario</b>: los minutos se anotan por día y por juego (se guardan 180 días), la línea de resumen dice «hoy 2,5 h / objetivo 4 h · total 38 h», el menú contextual exporta el registro a CSV y, alcanzado el objetivo diario, no se inicia otra ronda (la actual termina) con una línea de estado explícita.</li>
+    <li><b>Aviso al terminar</b>: al acabar un lote se envía una línea al webhook configurado: totales, éxitos, omitidos, fallos, logros desbloqueados y duración. Telegram, Discord, Bark, ntfy.sh y un endpoint propio se reconocen por la URL, y los ajustes permiten enviar una prueba. Solo se envían números: ni nombres de juegos ni datos de la cuenta.</li>
+    <li><b>Cinco ventanas de solo lectura</b> en el nuevo menú <b>Herramientas</b>: <b>Centro de copias</b> (lista las instantáneas locales y restaura con un clic), <b>Verificación de biblioteca</b> (siete fuentes locales contadas en paralelo y tres muestras de diferencia, para no confundir restos de la tienda con tus juegos), <b>Diagnóstico</b> (versión, sistema, ruta y proceso de Steam, contadores, ajustes configurados sí/no, cola del registro — nunca nombres de juegos, SteamID ni claves), <b>Cuentas</b> (cuentas ya usadas, número de registros, tamaño, copiar el SteamID de 64 bits) y <b>Programaciones</b> (farme diario y lote semanal con el Programador de Windows, permisos del usuario actual, sin administrador).</li>
+    <li><b>Dos errores reales de la línea de comandos</b>: <code>idle --tray --apps 440</code> ya no se toma como «sin argumentos» y acaba en la interfaz, y la salida no se pierde cuando el proceso padre no tiene consola (se conecta y pasa a UTF-8: redirigir a un archivo funciona).</li>
+    <li><b>El juego compartido sigue sin etiquetar, a propósito</b>: las dos pistas locales (<code>SharedLicense</code> en <code>localconfig.vdf</code>, <code>AuthorizedDevice</code> en <code>config.vdf</code>) no existen en una máquina real — los datos del nuevo Family están en el servidor — así que no se adivina nada; el Diagnóstico solo cuenta esas dos claves.</li>
+    <li><b>Herramientas de versión</b>: <code>SetVersion.ps1</code> tenía un único par de reemplazo que PowerShell desplegaba en dos cadenas, es decir <code>Replace("v","8")</code> — de ahí que la página inglesa se estropeara sin avisar. El par se ha eliminado, el asistente rechaza pares mal formados y la comprobación de páginas hace fallar la ejecución en vez de avisar.</li>
+    <li>Pruebas 66 → <b>90</b>, <code>dotnet build</code> 0 avisos 0 errores, cinco paquetes de idioma 303 → <b>412</b> claves con conjuntos idénticos.</li>
   </ul>
+
   <p class="lead" style="font-size:14px">Detalle de versiones anteriores: <a href="changelog.html">historial</a>.</p>
 
   <h2>Requisitos</h2>

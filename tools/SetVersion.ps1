@@ -78,7 +78,10 @@ Replace-InFile "site\version.json" @(
 Replace-InFile "site\index.html" @(
     @("下载 v$old", "下载 v$Version"),
     @("v$old ·", "v$Version ·"),
-    @("现代翻新版 $old", "现代翻新版 $Version")
+    @("现代翻新版 $old", "现代翻新版 $Version"),
+    # 首屏那张启动器截图的说明文字写的是「Steam Achievement Manager 8.x.x · 启动器」，
+    # 不含 v 前缀，以前一直漏改，8.20.0 补上。
+    @("Manager $old ·", "Manager $Version ·")
 )
 
 # 注意：这里每个调用都必须给它「多个 pair」。PowerShell 的 @(@("a","b")) 只有一组时会被展开成
@@ -90,7 +93,8 @@ Replace-InFile "site\index.html" @(
 foreach ($page in @("en.html", "fr.html", "ru.html", "es.html")) {
     Replace-InFile "site\$page" @(
         @("v$old", "v$Version"),
-        @("SAM-Modern-$old-", "SAM-Modern-$Version-")
+        @("SAM-Modern-$old-", "SAM-Modern-$Version-"),
+        @("Manager $old ·", "Manager $Version ·")
     )
 }
 
