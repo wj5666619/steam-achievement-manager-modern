@@ -3,8 +3,8 @@
   "tag": "v8.21.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
   "notes": "8.21.0：每次解锁都带 session，工具菜单可「撤销本次」（按最早快照逐款还原）、备份中心能对比两次快照看差在哪、全库成就搜索只读本地 querycache 不联网；挂时长支持每款单独分钟数并按天轮换、推送可分事件并支持免打扰、新增完成度曲线；game --dry-run 只预览不写盘；扫描/批量并发可调、更新通道可选稳定/尝鲜、支持便携模式（SAM_DATA 或 portable.flag）、批量报告旁写 CSV+MD 并可导出整库清单；批量窗口有六个记住的筛选预设，Ctrl+Alt+B/I/U 打开批量/挂时长/撤销，VAC 参考名单会加 ⚠ 提示。",
-  "sha256": "c6507b225d99da5def58c71053a867f6f753be8bdbdee75c37c16e81fe8ef212",
-  "bytes": 27352554,
+  "sha256": "7876ec45f28ffbbcd8b2caac61ec11a9ec2b9764fd8120157d542cbea1f5a577",
+  "bytes": 27352596,
   "downloads": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
@@ -12,7 +12,7 @@
     "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
     "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip"
   ],
-  "sha256Lite": "530d8eb9d4bf66ec318f2580784fb671b0fa4d7f6a3e971b0cd6de9cd79db2e2",
+  "sha256Lite": "8e7130014f6cc6a07a343750b8916096774c532e49fdfbfa9a57ac8576cbbfee",
   "bytesLite": 795477,
   "downloadsLite": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip",
