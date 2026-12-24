@@ -394,3 +394,6 @@ FodyWeavers.xsd
 发布/
 /dist-fd/
 /packaging/**/bin/
+
+# 覆盖率产物（dotnet test --collect），不入库
+TestResults/
