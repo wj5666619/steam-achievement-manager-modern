@@ -15,16 +15,36 @@ Steam Achievement Manager（下称 SAM）是用于管理 Steam 成就与统计�
 > 1. 如果觉得这个项目有用，请在 GitHub 上点个 Star 支持一下 → [项目主页](https://github.com/wj5666619/steam-achievement-manager-modern)
 > 2. Bug 反馈与交流群：🐧 QQ **1090095824** ・ ✈️ 电报群 [t.me/wj5666619](https://t.me/wj5666619)
 
-从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 31 MB；另有一个约 1 MB 的轻量包，需装 .NET 10 桌面运行时），靠第一条参数切换角色。
+从 8.2 起，**启动器 / 选择器 / 成就管理器 / 全库解锁四个窗口合并成一个 `SAM.exe`**（单文件自包含，约 30.4 MB，空闲占用约 11 MB；另有一个约 0.8 MB 的轻量包，需装 .NET 10 桌面运行时），靠第一条参数切换角色。
 
 > 使用前提不变：需要已安装并登录的 Steam 客户端，且 Steam 必须处于运行状态。
 
 官网（GitHub Pages）：<https://wj5666619.github.io/steam-achievement-manager-modern/> —— 特性、截图、命令行参数与上手指南都在这一页。
 
+## 简介
+
+一句话：**把整个 Steam 库的成就一次处理完**——把「选游戏 → 解锁 → 挂时长 → 出报告」这些要重复几百遍的动作，收进同一个单文件程序里。
+
+上游 SAM 是按游戏开窗、逐个点；这个翻新版保留同一套成就/统计读写逻辑（本地 `Steamworks` 接口，读写的都是**你自己账号**的本地数据），把操作对象从「一款游戏」换成「整个库」：
+
+| 能力 | 说明 |
+|---|---|
+| **整库一键解锁** | 枚举账号真实库（含家庭共享并标注归属），逐款跑；受保护的游戏自动跳过、直接进下一款，跑完出逐款结果（失败 / 受保护跳过 / 解锁成功） |
+| **跳过没有成就的** | 库里大量游戏根本没有成就，扫描时直接略过，不占一次开跑名额 |
+| **断点续跑** | 进度写进 `batch-state.json`，中途停掉或断电，下次接着跑；确认没有成就的游戏 30 天内不再重扫，`--only-failed` 只重跑失败项 |
+| **撤销本次** | 每次解锁带会话 ID，可按「哪一次运行」把整批游戏还原到那次之前的状态 |
+| **快照与对比** | 每款游戏改动前留快照，可对比两次快照的差异 |
+| **全库成就搜索** | 一处搜「哪款游戏还差什么」，支持按游戏名 / 成就名检索、按稀有度排序 |
+| **托盘挂时长** | 选游戏、设分钟数，程序在托盘里把游戏挂成「正在运行」，关窗不中断；带成绩单与每日目标 |
+| **无人值守** | `--dry-run` 先预览不写数据、`--apps` / `--from-file` 白名单、`--headless` 批量，可挂到任务计划程序 |
+| **单文件 + 五语** | 四个角色合并成一个 `SAM.exe`，靠参数切换；简中 / 英 / 法 / 俄 / 西，界面与命令行提示一起切 |
+
+也把不适合的边界说清楚：它只改**自己账号**的本地成就数据，不碰云同步、不碰别人的账号；Steam 官方不支持这类改动，账号风险请自行判断。
+
 ## 下载
 
 - 直接用：[SAM-Modern-8.21.2-win-x86.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 解压得到一个 `SAM.exe`，双击即用（x86 自包含，目标机无需安装 .NET）
-- 轻量包：[SAM-Modern-8.21.2-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 1 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
+- 轻量包：[SAM-Modern-8.21.2-win-x86-fd.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest) —— 约 0.8 MB，只含 `SAM.exe`，需要先装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)
 - 源码：[SAM-Modern-8.21.2-source.zip](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest)
 - 校验：两个包的 SHA-256 见同一 Release 的 `SHA256SUMS.txt`。Windows 上核对一条命令即可：
   ```
@@ -435,7 +455,7 @@ SAM-Modern/
 # 编译
 dotnet build SAM.sln -c Release
 
-# 发布：一个 SAM.exe（约 31 MB，内含 .NET 运行时）
+# 发布：一个 SAM.exe（约 30.4 MB，内含 .NET 运行时）
 dotnet publish SAM\SAM.csproj -c Release -r win-x86 --self-contained true -o dist
 ```
 

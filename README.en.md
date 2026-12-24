@@ -17,9 +17,9 @@ to the **whole library**.
 
 | Package | Size | Needs |
 |---|---|---|
-| `SAM-Modern-<ver>-win-x86.zip` | ~26 MB | nothing else — self-contained single exe (x86, required for 32-bit `steamclient.dll`) |
+| `SAM-Modern-<ver>-win-x86.zip` | ~25.6 MB | nothing else — self-contained single exe (x86, required for 32-bit `steamclient.dll`) |
 | `SAM-Modern-<ver>-win-x86-fd.zip` | ~0.6 MB | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
-| `SAM-Modern-<ver>-source.zip` | ~8 MB | build it yourself |
+| `SAM-Modern-<ver>-source.zip` | ~1.2 MB | build it yourself |
 
 Grab them from [Releases](https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest).
 Verify with `SHA256SUMS.txt`:
@@ -34,13 +34,16 @@ The exe is **not code-signed**, so SmartScreen shows "Unknown publisher" on firs
 
 - **Whole library in one click.** Enumerates every AppID that exists on this machine (librarycache + localconfig +
   manifests + achievement schemas + registry), asks Steam `IsSubscribedApp` for each one, and drops DLC / soundtracks /
-  tools / videos by app type — what's left is your actual library (2777 games on our test box, scanned in ~300 ms).
+  tools / videos by app type — what's left is your actual library (a few thousand titles on a typical account, scanned in ~300 ms).
   The list shows every owned game (pending → completed → no achievements) and only the actionable ones are dispatched.
   Protected achievements and games without stats are skipped with a reason — the run never stops on one bad title.
 - **Crash-safe batches.** Progress is journalled in `batch-state.json`: stop or lose power, next run continues. Games
   confirmed to have no achievement data are skipped for 30 days; "retry failed" only re-runs failures.
 - **Snapshot & undo.** Before writing, each game gets a state snapshot (last 5 kept). Undo the whole run from the batch
   window, or `SAM.exe restore <appId>` from a terminal.
+- **Idle playtime, tray-resident.** Pick games, set minutes each; the app keeps them "running" so Steam counts the hours. Minimising or closing only tucks the window into the tray and idling keeps going, with a per-day scoreboard and a daily target.
+- **Library-wide achievement search.** One box answers "what is still missing, on which game" — search by game or achievement name, sort by global rarity.
+- **Safe preview and whitelists.** `--dry-run` lists what would be written without touching any data, `--apps` / `--from-file` restrict a run to a whitelist, `--quick` only touches games that have local achievement data.
 - **Reports.** txt / csv / json written side by side, plus machine-readable JSON for scripts.
 - **In-app updater.** Ten manifest sources (GitHub, jsDelivr, Pages, gh-proxy mirrors) race in parallel and the highest
   version wins, so a stale CDN cannot fool it. Chunked multi-source download, resume, slow-source failover, SHA-256 +
