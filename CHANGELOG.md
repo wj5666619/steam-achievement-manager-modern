@@ -2,13 +2,15 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+> **维护期约定**：8.21.2 之后只修 bug、补功能缺口（功能缺失 / 回归），不再做体积与内存压榨、文档与官网文案刷新、发布流程打磨这类非功能改版。版本号、本文件、官网与 GitHub Release 只在有功能或修复时同步。
+
 ## 8.21.2 — 2026-12-24 · 收尾版：再瘦 0.43 MB，剔除红线写进注释
 
 > 8.21.1 之后的最后一轮压缩。只动打包清单，不改任何功能与行为。
 
 **体积**
 - 再摘掉 9 个确认未引用的程序集：`System.Net.Http.Json`、`System.Web.HttpUtility`、`System.Resources.Writer`、`System.Reflection.TypeExtensions`、`System.Windows.Extensions`、`System.Net.WebClient`、`System.Linq.Queryable`、`Microsoft.VisualBasic.Forms`、`Microsoft.VisualBasic`。
-- 单文件 30.78 MB → **30.35 MB**（30,354,553 B）；安装包 26.02 MB → 约 25.7 MB。
+- 单文件 30.78 MB → **30.35 MB**（30,354,553 B）；安装包 26.02 MB → 25.59 MB。
 
 **第二条剔除红线（新增，已写进 csproj 注释）**
 - `System.Reflection.Emit*`（含 `ILGeneration` / `Lightweight`）不能剔：`System.Text.Json` 的反射序列化要靠它现编读写器，剔了以后启动时「写清单缓存失败」、设置也落不了盘。三条 Emit 已保留。
