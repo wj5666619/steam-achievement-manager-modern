@@ -118,6 +118,56 @@ namespace SAM.UI
             return list;
         }
 
+        /// <summary>四路来源的分解，给「库对账」用：每一路各自有多少、差集在哪。</summary>
+        public sealed class Breakdown
+        {
+            public HashSet<uint> LibraryCache { get; } = new();
+
+            public HashSet<uint> LocalConfig { get; } = new();
+
+            public HashSet<uint> Manifest { get; } = new();
+
+            public HashSet<uint> StatsSchema { get; } = new();
+
+            public HashSet<uint> Registry { get; } = new();
+
+            /// <summary>候选名单 = 前四路合并（与 GetLibraryAppIds 完全一致）。</summary>
+            public HashSet<uint> Candidates
+            {
+                get
+                {
+                    var union = new HashSet<uint>(this.LibraryCache);
+                    union.UnionWith(this.LocalConfig);
+                    union.UnionWith(this.Manifest);
+                    union.UnionWith(this.StatsSchema);
+                    return union;
+                }
+            }
+        }
+
+        /// <summary>把四路来源分别枚举一遍（各扫各的），用于对账与诊断。</summary>
+        public static Breakdown GetBreakdown(string steamPath, bool includeRegistry = true)
+        {
+            var breakdown = new Breakdown();
+            if (string.IsNullOrEmpty(steamPath) == true)
+            {
+                return breakdown;
+            }
+
+            System.Threading.Tasks.Parallel.Invoke(
+                () => AddLibraryCacheIds(steamPath, breakdown.LibraryCache),
+                () => AddLocalConfigIds(steamPath, breakdown.LocalConfig),
+                () => AddManifestIds(steamPath, breakdown.Manifest),
+                () => AddStatsSchemaIds(steamPath, breakdown.StatsSchema));
+
+            if (includeRegistry == true)
+            {
+                AddRegistryIds(breakdown.Registry);
+            }
+
+            return breakdown;
+        }
+
         /// <summary>
         /// 已安装游戏的本地名字（steamapps\appmanifest_*.acf），不用问 Steam 就能填表格。
         /// </summary>

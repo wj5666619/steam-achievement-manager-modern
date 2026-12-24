@@ -165,7 +165,7 @@ namespace SAM.UI
                 bounds.Height);
 
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-            flags |= e.ColumnIndex == 2 ? TextFormatFlags.Right : TextFormatFlags.Left;
+            flags |= e.ColumnIndex >= 2 ? TextFormatFlags.Right : TextFormatFlags.Left;
 
             TextRenderer.DrawText(graphics, e.Header.Text, Theme.FontSmallStrong, textRect, Theme.TextMuted, flags);
         }
@@ -277,6 +277,31 @@ namespace SAM.UI
                         textRect,
                         hasTime == true ? Theme.Mix(Theme.Success, Theme.ListBackground, 0.45f) : Theme.TextMuted,
                         flags | TextFormatFlags.Right);
+                    break;
+                }
+
+                // 第 4 列：全站解锁率。不到 5% 的用金色，一眼看出哪几个是真稀有。
+                case 3:
+                {
+                    var textRect = new Rectangle(
+                        e.Bounds.Left,
+                        row.Top,
+                        Math.Max(24, e.Bounds.Width - Theme.Scale(this, 16)),
+                        row.Height);
+
+                    string text = e.SubItem.Text;
+                    bool known = string.IsNullOrEmpty(text) == false;
+                    Color color = Theme.TextMuted;
+                    if (known == true)
+                    {
+                        // 百分比挂在子项的 Tag 上（SAM.UI 不认识 SAM.Game 的类型，避免反向依赖）
+                        double percent = e.SubItem.Tag is double value ? value : 100d;
+                        color = GlobalRarity.IsRare(percent) == true
+                            ? Theme.Warning
+                            : Theme.TextDim;
+                    }
+
+                    TextRenderer.DrawText(graphics, text ?? "", Theme.FontSmall, textRect, color, flags | TextFormatFlags.Right);
                     break;
                 }
             }

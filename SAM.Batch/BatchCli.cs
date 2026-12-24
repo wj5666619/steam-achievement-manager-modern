@@ -83,6 +83,9 @@ namespace SAM.Batch
         public int Limit { get; set; }
         public string ReportPath { get; set; }
         public bool JsonToStdout { get; set; }
+
+        /// <summary>8.20.0：白名单（--apps / --from-file）。空表示整库。</summary>
+        public HashSet<uint> Only { get; } = new();
     }
 
     internal static class BatchCli
@@ -91,6 +94,37 @@ namespace SAM.Batch
         private static void EnableConsoleOutput()
         {
             SAM.UI.CliConsole.Enable();
+        }
+
+        /// <summary>读 --from-file 的名单：每行取第一个数字当 appId，# 开头跳过，空行忽略。</summary>
+        public static HashSet<uint> ReadAppIdFile(string path)
+        {
+            var ids = new HashSet<uint>();
+            try
+            {
+                string full = Path.GetFullPath(path);
+                foreach (string line in File.ReadLines(full))
+                {
+                    string text = (line ?? string.Empty).Trim();
+                    if (text.Length == 0 || text.StartsWith("#", StringComparison.Ordinal) == true)
+                    {
+                        continue;
+                    }
+
+                    // 必须整段数字才算 appId：10 位订单号/哈希不该被截成前 7 位当成游戏
+                    var match = System.Text.RegularExpressions.Regex.Match(text, @"(?<!\d)\d{2,7}(?!\d)");
+                    if (match.Success == true && uint.TryParse(match.Value, out uint appId) == true && appId > 0)
+                    {
+                        ids.Add(appId);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine("读名单失败：" + path + " (" + e.Message + ")");
+            }
+
+            return ids;
         }
 
         public static int Run(API.Client client, BatchCliOptions options)
@@ -125,12 +159,20 @@ namespace SAM.Batch
             foreach (GameEntry entry in all)
             {
                 // 8.10.1：列表是整个库，但只有「有成就 + 没全解锁」的值得起子进程。
-                if (options.OnlyFailed == false && (entry.HasAchievementData == false || entry.Completed == true))
+                // 8.20.0：显式点了名（--apps / --from-file）的就不预筛了，让它自己跑一遍给结论。
+                if (options.OnlyFailed == false && options.Only.Count == 0 &&
+                    (entry.HasAchievementData == false || entry.Completed == true))
                 {
                     continue;
                 }
 
                 if (options.OnlyFailed == true && failedIds.Contains(entry.AppId) == false)
+                {
+                    continue;
+                }
+
+                // --apps / --from-file 白名单：不在名单里的一律不跑（只跑你点名的那些）
+                if (options.Only.Count > 0 && options.Only.Contains(entry.AppId) == false)
                 {
                     continue;
                 }
@@ -307,6 +349,20 @@ namespace SAM.Batch
             if (options.JsonToStdout == true)
             {
                 Console.WriteLine(JsonSerializer.Serialize(report, ReportJson));
+            }
+
+            // 8.20.0：脚本场景同样推送一条（没配地址时 Webhook 自己会跳过）
+            if (SAM.UI.Webhook.Enabled == true)
+            {
+                try
+                {
+                    SAM.UI.Webhook.SendAsync(
+                        $"batch: {total} 处理 · {ok} 成功 · {skipped} 跳过 · {failed} 失败 · {unlockedTotal} 项成就 · {report.ElapsedSeconds}s")
+                        .GetAwaiter().GetResult();
+                }
+                catch (Exception)
+                {
+                }
             }
 
             return failed > 0 ? 1 : 0;

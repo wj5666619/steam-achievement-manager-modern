@@ -242,6 +242,10 @@ namespace SAM.Idle
         /// <summary>命令行：idle --apps 1,2,3 --minutes 30 [--loop] [--loop-count N]。</summary>
         public static int RunCli(string[] args)
         {
+            // 本程序是 WinExe，从 cmd / PowerShell 直接跑时没有自己的控制台，
+            // 不先接管父控制台的话下面每一行 Console.WriteLine 都会被丢掉。
+            SAM.UI.CliConsole.Enable();
+
             var apps = new List<uint>();
             int minutes = 30;
             bool loop = false;
@@ -281,6 +285,8 @@ namespace SAM.Idle
             }
 
             int rounds = loop == true ? Math.Max(1, loopCount) : 1;
+            int done = 0;
+            int failed = 0;
             for (int round = 0; round < rounds; round++)
             {
                 foreach (uint appId in apps)
@@ -288,10 +294,24 @@ namespace SAM.Idle
                     Console.WriteLine($"挂机 {appId} · {minutes} 分钟…");
                     int result = RunChild(appId, minutes);
                     Console.WriteLine(result == 0 ? $"完成 {appId}" : $"失败 {appId}（{result}）");
+                    if (result == 0)
+                    {
+                        done += 1;
+                    }
+                    else
+                    {
+                        failed += 1;
+                    }
                 }
             }
 
-            return 0;
+            // 一款都没挂成要给脚本一个非零退出码：以前「Steam 没开」也返回 0，定时任务看不出失败。
+            if (done == 0)
+            {
+                return 1;
+            }
+
+            return failed == 0 ? 0 : 4;
         }
 
         /// <summary>拉起子进程挂一款：AppID 是进程级的，不能在同一进程里换着连。</summary>
@@ -323,7 +343,21 @@ namespace SAM.Idle
         /// <summary>子进程自己的那一趟：连上 → 保持 → 退出（退出时 Steam 才结算时长）。</summary>
         public static int RunChildInline(uint appId, int minutes)
         {
-            return IdleRunner.RunOne(appId, minutes, line => Console.WriteLine(line), null);
+            SAM.UI.CliConsole.Enable();
+            int result = IdleRunner.RunOne(appId, minutes, line => Console.WriteLine(line), null);
+            if (result == 0)
+            {
+                // 8.20.0：挂满一趟就记进成绩单（界面和命令行都走这里，账只记一次）
+                try
+                {
+                    IdleStats.Load().Add(appId, minutes);
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            return result;
         }
     }
 }

@@ -26,6 +26,14 @@ namespace SAM.UI
             /// <summary>Steam Web API Key（可选）：用来区分自有游戏与家人共享，只存在本机。</summary>
             [JsonPropertyName("steamApiKey")]
             public string SteamApiKey { get; set; }
+
+            /// <summary>8.20.0：整库跑完的推送地址（Telegram / Discord / ntfy / Bark 都认），空表示不推。</summary>
+            [JsonPropertyName("webhook")]
+            public string Webhook { get; set; }
+
+            /// <summary>8.20.0：每日挂时长的目标分钟数；0 表示不限。</summary>
+            [JsonPropertyName("idleDailyGoalMinutes")]
+            public int IdleDailyGoalMinutes { get; set; }
         }
 
         private static Model _Model;
@@ -92,6 +100,20 @@ namespace SAM.UI
         {
             get => Instance.SteamApiKey;
             set => Instance.SteamApiKey = value;
+        }
+
+        /// <summary>8.20.0：整库跑完的推送地址；空表示不推。</summary>
+        public static string Webhook
+        {
+            get => Instance.Webhook;
+            set => Instance.Webhook = value;
+        }
+
+        /// <summary>8.20.0：每日挂时长目标（分钟），0 表示不限。</summary>
+        public static int IdleDailyGoalMinutes
+        {
+            get => Instance.IdleDailyGoalMinutes;
+            set => Instance.IdleDailyGoalMinutes = value;
         }
 
         public static void Save()

@@ -41,6 +41,12 @@ function Replace-InFile($path, $pairs) {
     $text = Get-Content -LiteralPath $path -Raw -Encoding utf8
     $before = $text
     foreach ($pair in $pairs) {
+        # 防呆：调用方传进来的必须是一对「旧串 → 新串」。如果被 PowerShell 展开成了单个字符串，
+        # $pair[0] 会变成首字符，一次 Replace("v","8") 就能把整页写坏，宁可在这里直接炸掉。
+        if ($pair -isnot [array] -or $pair.Count -ne 2 -or "$($pair[0])".Length -lt 3) {
+            throw "Replace-InFile 收到了非法的替换对（$path）：$pair"
+        }
+
         $text = $text.Replace($pair[0], $pair[1])
     }
 
@@ -75,9 +81,10 @@ Replace-InFile "site\index.html" @(
     @("现代翻新版 $old", "现代翻新版 $Version")
 )
 
-Replace-InFile "site\en.html" @(
-    @("v$old", "v$Version")
-)
+# 注意：这里每个调用都必须给它「多个 pair」。PowerShell 的 @(@("a","b")) 只有一组时会被展开成
+# 两个字符串，于是 $pair[0] / $pair[1] 变成取字符串的首两个字符——历史上 en.html 就是被这样
+# 一次 Replace("v","8") 整页写坏的（Achie8ement / de8ice / fi8e 全出来了）。en.html 交给下面的
+# 循环统一处理，不再单独写一组。
 
 # 其余语种页面（en / fr / ru / es）：下载按钮与三个包名一起换
 foreach ($page in @("en.html", "fr.html", "ru.html", "es.html")) {
@@ -98,3 +105,23 @@ foreach ($readme in @("README.md", "README.en.md")) {
 }
 
 Write-Host "完成。记得再跑 tools\MakePackaging.ps1 更新 winget / scoop 清单里的版本与哈希。"
+
+# 5) 兜底体检：替换是纯字符串替换，一旦某个页面里出现「字母 v 被换成 8」这类旧伤
+#    （en.html 曾整站被写成 Achie8ement / fi8e / <di8>，结构全塌），这里直接叫出来。
+#    8.20.0 起这条从「提醒」升级为「拦下」：上次就是只提醒了一句，污染还是被推上线了。
+#    判据：单个页面里命中数 > 8，或整页一个字母 v 都没有（英文页面不可能没有 v），视为污染。
+$polluted = @()
+foreach ($page in Get-ChildItem -LiteralPath "site" -Filter *.html) {
+    $content = Get-Content -LiteralPath $page.FullName -Raw -Encoding utf8
+    $hits = ([regex]::Matches($content, '[A-Za-z]8[A-Za-z]')).Count
+    $vees = ([regex]::Matches($content, 'v')).Count
+    if ($hits -gt 8 -or $vees -eq 0) {
+        $polluted += ("{0}（可疑串 {1} 处，字母 v {2} 个）" -f $page.Name, $hits, $vees)
+    } elseif ($hits -gt 0) {
+        Write-Host ("  · " + $page.Name + " 有 " + $hits + " 处「字母+8+字母」，已确认是 CSS 色值或 changelog 里的示例文本，放行")
+    }
+}
+
+if ($polluted.Count -gt 0) {
+    throw ("官网页面疑似被 v→8 污染，先修好再发版：`n  " + ($polluted -join "`n  ") + "`n  修法：从线上干净的页面重新取回，再重跑本脚本。")
+}

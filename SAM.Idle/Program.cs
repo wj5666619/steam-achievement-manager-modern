@@ -30,6 +30,7 @@ namespace SAM.Idle
             {
                 if (uint.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out uint appId) == true && appId > 0)
                 {
+                    // SAM.exe idle <appId> --minutes N [--child]
                     int minutes = 30;
                     for (int index = 1; index < args.Length; index++)
                     {
@@ -43,7 +44,10 @@ namespace SAM.Idle
                     return;
                 }
 
-                if (startHidden == false && args[0].StartsWith("-", StringComparison.Ordinal) == true)
+                // 只有 --tray 一个开关时是「静默起托盘」，不能当命令行；
+                // 但 --tray 和 --apps/--loop 一起给（开机自启带清单）时必须走命令行，
+                // 8.20.0 之前这里的 startHidden==false 判断会把 --apps/--minutes 整段吞掉。
+                if (args[0].StartsWith("-", StringComparison.Ordinal) == true && HasCliIntent(args) == true)
                 {
                     Environment.ExitCode = IdleOrchestrator.RunCli(args);
                     return;
@@ -83,6 +87,22 @@ namespace SAM.Idle
             {
                 Application.Run(new IdleForm(client, startHidden));
             }
+        }
+
+        /// <summary>命令行专属开关（--tray 不算，它只决定窗口要不要一上来就缩进托盘）。</summary>
+        private static bool HasCliIntent(string[] args)
+        {
+            foreach (string argument in args)
+            {
+                if (string.Equals(argument, "--apps", StringComparison.OrdinalIgnoreCase) == true ||
+                    string.Equals(argument, "--loop", StringComparison.OrdinalIgnoreCase) == true ||
+                    string.Equals(argument, "--loop-count", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

@@ -73,6 +73,9 @@ namespace SAM.Batch
         private int _sortMode;
         private System.Windows.Forms.Timer _searchTimer;
 
+        // 8.20.0：勾选白名单 —— 非空时「开始」只跑勾上的那些款
+        private readonly HashSet<uint> _picked = new();
+
         public BatchForm(API.Client client, bool dryRun = false, bool autoStart = false)
         {
             _client = client;
@@ -129,7 +132,7 @@ namespace SAM.Batch
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
-                ReadOnly = true,
+                ReadOnly = false, // 只有勾选列可编辑，文本列逐列设 ReadOnly
                 RowHeadersVisible = false,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
@@ -142,13 +145,36 @@ namespace SAM.Batch
             {
                 Name = "game",
                 FillWeight = 55,
+                ReadOnly = true,
             });
 
             _grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "result",
                 FillWeight = 45,
+                ReadOnly = true,
             });
+
+            // 8.20.0：勾上就只跑勾选的这几十款，不用整库从头扫一遍。
+            _grid.Columns.Add(new DataGridViewCheckBoxColumn
+            {
+                Name = "pick",
+                HeaderText = Lang.T("batch.colPick"),
+                FillWeight = 12,
+                ReadOnly = false,
+                Resizable = DataGridViewTriState.False,
+                ToolTipText = Lang.T("batch.pickHint"),
+            });
+
+            _grid.CellValueChanged += OnGridCellValueChanged;
+            _grid.CurrentCellDirtyStateChanged += (sender, e) =>
+            {
+                // 勾选框不提交就收不到 CellValueChanged，点一下没反应
+                if (_grid.IsCurrentCellDirty == true)
+                {
+                    _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
 
             _progress = new ThinProgress
             {
@@ -563,6 +589,12 @@ namespace SAM.Batch
                 _grid.Columns[1].HeaderText = Lang.T("batch.colResult");
             }
 
+            if (_grid.Columns.Contains("pick") == true)
+            {
+                _grid.Columns["pick"].HeaderText = Lang.T("batch.colPick");
+                _grid.Columns["pick"].ToolTipText = Lang.T("batch.pickHint");
+            }
+
             _startButton.Text = Lang.T("batch.start");
             _stopButton.Text = Lang.T("batch.stop");
             _reportButton.Text = Lang.T("batch.openReport");
@@ -687,6 +719,26 @@ namespace SAM.Batch
                 {
                     SetStatus(Lang.T("batch.nothingToDo"));
                     return;
+                }
+
+                // 8.20.0：勾了就用勾的（列表里勾选 ≠ 全库），没勾就照旧整库。
+                if (_picked.Count > 0)
+                {
+                    var whitelist = new List<GameEntry>(_picked.Count);
+                    foreach (GameEntry entry in work)
+                    {
+                        if (_picked.Contains(entry.AppId) == true)
+                        {
+                            whitelist.Add(entry);
+                        }
+                    }
+
+                    work = whitelist;
+                    if (work.Count == 0)
+                    {
+                        SetStatus(Lang.T("batch.pickNone"));
+                        return;
+                    }
                 }
 
                 if (_retryOnly == true)
@@ -992,6 +1044,13 @@ namespace SAM.Batch
                 _retryButton.Enabled = _failedIds.Count > 0 && _running == false;
             _rescanButton.Enabled = _running == false && _scanning == false;
                 _restoreButton.Enabled = _backups.Count > 0 && _running == false;
+
+                // 8.20.0：配了推送地址就把结论推出去（含失败数，方便人在外面决定要不要回来重试）
+                if (SAM.UI.Webhook.Enabled == true)
+                {
+                    string push = Lang.T("batch.pushText", total, ok, skipped, failed, unlockedTotal);
+                    await SAM.UI.Webhook.SendAsync(push);
+                }
             }
             finally
             {
@@ -1115,9 +1174,69 @@ namespace SAM.Batch
             }
         }
 
+        /// <summary>勾选框改了就记进白名单（行号会因排序/过滤变化，所以按 appId 记）。</summary>
+        private void OnGridCellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (string.Equals(_grid.Columns[e.ColumnIndex].Name, "pick", StringComparison.Ordinal) == false)
+            {
+                return;
+            }
+
+            GameEntry entry = EntryAt(e.RowIndex);
+            if (entry == null)
+            {
+                return;
+            }
+
+            bool picked = _grid.Rows[e.RowIndex].Cells["pick"].Value is bool value && value == true;
+            if (picked == true)
+            {
+                _picked.Add(entry.AppId);
+            }
+            else
+            {
+                _picked.Remove(entry.AppId);
+            }
+
+            UpdatePickedHint();
+        }
+
+        /// <summary>白名单有货时在状态行上说清楚，别让人以为还在跑整库。</summary>
+        private void UpdatePickedHint()
+        {
+            if (_picked.Count == 0)
+            {
+                return;
+            }
+
+            SetStatus(Lang.T("batch.pickHint", _picked.Count));
+        }
+
+        private void SetAllPicked(bool picked)
+        {
+            _picked.Clear();
+            if (picked == true)
+            {
+                foreach (GameEntry entry in _entries ?? new List<GameEntry>())
+                {
+                    if (entry.RowIndex >= 0)
+                    {
+                        _picked.Add(entry.AppId);
+                    }
+                }
+            }
+
+            BuildRows();
+            SetStatus(_picked.Count == 0 ? string.Empty : Lang.T("batch.pickHint", _picked.Count));
+        }
+
         private void BuildRows()
         {
-            _grid.Rows.Clear();
             if (_entries == null)
             {
                 return;
@@ -1206,9 +1325,10 @@ namespace SAM.Batch
                     }
 
                     string label = entry.Shared == true ? Lang.T("owned.tagFmt", entry.Name) : entry.Name;
+                    bool picked = _picked.Contains(entry.AppId);
                     int index = _grid.Columns.Contains("cover") == true
-                        ? _grid.Rows.Add(null, label, text)
-                        : _grid.Rows.Add(label, text);
+                        ? _grid.Rows.Add(null, label, text, picked)
+                        : _grid.Rows.Add(label, text, picked);
                     entry.RowIndex = index;
 
                     if (entry.Completed == true || entry.HasAchievementData == false)
@@ -1424,6 +1544,16 @@ namespace SAM.Batch
             menu.Items.Add(restore);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(copy);
+
+            // 8.20.0：勾选白名单的批量操作
+            var pickAll = new ToolStripMenuItem(Lang.T("batch.pickAll"));
+            pickAll.Click += (sender, e) => SetAllPicked(true);
+            var pickNone = new ToolStripMenuItem(Lang.T("batch.pickClear"));
+            pickNone.Click += (sender, e) => SetAllPicked(false);
+
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(pickAll);
+            menu.Items.Add(pickNone);
             return menu;
         }
 
@@ -1749,6 +1879,32 @@ namespace SAM.Batch
             return "\"" + text.Replace("\"", "\"\"") + "\"";
         }
 
+        /// <summary>报告里那一列「最稀有成就」：读缓存（不联网），没缓存就返回 null。</summary>
+        private static double? RarestPercent(string appIdText)
+        {
+            if (uint.TryParse(appIdText, out uint appId) == false || appId == 0)
+            {
+                return null;
+            }
+
+            var map = SAM.UI.GlobalRarity.LoadCached(appId);
+            if (map.Count == 0)
+            {
+                return null;
+            }
+
+            double rarest = double.MaxValue;
+            foreach (double percent in map.Values)
+            {
+                if (percent < rarest)
+                {
+                    rarest = percent;
+                }
+            }
+
+            return rarest == double.MaxValue ? null : Math.Round(rarest, 1);
+        }
+
         private static void WriteJson(string path, string summary, List<string> lines, string reasons = null)
         {
             try
@@ -1770,6 +1926,10 @@ namespace SAM.Batch
                         { "unlocked", cells[3] },
                         { "protectedSkipped", cells[4] },
                         { "text", cells[5] },
+
+                        // 8.20.0：这款里最稀有的成就（全站解锁率最低的那个），只在有缓存时给值。
+                        // 报告里绝不为了这一列去联网拉几千款游戏的稀有度。
+                        { "rarest", RarestPercent(cells[1]) },
                     });
                 }
 

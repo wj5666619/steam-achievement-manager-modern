@@ -49,6 +49,7 @@ namespace SAM.Game
             this._AchievementNameColumnHeader = new System.Windows.Forms.ColumnHeader();
             this._AchievementDescriptionColumnHeader = new System.Windows.Forms.ColumnHeader();
             this._AchievementUnlockTimeColumnHeader = new System.Windows.Forms.ColumnHeader();
+        this._AchievementRarityColumnHeader = new System.Windows.Forms.ColumnHeader();
             this._AchievementsToolStrip = new SAM.UI.ThemedToolStrip();
             this._LockAllButton = new System.Windows.Forms.ToolStripButton();
             this._InvertAllButton = new System.Windows.Forms.ToolStripButton();
@@ -242,11 +243,12 @@ namespace SAM.Game
             this._AchievementListView.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
             this._AchievementNameColumnHeader,
             this._AchievementDescriptionColumnHeader,
-            this._AchievementUnlockTimeColumnHeader});
+            this._AchievementUnlockTimeColumnHeader,
+            this._AchievementRarityColumnHeader});
             this._AchievementListView.Dock = System.Windows.Forms.DockStyle.Fill;
             this._AchievementListView.ForeColor = SAM.UI.Theme.Text;
             this._AchievementListView.FullRowSelect = true;
-            this._AchievementListView.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable;
+            this._AchievementListView.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Clickable;
             this._AchievementListView.HideSelection = false;
             this._AchievementListView.LargeImageList = this._AchievementImageList;
             this._AchievementListView.Location = new System.Drawing.Point(0, 54);
@@ -259,6 +261,7 @@ namespace SAM.Game
             this._AchievementListView.UseCompatibleStateImageBehavior = false;
             this._AchievementListView.View = System.Windows.Forms.View.Details;
             this._AchievementListView.ItemCheck += new System.Windows.Forms.ItemCheckEventHandler(this.OnCheckAchievement);
+            this._AchievementListView.ColumnClick += new System.Windows.Forms.ColumnClickEventHandler(this.OnAchievementColumnClick);
             this._AchievementListView.DoubleClick += new System.EventHandler(this.OnAchievementDoubleClick);
             // 
             // _AchievementNameColumnHeader
@@ -274,7 +277,13 @@ namespace SAM.Game
             // _AchievementUnlockTimeColumnHeader
             // 
             this._AchievementUnlockTimeColumnHeader.Text = "Unlock Time";
-            this._AchievementUnlockTimeColumnHeader.Width = 190;
+            this._AchievementUnlockTimeColumnHeader.Width = 170;
+            // 
+            // _AchievementRarityColumnHeader
+            // 
+            this._AchievementRarityColumnHeader.Text = "Rarity";
+            this._AchievementRarityColumnHeader.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this._AchievementRarityColumnHeader.Width = 92;
             // 
             // _AchievementsToolStrip
             // 
@@ -519,6 +528,7 @@ namespace SAM.Game
         private System.Windows.Forms.ColumnHeader _AchievementNameColumnHeader;
         private System.Windows.Forms.ColumnHeader _AchievementDescriptionColumnHeader;
         private System.Windows.Forms.ColumnHeader _AchievementUnlockTimeColumnHeader;
+        private System.Windows.Forms.ColumnHeader _AchievementRarityColumnHeader;
         private SAM.UI.ThemedToolStrip _AchievementsToolStrip;
         private System.Windows.Forms.ToolStripButton _LockAllButton;
         private System.Windows.Forms.ToolStripButton _InvertAllButton;

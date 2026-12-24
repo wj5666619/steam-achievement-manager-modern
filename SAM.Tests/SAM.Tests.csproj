@@ -23,6 +23,8 @@
   <ItemGroup>
     <ProjectReference Include="..\SAM.UI\SAM.UI.csproj" />
     <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
+    <!-- 8.20.0：挂时长成绩单（IdleStats）的记账/导出/180 天裁剪是纯文件逻辑，值得钉住 -->
+    <ProjectReference Include="..\SAM.Idle\SAM.Idle.csproj" />
   </ItemGroup>
 
 </Project>

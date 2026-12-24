@@ -39,6 +39,7 @@ namespace SAM.Idle
         private ToolStripMenuItem _copyItem;
         private ToolStripMenuItem _removeItem;
         private ToolStripMenuItem _clearItem;
+        private ToolStripMenuItem _exportItem;
         private readonly HashSet<TextBox> _hintBoxes = new();
         private readonly NumericUpDown _minutesBox;
         private readonly CheckBox _loopBox;
@@ -673,6 +674,13 @@ namespace SAM.Idle
             _menu.Items.Add(_removeItem);
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(_clearItem);
+
+            // 8.20.0：成绩单导出（按天 + 按游戏两段，Excel 直接开）
+            _exportItem = new ToolStripMenuItem(Lang.T("idle.menu.export"));
+            _exportItem.Click += (sender, e) => ExportStats();
+            _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add(_exportItem);
+
             _menu.Opening += (sender, e) => UpdateMenu();
 
             _grid.ContextMenuStrip = _menu;
@@ -693,7 +701,25 @@ namespace SAM.Idle
             _removeItem.Visible = isCustom;
             _clearItem.Enabled = _custom.Count > 0;
             _clearItem.Text = Lang.T("idle.menu.clearCount", _custom.Count);
-            _menu.Items[_menu.Items.Count - 1].Visible = _custom.Count > 0;
+            _clearItem.Visible = _custom.Count > 0;
+            _exportItem.Enabled = IdleStats.Load().TotalMinutes > 0;
+        }
+
+        /// <summary>把成绩单写到桌面，成功后在状态行报出文件名。</summary>
+        private void ExportStats()
+        {
+            try
+            {
+                string path = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    "sam-idle-stats-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv");
+                IdleStats.Load().Export(path);
+                _statusLabel.Text = Lang.T("idle.exported", Path.GetFileName(path));
+            }
+            catch (Exception e)
+            {
+                _statusLabel.Text = e.Message;
+            }
         }
 
         private uint SelectedAppId()
@@ -1087,7 +1113,37 @@ namespace SAM.Idle
         {
             int total = _picked.Count;
             long minutes = total * (long)_minutesBox.Value;
-            _summaryLabel.Text = Lang.T("idle.summary", total, (int)Math.Min(int.MaxValue, minutes));
+            string line = Lang.T("idle.summary", total, (int)Math.Min(int.MaxValue, minutes));
+
+            // 8.20.0：顺带报成绩单 —— 今天挂了多久、累计多久、日目标到了没
+            var stats = IdleStats.Load();
+            int goal = SAM.UI.AppSettings.IdleDailyGoalMinutes;
+            if (stats.TotalMinutes > 0 || goal > 0)
+            {
+                line += "  ·  " + (goal > 0
+                    ? Lang.T("idle.statsGoal", Hours(stats.TodayMinutes), Hours(goal), Hours(stats.TotalMinutes))
+                    : Lang.T("idle.statsLine", Hours(stats.TodayMinutes), Hours(stats.TotalMinutes)));
+            }
+
+            _summaryLabel.Text = line;
+        }
+
+        /// <summary>分钟数转成「2.5h / 40m」，一眼能读。</summary>
+        private static string Hours(int minutes)
+        {
+            if (minutes < 60)
+            {
+                return minutes.ToString(CultureInfo.InvariantCulture) + "m";
+            }
+
+            return (minutes / 60.0).ToString("0.#", CultureInfo.InvariantCulture) + "h";
+        }
+
+        /// <summary>日目标到了就不该再开下一趟。</summary>
+        private static bool DailyGoalReached()
+        {
+            int goal = SAM.UI.AppSettings.IdleDailyGoalMinutes;
+            return goal > 0 && IdleStats.Load().TodayMinutes >= goal;
         }
 
         private void StartIdle()
@@ -1143,6 +1199,14 @@ namespace SAM.Idle
                         uint appId = queue[index];
                         names.TryGetValue(appId, out string name);
                         name = string.IsNullOrEmpty(name) == true ? appId.ToString(CultureInfo.InvariantCulture) : name;
+
+                        // 8.20.0：日目标达成就不再开新的一趟（当前这趟挂完才判断，不强杀）
+                        if (DailyGoalReached() == true)
+                        {
+                            Report(Lang.T("idle.goalDone", Hours(SAM.UI.AppSettings.IdleDailyGoalMinutes)));
+                            return;
+                        }
+
                         Report(Lang.T("idle.playing", name, index + 1, queue.Count, minutes));
 
                         int result;

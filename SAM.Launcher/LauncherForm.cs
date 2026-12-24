@@ -33,6 +33,7 @@ namespace SAM.Launcher
         private readonly RoundedButton _languageButton;
         private readonly TextBox _appIdBox;
         private readonly RoundedButton _githubButton;
+        private readonly RoundedButton _toolsButton;
         private readonly RoundedButton _exitButton;
         private readonly Label _footerLabel;
         private readonly Panel _announceCard;
@@ -241,12 +242,21 @@ namespace SAM.Launcher
 
             _githubButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 382, 176, 36),
+                Bounds = new Rectangle(24, 382, 150, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
                 Glyph = Glyphs.Create(Glyphs.Refresh, 14, Theme.Accent),
                 GlyphSize = 14,
+            };
+
+            // 8.20.0：备份中心 / 库对账 / 诊断 / 账号 / 定时计划 / 推送设置 收进这个菜单
+            _toolsButton = new RoundedButton
+            {
+                Bounds = new Rectangle(182, 382, 110, 36),
+                CornerRadius = 8,
+                Ghost = true,
+                Font = Theme.FontSmall,
             };
 
             _exitButton = new RoundedButton
@@ -259,7 +269,7 @@ namespace SAM.Launcher
 
             _footerLabel = new Label
             {
-                Bounds = new Rectangle(212, 390, 284, 20),
+                Bounds = new Rectangle(300, 390, 196, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextMuted,
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -345,6 +355,7 @@ namespace SAM.Launcher
             Controls.Add(appIdFrame);
             Controls.Add(_appIdButton);
             Controls.Add(_githubButton);
+            Controls.Add(_toolsButton);
             Controls.Add(_exitButton);
             Controls.Add(_footerLabel);
             Controls.Add(_announceCard);
@@ -355,6 +366,11 @@ namespace SAM.Launcher
             _appIdButton.Click += OnOpenAppId;
             _rescanButton.Click += (sender, e) => RefreshSteamStatus();
             _githubButton.Click += OnUpdateClicked;
+            _toolsButton.Click += (sender, e) =>
+            {
+                var menu = SAM.UI.ToolMenu.Build();
+                menu.Show(_toolsButton, new System.Drawing.Point(0, -menu.PreferredSize.Height));
+            };
             _starLink.LinkClicked += (sender, e) => OpenUrl(ProjectUrl);
             _groupLink.LinkClicked += OnCopyGroup;
             _telegramLink.LinkClicked += (sender, e) => OpenUrl(TelegramUrl);
@@ -425,6 +441,7 @@ namespace SAM.Launcher
             _appIdPlaceholder.Text = Lang.T("launcher.appIdPlaceholder");
             _appIdButton.Text = Lang.T("launcher.open");
             _githubButton.Text = Lang.T("launcher.update");
+            _toolsButton.Text = Lang.T("launcher.tools");
             _exitButton.Text = Lang.T("launcher.exit");
             _footerLabel.Text = Lang.T("launcher.footer");
             _announceTitle.Text = Lang.T("announcement.title");

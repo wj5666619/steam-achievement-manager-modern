@@ -49,6 +49,11 @@ namespace SAM.Game
 
         private readonly List<Stats.StatDefinition> _StatDefinitions = new();
 
+        // 成就稀有度（全站解锁率）：磁盘缓存在 SAM.UI.GlobalRarity，这里只管这一屏的呈现与排序
+        private static readonly Dictionary<string, double> EmptyRarity = new(StringComparer.Ordinal);
+        private int _RaritySortDirection;
+        private long _RarityGameId;
+
         private readonly List<Stats.AchievementDefinition> _AchievementDefinitions = new();
 
         private readonly BindingList<Stats.StatInfo> _Statistics = new();
@@ -188,6 +193,7 @@ namespace SAM.Game
             this._AchievementNameColumnHeader.Text = Lang.T("manager.col.name");
             this._AchievementDescriptionColumnHeader.Text = Lang.T("manager.col.description");
             this._AchievementUnlockTimeColumnHeader.Text = Lang.T("manager.col.unlockTime");
+            this._AchievementRarityColumnHeader.Text = Lang.T("manager.col.rarity");
 
             this._EnableStatsEditingCheckBox.Text = Lang.T("manager.statsAgreement");
 
@@ -199,6 +205,136 @@ namespace SAM.Game
             }
 
             LanguageMenu.Refresh(this._LanguageButton);
+        }
+
+        /// <summary>
+        /// 稀有度：一条后台线程去拿（缓存 7 天，网络失败就用上次的），拿到后一次性刷到第 4 列。
+        /// 它只是展示信息，任何失败都不该影响解锁 / 提交。
+        /// </summary>
+        private void StartRarityLoading(uint appId)
+        {
+            this._RarityGameId = appId;
+
+            var thread = new System.Threading.Thread(() =>
+            {
+                Dictionary<string, double> map;
+                try
+                {
+                    map = SAM.UI.GlobalRarity.GetAsync(appId).GetAwaiter().GetResult();
+                }
+                catch (Exception)
+                {
+                    return;
+                }
+
+                if (map == null || map.Count == 0 || this.IsDisposed == true || this.Disposing == true)
+                {
+                    return;
+                }
+
+                try
+                {
+                    this.BeginInvoke((Action)(() => this.ApplyRarity(appId, map)));
+                }
+                catch (Exception)
+                {
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "SAM rarity",
+            };
+
+            thread.Start();
+        }
+
+        private void ApplyRarity(uint appId, Dictionary<string, double> map)
+        {
+            // 期间可能已经切到别的游戏（刷新很快），对不上就丢掉这一批
+            if (appId != this._RarityGameId || this.IsDisposed == true)
+            {
+                return;
+            }
+
+            this._AchievementListView.BeginUpdate();
+            try
+            {
+                foreach (ListViewItem item in this._AchievementListView.Items)
+                {
+                    if (item.Tag is not Stats.AchievementInfo info || item.SubItems.Count < 4)
+                    {
+                        continue;
+                    }
+
+                    if (map.TryGetValue(info.Id ?? string.Empty, out double percent) == false)
+                    {
+                        continue;
+                    }
+
+                    info.Rarity = percent;
+                    item.SubItems[3].Text = SAM.UI.GlobalRarity.Format(percent);
+                    item.SubItems[3].Tag = percent;
+                }
+            }
+            finally
+            {
+                this._AchievementListView.EndUpdate();
+            }
+
+            if (this._RaritySortDirection != 0)
+            {
+                this._AchievementListView.Sort();
+            }
+
+            this._AchievementListView.Invalidate();
+        }
+
+        /// <summary>点表头：稀有度列来回切「最稀有在前 / 最泛滥在前」，第 1 列回到按名字。</summary>
+        private void OnAchievementColumnClick(object sender, ColumnClickEventArgs e)
+        {
+            if (e.Column == 3)
+            {
+                this._RaritySortDirection = this._RaritySortDirection == 1 ? -1 : 1;
+                this._AchievementListView.Sorting = SortOrder.None;
+                this._AchievementListView.ListViewItemSorter = new RarityComparer(this._RaritySortDirection);
+                this._AchievementListView.Sort();
+                return;
+            }
+
+            if (e.Column == 0 && this._RaritySortDirection != 0)
+            {
+                this._RaritySortDirection = 0;
+                this._AchievementListView.ListViewItemSorter = null;
+                this._AchievementListView.Sorting = SortOrder.Ascending;
+            }
+        }
+
+        /// <summary>按第 4 列的百分比排，没拿到稀有度的排最后。</summary>
+        private sealed class RarityComparer : System.Collections.IComparer
+        {
+            private readonly int _direction;
+
+            public RarityComparer(int direction)
+            {
+                this._direction = direction;
+            }
+
+            public int Compare(object x, object y)
+            {
+                double left = Percent(x);
+                double right = Percent(y);
+                return left.CompareTo(right) * this._direction;
+            }
+
+            private static double Percent(object value)
+            {
+                if (value is ListViewItem item && item.SubItems.Count > 3 && item.SubItems[3].Tag is double percent)
+                {
+                    return percent;
+                }
+
+                return double.MaxValue;
+            }
         }
 
         /// <summary>
@@ -678,6 +814,13 @@ namespace SAM.Game
             bool wantLocked = this._DisplayLockedOnlyButton.Checked == true;
             bool wantUnlocked = this._DisplayUnlockedOnlyButton.Checked == true;
 
+            // 稀有度先只用磁盘缓存（纯文件读，不联网），这样列表能立刻出来；
+            // 需要刷新时由 StartRarityLoading 在后台补一次网络请求。
+            uint rarityAppId = (uint)this._GameId;
+            var rarityCache = this._AutoUnlock == true
+                ? EmptyRarity
+                : SAM.UI.GlobalRarity.LoadCached(rarityAppId);
+
             // 本次需要联网拉的图标：文件名 → 共用它的成就
             var pendingIcons = new Dictionary<string, List<Stats.AchievementInfo>>(StringComparer.Ordinal);
 
@@ -758,6 +901,15 @@ namespace SAM.Game
                     ? info.UnlockTime.Value.ToString()
                     : "");
 
+                // 第 4 列：全站解锁率（有没有缓存先填，联网结果回来再覆盖）
+                var rarityCell = item.SubItems.Add("");
+                if (rarityCache.TryGetValue(def.Id, out double percent) == true)
+                {
+                    info.Rarity = percent;
+                    rarityCell.Text = SAM.UI.GlobalRarity.Format(percent);
+                    rarityCell.Tag = percent;
+                }
+
                 info.ImageIndex = 0;
 
                 // 图标已在内存里就直接用，否则按文件名收集起来，最后统一并发加载。
@@ -792,6 +944,12 @@ namespace SAM.Game
             if (this._AutoUnlock == false)
             {
                 this.StartIconLoading(pendingIcons);
+                this.StartRarityLoading(rarityAppId);
+            }
+
+            if (this._RaritySortDirection != 0)
+            {
+                this._AchievementListView.Sort();
             }
 
             SAM.UI.Perf.Mark($"manager:list-ready items={this._AchievementListView.Items.Count} icons={pendingIcons.Count}");

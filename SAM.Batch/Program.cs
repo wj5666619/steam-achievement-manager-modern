@@ -79,7 +79,56 @@ namespace SAM.Batch
 
             options.DryRun = dryRun;
 
+            // 8.20.0：白名单。--apps 440,570 直接点名；--from-file list.txt 从文件读
+            // （每行一个 appId，# 开头的行当注释，也容忍 "440 名称" 这种带后缀的写法）。
+            for (int index = 0; index < args.Length; index++)
+            {
+                string argument = args[index] ?? string.Empty;
+                string inline = null;
+                if (argument.StartsWith("--apps=", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    inline = argument.Substring("--apps=".Length);
+                }
+                else if (string.Equals(argument, "--apps", StringComparison.OrdinalIgnoreCase) == true && index + 1 < args.Length)
+                {
+                    inline = args[++index];
+                }
+
+                if (inline != null)
+                {
+                    foreach (string piece in inline.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (uint.TryParse(piece.Trim(), out uint appId) == true && appId > 0)
+                        {
+                            options.Only.Add(appId);
+                        }
+                    }
+                }
+
+                string file = null;
+                if (argument.StartsWith("--from-file=", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    file = argument.Substring("--from-file=".Length);
+                }
+                else if (string.Equals(argument, "--from-file", StringComparison.OrdinalIgnoreCase) == true && index + 1 < args.Length)
+                {
+                    file = args[++index];
+                }
+
+                if (file != null)
+                {
+                    options.Only.UnionWith(BatchCli.ReadAppIdFile(file));
+                }
+            }
+
             AppBootstrap.Init();
+
+            // 命令行模式先把控制台接管过来并切 UTF-8：否则下面那些 Console.Error 会用系统默认代码页
+            // 写出去，重定向到文件就是一堆乱码（8.20.0 修）。
+            if (headless == true)
+            {
+                SAM.UI.CliConsole.Enable();
+            }
 
             if (API.Steam.GetInstallPath() == Self.Directory)
             {
