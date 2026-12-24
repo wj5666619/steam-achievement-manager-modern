@@ -254,7 +254,7 @@
 <div class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="chip"><span class="dot"></span>v8.19.0 · 整库扫描 · 断点续跑 · 解锁可撤销</span>
+      <span class="chip"><span class="dot"></span>v8.19.0 · 挂时长常驻托盘 · 整库解锁 · 断点续跑 · 解锁可撤销</span>
       <h1>把整个 Steam 库<br><em>一次解锁完</em></h1>
       <p class="lede">
         基于 gibbed/SteamAchievementManager（zlib）的翻新版：.NET 10、全套 Steam 深色界面。
@@ -274,18 +274,18 @@
         <button id="mirrorTest" type="button" class="btn btn-ghost" style="padding:8px 14px;font-size:13px">⚡ 镜像测速，选最快线路</button>
         <span id="mirrorList" style="font-size:12px;color:#9aa4b2"></span>
       </div>
-      <p class="hero-note">解压即用：只有一个 <code>SAM.exe</code>，双击即开。需要已登录的 Steam 客户端。已经装了 .NET 10 桌面运行时的话，Release 里还有一个约 1 MB 的 <a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest" style="color:var(--accent)">轻量包</a>。</p>
+      <p class="hero-note">解压即用：只有一个 <code>SAM.exe</code>，双击即开。需要已登录的 Steam 客户端。已经装了 .NET 10 桌面运行时的话，Release 里还有一个约 0.7 MB 的 <a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest" style="color:var(--accent)">轻量包</a>。</p>
     </div>
     <figure class="hero-art">
-      <div class="bar"><i></i><i></i><i></i><span style="margin-left:6px">Steam Achievement Manager 8.9 · 启动器</span></div>
+      <div class="bar"><i></i><i></i><i></i><span style="margin-left:6px">Steam Achievement Manager 8.19.0 · 启动器</span></div>
       <img src="assets/launcher.png" alt="SAM 启动器界面截图">
     </figure>
   </div>
   <div class="wrap stats">
-    <div class="stat"><b>1</b><span>个 exe：启动器 / 选择器 / 管理器 / 全库解锁</span></div>
+    <div class="stat"><b>1</b><span>个 exe：启动器 / 选择器 / 管理器 / 全库解锁 / 挂时长</span></div>
     <div class="stat"><b>5</b><span>工作语言，窗口内即时切换</span></div>
-    <div class="stat"><b>144</b><span>条界面文案 × 5 份语言包</span></div>
-    <div class="stat"><b>44</b><span>MB 单文件，内含运行时，零依赖</span></div>
+    <div class="stat"><b>303</b><span>条界面文案 × 5 份语言包</span></div>
+    <div class="stat"><b>32</b><span>MB 单文件，内含运行时，零依赖</span></div>
   </div>
 </div>
 
@@ -293,7 +293,7 @@
 <section id="features">
   <div class="wrap">
     <div class="eyebrow">Highlights</div>
-    <h2>对“一键解锁”真正有用的几件事</h2>
+    <h2>从整库解锁到常驻挂时长</h2>
     <p class="sub">原版逻辑（成就读写、受保护判定、统计提交）保持不动，只把流程做顺。</p>
 
     <div class="cards">
@@ -314,8 +314,9 @@
       </article>
       <article class="card reveal">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg></div>
-        <h3>挂时长（8.13.0）</h3>
-        <p>勾几款游戏、填多少分钟，程序以「这款正在运行」的身份连 Steam，断开后客户端把时间记进 Playtime —— 游戏不用装，也不动成就与统计。</p>
+        <h3>挂时长：关窗也照挂着<span style="font-size:12px;color:var(--accent);margin-left:6px">8.19.0</span></h3>
+        <p>勾几款游戏、填「每款挂（分钟）」，程序以「这款正在运行」的身份连上 Steam，退出时由客户端结算进 Playtime —— 游戏不用装，也不动成就与统计。名字还能自定义：AppID 随你起名、随时改回库内原名。</p>
+        <p style="margin-top:10px">点「关闭」、按 <kbd>Esc</kbd>、最小化都只是把窗口<b>收进托盘</b>，挂机继续跑；托盘菜单可「显示窗口 / 开始挂机 / 停止挂机 / 退出」，还能勾「<b>开机自启（常驻托盘）</b>」——开机静默启动、只留托盘，并自动续挂上次的清单。</p>
       </article>
     </div>
 
@@ -338,7 +339,7 @@
       <article class="card reveal">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
         <h3>内置在线更新，下载在应用内完成</h3>
-        <p>启动器左下角点「检查更新」：七路更新源并行抢答（GitHub API、jsDelivr ×2、raw、gh-proxy、Pages、ghproxy），七路里能通的同时收 1.4 秒，取最高版本号，不会被 CDN 旧缓存骗。发现新版本后直接在应用内下载并显示「下载中 42%」，下完自动把旧的改名、换上新的并重启，不需要另存文件、也不用手动解压。下载卡住会自动换镜像，再点一次可以取消。命令行同款：<code>SAM.exe update</code>。</p>
+        <p>启动器左下角点「检查更新」：十路清单源并行抢答（GitHub API、jsDelivr 两个 CDN、raw.githubusercontent、Pages，以及 gh-proxy.org / gh-proxy.com / gh.nxnow.top / ghfast.top / ghproxy.net 五个国内反代），能通的通常一秒内一起回，取最高版本号，不会被 CDN 旧缓存骗；上次应答成功的那一路会被记住，重启后优先再问它。发现新版本后直接在应用内下载（镜像下载另有五条前缀可换，卡住自动换路），显示「下载中 42%」，下完校验 SHA-256、把旧的改名、换上新的并重启，不需要另存文件、也不用手动解压。再点一次可以取消。命令行同款：<code>SAM.exe update</code>。</p>
       </article>      <article class="card reveal">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
         <h3>勾选不会白丢</h3>
@@ -394,6 +395,10 @@
           <tr><td><code>SAM.exe batch --dry-run</code></td><td>只扫描并列出可处理的游戏，不启动子进程、不写任何数据</td></tr>
           <tr><td><code>SAM.exe batch --auto-start</code></td><td>窗口一出现就自动开始，适合批处理与截图验证</td></tr>
           <tr><td><code>SAM.exe game &lt;appId&gt; --auto-unlock --report &lt;path&gt;</code></td><td>单款静默解锁，结果写 JSON（批量窗口内部即用这条）</td></tr>
+          <tr><td><code>SAM.exe restore &lt;appId&gt;</code></td><td>用解锁前的快照整体回滚这一款（可 <code>--from &lt;snapshot&gt;</code> 指定文件）</td></tr>
+          <tr><td><code>SAM.exe idle</code></td><td>打开「挂时长」窗口：勾游戏、填每款挂多少分钟</td></tr>
+          <tr><td><code>SAM.exe idle --tray</code></td><td>挂时长静默启动：不进前台、只留托盘图标，并续挂上次的清单（开机自启用的就是这条）</td></tr>
+          <tr><td><code>SAM.exe update</code></td><td>命令行检查 / 下载 / 安装更新；退出码 0 已最新或已更新，1 检查失败，2 下载失败，3 安装失败（已回滚）</td></tr>
           <tr><td><code>SAM.exe picker</code></td><td>直接打开游戏选择器（磁贴列表 / AppID 直填）</td></tr>
           <tr><td><code>SAM.exe &lt;appId&gt;</code></td><td>正常打开管理器窗口，手动查看与修改</td></tr>
         </tbody>
@@ -430,7 +435,7 @@ SAM.exe batch --auto-start</pre>
 <section id="start">
   <div class="wrap">
     <div class="eyebrow">Get started</div>
-    <h2>三步开始</h2>
+    <h2>从这里开始</h2>
     <p class="sub">不需要装 .NET，也不用手动放 DLL：压缩包就是完整运行环境。</p>
 
     <div class="steps">
@@ -446,6 +451,10 @@ SAM.exe batch --auto-start</pre>
         <h4>选一条路走</h4>
         <p>单款：选游戏 → Unlock &amp; Save。全库：一键解锁全部游戏 → 先 dry-run 看清单 → 开跑。</p>
       </div>
+      <div class="step reveal">
+        <h4>或者只挂着时长</h4>
+        <p>启动器点「挂时长」→ 勾游戏、填「每款挂（分钟）」→ 开始挂机。关窗 / 最小化只会收进托盘，挂机继续；要退出请用托盘菜单。</p>
+      </div>
     </div>
 
     <div class="tablewrap reveal" style="margin-top:22px">
@@ -453,7 +462,7 @@ SAM.exe batch --auto-start</pre>
         <thead><tr><th>项目</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td>运行时</td><td>.NET 10（<code>net10.0-windows</code>），单文件 x86 自包含，目标机无需安装 .NET</td></tr>
-          <tr><td>体积</td><td>单文件 SAM.exe 约 31 MB，内含 .NET 10 运行时</td></tr>
+          <tr><td>体积</td><td>单文件 SAM.exe 约 32 MB，内含 .NET 10 运行时；压缩包约 26 MB，轻量包约 0.7 MB</td></tr>
           <tr><td>依赖</td><td>零 NuGet 依赖；必须加载 Steam 客户端自带的 32 位 <code>steamclient.dll</code></td></tr>
           <tr><td>构建</td><td>GitHub Actions 在 <code>windows-latest</code> 上编译、校验五份语言包键集、发布四程序、跑工具自测</td></tr>
           <tr><td>许可</td><td>沿用上游 zlib 许可</td></tr>
@@ -515,6 +524,7 @@ SAM.exe batch --auto-start</pre>
       ['gh-proxy.org', 'https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
       ['gh-proxy.com', 'https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
       ['gh.nxnow.top', 'https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['ghfast.top', 'https://ghfast.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
       ['ghproxy.net', 'https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/']
     ];
 

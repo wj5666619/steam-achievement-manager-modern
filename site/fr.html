@@ -60,9 +60,10 @@
 
   <div class="grid">
     <div class="card"><h3>Toute la bibliothèque en un clic</h3><p>Analyse la vraie bibliothèque Steam, puis lance chaque jeu dans son propre processus enfant — de 2 à 12 en parallèle selon la mémoire libre et le CPU. Les succès protégés et les jeux sans statistiques sont ignorés, avec la raison.</p></div>
+    <div class="card"><h3>Temps de jeu, résident dans la zone de notification</h3><p>Cochez des jeux, réglez « Minutes par jeu » : le programme se fait passer pour eux auprès de Steam, qui comptabilise la durée — sans rien installer. Depuis la 8.19.0, fermer la fenêtre, la réduire ou appuyer sur <code>Esc</code> la range simplement dans la zone de notification et le farming continue ; le menu de l'icône propose Afficher la fenêtre / Démarrer / Arrêter / Quitter, et l'option <b>Lancer avec Windows (rester dans la zone de notification)</b> démarre en silence et reprend la dernière liste.</p></div>
     <div class="card"><h3>Sûr par défaut</h3><p>Un instantané est écrit avant toute modification : une exécution entière peut être annulée. Rapports en txt, csv et json.</p></div>
     <div class="card"><h3>Reprenable</h3><p>La progression vit dans <code>batch-state.json</code>. Arrêtez quand vous voulez, relancez plus tard : il reprend là où il s'est arrêté et peut ne réessayer que les échecs.</p></div>
-    <div class="card"><h3>Mises à jour rapides</h3><p>Dix sources de manifeste en course (API GitHub, jsDelivr, Pages, quatre proxys). Téléchargements en morceaux multi-sources, chaque paquet vérifié par SHA-256.</p></div>
+    <div class="card"><h3>Mises à jour rapides</h3><p>Dix sources de manifeste en course (API GitHub, jsDelivr sur deux CDN, raw.githubusercontent, la copie Pages et cinq miroirs type gh-proxy). Téléchargements en morceaux multi-sources, chaque paquet vérifié par SHA-256.</p></div>
   </div>
 
   <h2>Téléchargement</h2>
@@ -87,15 +88,15 @@
   <p class="lead" style="font-size:14px">Chaque version publie aussi <code>SHA256SUMS.txt</code>. Vérifiez avant d'exécuter :
     <code>certutil -hashfile SAM-Modern-8.19.0-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
 
-  <h2>Nouveautés de la série 8.9</h2>
+  <h2>Nouveautés de la 8.19.0</h2>
   <ul>
-    <li>Exécution par lots sans fenêtre : mémoire de pointe par jeu <b>138,6 → 113,6 Mo</b>, temps par jeu <b>1269 → 855 ms</b>.</li>
-    <li>Le paquet de mise à jour suit la variante installée : une installation légère récupère les 0,7 Mo, une installation complète les 26 Mo.</li>
-    <li>Empreinte SHA-256 sur chaque paquet (<code>site/version.json</code> porte <code>sha256</code> / <code>bytes</code> pour les deux variantes).</li>
-    <li>Manifeste à source unique : jsDelivr, raw et tous les proxys lisent le même fichier — un miroir ne peut plus annoncer une version périmée.</li>
-    <li>Journal de diagnostic dans <code>%LOCALAPPDATA%\SAM-Modern\logs\app-AAAAMMJJ.log</code>, conservé sept jours.</li>
-    <li>Instantané avant déverrouillage + restauration en un clic (<code>SAM.exe restore &lt;appId&gt;</code>), saut incrémental, reprise des échecs, rapports lisibles par machine.</li>
+    <li><b>Le farming survit à la fenêtre</b> : fermer, réduire ou appuyer sur <code>Esc</code> range la fenêtre dans la zone de notification au lieu d'arrêter le tour. Un clic sur l'icône la ramène ; la première fois, une bulle rappelle que le farming continue et que pour quitter il faut passer par le menu.</li>
+    <li><b>Menu de l'icône</b> : Afficher la fenêtre / Démarrer le farming / Arrêter le farming / Quitter ; Démarrer et Arrêter se grisent selon l'état, l'infobulle indique « au repos » ou le jeu en cours.</li>
+    <li><b>Lancer avec Windows (rester dans la zone de notification)</b> : une case en bas de la fenêtre écrit <code>SAM.exe idle --tray</code> dans <code>HKCU\…\Run</code> — démarrage silencieux, icône seule, dernière liste reprise. La décocher supprime l'entrée ; en cas d'échec d'écriture la case revient en arrière et le dit.</li>
+    <li><b>Rotation des journaux corrigée</b> : le nettoyage ne passait qu'à la première écriture du processus, sans plafond par fichier — un processus résident pouvait gonfler une journée à des dizaines de Mo. Désormais un fichier bascule à <b>2 Mo</b> (<code>.1/.2/.3</code>), le nettoyage tourne au plus une fois toutes les <b>30 minutes</b> et supprime les fichiers de plus de sept jours, le dossier étant plafonné à <b>40 Mo</b>.</li>
+    <li>Tests unitaires 63 → <b>66</b> (trois cas de rotation) ; chaque chemin tray / démarrage automatique a été vérifié sur une vraie machine.</li>
   </ul>
+  <p class="lead" style="font-size:14px">Détail des versions précédentes : <a href="changelog.html">journal des versions</a>.</p>
 
   <h2>Configuration requise</h2>
   <ul>
@@ -112,6 +113,7 @@
     <li><code>SAM.exe game &lt;appId&gt; --auto-unlock --report out.json</code> — déverrouillage sans intervention</li>
     <li><code>SAM.exe restore &lt;appId&gt; [--from snapshot.json] --report out.json</code> — retour arrière</li>
     <li><code>SAM.exe batch</code> — fenêtre bibliothèque entière ; <code>SAM.exe batch --yes --report out.json</code> pour les scripts</li>
+    <li><code>SAM.exe idle</code> — fenêtre « Temps de jeu » ; <code>SAM.exe idle --tray</code> démarre en silence dans la zone de notification et reprend la dernière liste (c'est la commande du démarrage automatique)</li>
     <li><code>SAM.exe update</code> — vérifier/télécharger/installer ; code 0 à jour ou mis à jour, 1 échec de vérification, 2 échec de téléchargement, 3 échec d'installation (annulée)</li>
   </ul>
 
