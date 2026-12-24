@@ -43,7 +43,18 @@
     <div><a href="index.html">← 返回首页</a> · <a href="en.html">English</a></div>
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
-  <section class="rel">
+    <section class="rel">
+    <h2>8.21.1</h2>
+    <div class="date">2026-12-24 · 维护版：更小、更省内存，行为与 8.21.0 一致</div>
+    <ul>
+      <li><b>体积</b>：打包时再摘掉 14 个确认未被引用的框架程序集（AsyncEnumerable / Packaging / Tar / Nrbf / PerformanceCounter / Ping / ServerSentEvents / WebSockets(.Client) / Channels / IsolatedStorage / Claims / Serialization.Formatters / ServiceProcess），单文件 32.12 MB → <b>30.78 MB</b>。</li>
+      <li><b>内存</b>：启动器进入消息循环后回收一次工作集，空闲占用约 125 MB → <b>约 11 MB</b>；命令行模式无消息循环，不触发。</li>
+      <li><b>一个坑</b>：<code>Accessibility.dll</code> 不能剔——剔了界面一起来就成片抛 <code>FileNotFoundException</code>（UIA 无障碍）并直接退出。该条与三个设计器程序集已回退。</li>
+      <li><b>清理</b>：删掉三个内部探针工程（AppIdProbe / OwnerProbe / UpdateProbe）与 8.19.0 / 8.20.0 的本地旧包。</li>
+      <li><b>验收</b>：0 警告 0 错误、104 测试通过；启动器连续 10 秒无异常日志，启动到出窗约 440 ms；CLI 的 <code>--dry-run</code> 与整库扫描均正常。</li>
+    </ul>
+  </section>
+<section class="rel">
     <h2>8.21.0</h2>
     <div class="date">2026-12-24 · 敢按「开始」了：能撤销、能对比、能搜全库、能挂排程</div>
     <ul>

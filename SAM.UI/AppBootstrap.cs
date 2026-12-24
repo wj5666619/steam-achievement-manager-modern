@@ -18,6 +18,8 @@ namespace SAM.UI
             Application.SetCompatibleTextRenderingDefault(false);
             Log.AttachGlobalHandlers();
             Log.Write("app", "启动 " + Theme.FullVersion + " · " + Environment.OSVersion.VersionString);
+            // 界面稳定后回收一次工作集；命令行模式没有消息循环，不会触发
+            Memory.ScheduleTrim();
         }
 
         private static void TrySetHighDpiMode(HighDpiMode mode)

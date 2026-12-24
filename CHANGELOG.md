@@ -2,6 +2,28 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.21.1 — 2026-12-24 · 维护版：更小、更省内存，行为与 8.21.0 一致
+
+> 没有新功能。这一版只做「整体优化整改 + 压缩」：单文件从 32.1 MB 降到 30.8 MB，启动后空闲时把工作集还给系统（约 125 MB → 约 11 MB），顺手清掉三个内部探针工具和本地留着的旧安装包。所有 8.21.0 的功能原样保留。
+
+**体积**
+- 打包时再摘掉 14 个确认未被引用的框架程序集：`System.Linq.AsyncEnumerable`、`System.IO.Packaging`、`System.Formats.Tar`、`System.Formats.Nrbf`、`System.Diagnostics.PerformanceCounter`、`System.Net.Ping`、`System.Net.ServerSentEvents`、`System.Net.WebSockets(.Client)`、`System.Threading.Channels`、`System.IO.IsolatedStorage`、`System.Security.Claims`、`System.Runtime.Serialization.Formatters`、`System.ServiceProcess`（逐个 grep 过源码，引用数均为 0）。
+- 单文件 32.12 MB → **30.78 MB**（30,783,476 B）。
+
+**内存**
+- 启动器窗口创建完成、进入消息循环后回收一次工作集（`SetProcessWorkingSetSize(-1, -1)`），实测空闲工作集 125 MB → **11 MB** 上下；命令行模式没有消息循环，不会触发。
+
+**踩到的坑（已修，写进注释）**
+- 试过把 `Accessibility.dll` 也摘掉：包更小，但界面一起来就大量 `System.IO.FileNotFoundException`（`Control.OnHandleCreated` / `ReleaseUiaProvider`），窗口销毁后进程直接退出。UIA 无障碍支持依赖它，**不能剔**；`System.Design` / `System.Drawing.Design` / `System.Windows.Forms.Design.Editors` 同理一并回退。
+
+**仓库与本地清理**
+- 删掉三个内部探针工程（`tools\AppIdProbe`、`tools\OwnerProbe`、`tools\UpdateProbe`），`SAM.sln` 与 CI 均未引用。
+- 删掉 `发布\assets` 里 8.19.0 / 8.20.0 的 5 个旧包（旧 Release 资产不受影响）。
+
+**验收**
+- `dotnet build` 0 警告 0 错误；单元测试 **104 通过**。
+- 启动器连续运行 10 秒无异常日志（日志增量仅「启动 + 更新检查」173 B）；启动到出窗约 440 ms。
+- CLI：`game 730 --dry-run` → `dry-run: total=1 pending=0`；`batch --headless --dry-run --apps 440` → 扫描 2778 款 137 ms、只列 TF2，退出码均为 0。
 ## 8.21.0 — 2026-12-24 · 敢按「开始」了：能撤销、能对比、能搜全库、能挂排程
 
 > 这一版补的是「出事之后怎么办」和「一次跑完不用守着」：每次批量跑完都有一个会话 ID，哪次跑过头了可以整次撤销，也能把两次快照摆在一起看差在哪；全库成就一个框里搜；挂时长可以给每款游戏单独定分钟数并按天轮换；推送能分事件、能设免打扰；程序可以整个塞进 U 盘（便携模式）；跑之前会先把 VAC / 竞技类游戏挑出来提醒一句。

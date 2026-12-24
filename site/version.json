@@ -1,24 +1,24 @@
 {
-  "version": "8.21.0",
-  "tag": "v8.21.0",
+  "version": "8.21.1",
+  "tag": "v8.21.1",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.21.0：每次解锁都带 session，工具菜单可「撤销本次」（按最早快照逐款还原）、备份中心能对比两次快照看差在哪、全库成就搜索只读本地 querycache 不联网；挂时长支持每款单独分钟数并按天轮换、推送可分事件并支持免打扰、新增完成度曲线；game --dry-run 只预览不写盘；扫描/批量并发可调、更新通道可选稳定/尝鲜、支持便携模式（SAM_DATA 或 portable.flag）、批量报告旁写 CSV+MD 并可导出整库清单；批量窗口有六个记住的筛选预设，Ctrl+Alt+B/I/U 打开批量/挂时长/撤销，VAC 参考名单会加 ⚠ 提示。",
-  "sha256": "7876ec45f28ffbbcd8b2caac61ec11a9ec2b9764fd8120157d542cbea1f5a577",
-  "bytes": 27352596,
+  "notes": "8.21.1 是维护版，没有新功能：单文件从 32.1 MB 降到 30.8 MB（安装包 27.3 MB → 26.0 MB），打包时再摘掉 14 个确认未被引用的框架程序集；启动器进入消息循环后回收一次工作集，空闲占用约 125 MB → 约 11 MB，命令行模式不受影响。顺手清掉三个内部探针工程与本地 8.19.0 / 8.20.0 旧包。8.21.0 的全部功能（撤销本次、快照对比、全库成就搜索、挂时长队列与免打扰、完成度曲线、--dry-run 预览、并发/通道/便携模式、筛选预设与热键、VAC 参考提示）原样保留。",
+  "sha256": "ea951d8a0e7d1ddc8557e4eb2513998508299b34e6936dba41eb5fd84ac1cddc",
+  "bytes": 26021094,
   "downloads": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip"
   ],
-  "sha256Lite": "8e7130014f6cc6a07a343750b8916096774c532e49fdfbfa9a57ac8576cbbfee",
-  "bytesLite": 795477,
+  "sha256Lite": "f3fbabb91449ebec248973896948cfb98998babcff2d16b3ccda65c5c0045c2a",
+  "bytesLite": 795951,
   "downloadsLite": [
-    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip",
-    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip",
-    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip",
-    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip",
-    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.0/SAM-Modern-8.21.0-win-x86-fd.zip"
+    "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86-fd.zip",
+    "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86-fd.zip",
+    "https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86-fd.zip",
+    "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86-fd.zip",
+    "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86-fd.zip"
   ]
 }

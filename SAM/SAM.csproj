@@ -69,7 +69,21 @@
                                  or '%(Filename)%(Extension)' == 'System.Reflection.Metadata.dll'
                                  or '%(Filename)%(Extension)' == 'System.Configuration.ConfigurationManager.dll'
                                  or '%(Filename)%(Extension)' == 'System.Runtime.Numerics.dll'
-                                 or '%(Filename)%(Extension)' == 'System.Text.Encoding.CodePages.dll'" />
+                                 or '%(Filename)%(Extension)' == 'System.Text.Encoding.CodePages.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Linq.AsyncEnumerable.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.IO.Packaging.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Formats.Tar.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Formats.Nrbf.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Diagnostics.PerformanceCounter.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Net.Ping.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Net.ServerSentEvents.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Net.WebSockets.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Net.WebSockets.Client.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Threading.Channels.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.IO.IsolatedStorage.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Security.Claims.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.Runtime.Serialization.Formatters.dll' 
+                                 or '%(Filename)%(Extension)' == 'System.ServiceProcess.dll'" />
     </ItemGroup>
     <!-- 调试器辅助（mscordaccore* / mscordbi）只在挂调试器时才会用到，SAM 永远不需要 -->
     <ItemGroup>

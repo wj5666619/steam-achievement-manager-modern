@@ -51,7 +51,7 @@
     Needs a running, logged-in Steam client.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.21.0</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.21.1</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Source on GitHub</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="fr.html">Français</a>
@@ -71,26 +71,27 @@
   <table>
     <tr><th>Package</th><th>Size</th><th>When to use</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86.zip">SAM-Modern-8.21.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86.zip">SAM-Modern-8.21.1-win-x86.zip</a></td>
       <td>≈26 MB</td>
       <td>Self-contained single exe (≈32 MB unpacked). Nothing else to install — recommended for most people.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86-fd.zip">SAM-Modern-8.21.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86-fd.zip">SAM-Modern-8.21.1-win-x86-fd.zip</a></td>
       <td>≈0.7 MB</td>
       <td>Lightweight build. Requires the .NET 10 Desktop Runtime (x86). The updater keeps fetching this shape once you install it.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-source.zip">SAM-Modern-8.21.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-source.zip">SAM-Modern-8.21.1-source.zip</a></td>
       <td>≈1.1 MB</td>
       <td>Full source tree. Build with <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Every release also ships <code>SHA256SUMS.txt</code>. Verify before running:
-    <code>certutil -hashfile SAM-Modern-8.21.0-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.1-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
 
-    <h2>What 8.21.0 changed</h2>
+<h2>What 8.21.1 changed <span style="font-size:.6em;color:#8aa3b5">(maintenance release; 8.21.0 features included)</span></h2>
   <ul>
+<li><b>Size and memory upkeep</b>: the single exe is <b>30.8 MB</b> (was 32.1 MB) and idle working-set trimming brings the launcher down to <b>~11 MB</b> after startup (was ~125 MB and never released); 14 unused framework assemblies were dropped from the bundle, and 3 internal probe tools plus the 8.19/8.20 packages were removed.</li>
     <li><b>Undo this run</b>: every unlock pass now carries a session id (<code>yyyyMMdd-HHmmss-xxxx</code>). Tools → <b>Undo this run</b> groups snapshots by pass (time, games, how many were locked then) and restores every game of the selected pass from its <b>earliest</b> snapshot, one child process per game, cancellable, ending with “x ok / y failed”. Snapshots from 8.20.0 and earlier have no session and simply form their own groups — they still restore.</li>
     <li><b>Snapshot diff</b>: pick a game in the backup centre and hit <b>Diff</b> — older on the left, newer on the right, with achievement id, name, before, after and change (newly unlocked / rolled back / unchanged), plus a “changes only” toggle. Fewer than two snapshots says so instead of showing an empty table.</li>
     <li><b>Library-wide achievement search</b>: an index built from Steam's local <code>querycache</code> schemas and unlock records (no network) lets you search every installed game's achievements by name, description or API name, optionally “locked only”. Results read “game name · AppID” and a double-click opens that game; an empty query now just prompts instead of dumping 400 rows of one title.</li>

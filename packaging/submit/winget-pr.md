@@ -1,16 +1,16 @@
-# winget 提交（8.19.0）
+# winget 提交（8.21.1）
 
 本机没有 git，下面这步需要你在有 git 的机器上做，五分钟：
 
 1. fork \microsoft/winget-pkgs\，clone 到本地；
-2. 把 \packaging/submit/winget/manifests/w/wj5666619/SAMModern/8.19.0\ 整个目录复制到仓库的同名路径
-   （\manifests/w/wj5666619/SAMModern/8.19.0\）；
+2. 把 \packaging/submit/winget/manifests/w/wj5666619/SAMModern/8.21.1\ 整个目录复制到仓库的同名路径
+   （\manifests/w/wj5666619/SAMModern/8.21.1\）；
 3. 本地校验：
    \\\
-   winget validate --manifest manifests/w/wj5666619/SAMModern/8.19.0
-   winget install --manifest manifests/w/wj5666619/SAMModern/8.19.0
+   winget validate --manifest manifests/w/wj5666619/SAMModern/8.21.1
+   winget install --manifest manifests/w/wj5666619/SAMModern/8.21.1
    \\\
-4. 提交并开 PR，标题：\New package: wj5666619.SAMModern version 8.19.0\
+4. 提交并开 PR，标题：\New package: wj5666619.SAMModern version 8.21.1\
 
 PR 正文可直接用：
 
@@ -21,7 +21,7 @@ PR 正文可直接用：
 > - Portable zip, single \SAM.exe\ (x86, so it can load Steam's 32-bit API)
 > - InstallerType: zip + NestedInstallerType: portable, alias \sam\
 > - Homepage: https://github.com/wj5666619/steam-achievement-manager-modern
-> - Release asset: https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.19.0/SAM-Modern-8.19.0-win-x86.zip
-> - SHA256: \$(19030f77a757c63b63fbe7b6c416e8d5386318e12c89574a4f2b8bdc47805c0d.ToUpperInvariant())\, size: 27288872 bytes
+> - Release asset: https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.21.1/SAM-Modern-8.21.1-win-x86.zip
+> - SHA256: \$(ea951d8a0e7d1ddc8557e4eb2513998508299b34e6936dba41eb5fd84ac1cddc.ToUpperInvariant())\, size: 26021094 bytes
 >
 > \winget validate\ passes locally; install tested on Windows 11 24H2.

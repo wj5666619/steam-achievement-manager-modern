@@ -50,7 +50,7 @@
     Nécessite un client Steam lancé et connecté.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.21.0</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.21.1</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Code source</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="en.html">English</a>
@@ -70,26 +70,27 @@
   <table>
     <tr><th>Paquet</th><th>Taille</th><th>Quand l'utiliser</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86.zip">SAM-Modern-8.21.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86.zip">SAM-Modern-8.21.1-win-x86.zip</a></td>
       <td>≈26 Mo</td>
       <td>Exe unique autonome. Rien d'autre à installer — recommandé.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86-fd.zip">SAM-Modern-8.21.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86-fd.zip">SAM-Modern-8.21.1-win-x86-fd.zip</a></td>
       <td>≈0,7 Mo</td>
       <td>Version légère. Nécessite le .NET 10 Desktop Runtime (x86). Le programme de mise à jour continue de livrer cette variante.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-source.zip">SAM-Modern-8.21.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-source.zip">SAM-Modern-8.21.1-source.zip</a></td>
       <td>≈1,1 Mo</td>
       <td>Sources complètes. Compilation : <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Chaque version publie aussi <code>SHA256SUMS.txt</code>. Vérifiez avant d'exécuter :
-    <code>certutil -hashfile SAM-Modern-8.21.0-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.1-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
 
-    <h2>Nouveautés de la 8.21.0</h2>
+<h2>Nouveautés de la 8.21.1 <span style="font-size:.6em;color:#8aa3b5">(mise à jour d'entretien, fonctionnalités 8.21.0 incluses)</span></h2>
   <ul>
+<li><b>Entretien taille et mémoire</b> : l'exe unique fait <b>30,8 Mo</b> (au lieu de 32,1 Mo) et le nettoyage du working set au repos ramène le lanceur à <b>~11 Mo</b> après démarrage (au lieu de ~125 Mo jamais rendus) ; 14 assemblys inutilisés ont été retirés du bundle, ainsi que 3 outils de sonde internes et les paquets 8.19/8.20.</li>
     <li><b>Annuler cette exécution</b> : chaque passe d'unlock porte un identifiant de session (<code>yyyyMMdd-HHmmss-xxxx</code>). Outils → <b>Annuler cette exécution</b> regroupe les instantanés par passe (heure, jeux, succès verrouillés alors) et restaure chaque jeu depuis son <b>plus ancien</b> instantané, un processus par jeu, annulable, avec un bilan « x ok / y échecs ». Les instantanés d'avant la 8.21.0 n'ont pas de session et forment leurs propres groupes — ils restent restaurables.</li>
     <li><b>Comparer deux instantanés</b> : dans le centre de sauvegardes, <b>Comparer</b> affiche l'ancien à gauche, le récent à droite, avec identifiant, nom, avant, après et changement (nouveau déblocage / annulé / inchangé), plus un filtre « changements seuls ». Moins de deux instantanés : le message le dit au lieu d'afficher un tableau vide.</li>
     <li><b>Recherche dans toute la bibliothèque</b> : un index bâti sur les schémas <code>querycache</code> locaux de Steam et les déblocages (sans réseau) permet de chercher dans tous les jeux par nom, description ou nom d'API, avec « non débloqués seulement ». Les résultats affichent « nom du jeu · AppID » et un double-clic ouvre le jeu ; une requête vide affiche une consigne au lieu de 400 lignes d'un seul titre.</li>
