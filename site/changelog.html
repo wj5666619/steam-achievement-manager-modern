@@ -43,7 +43,16 @@
     <div><a href="index.html">← 返回首页</a> · <a href="en.html">English</a></div>
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。</p>
-    <section class="rel">
+      <section class="rel">
+    <h2>8.21.2</h2>
+    <div class="date">2026-12-24 · 收尾版：再瘦 0.43 MB，剔除红线写进注释</div>
+    <ul>
+      <li><b>体积</b>：再摘掉 9 个确认未引用的程序集（Net.Http.Json / Web.HttpUtility / Resources.Writer / Reflection.TypeExtensions / Windows.Extensions / Net.WebClient / Linq.Queryable / VisualBasic.Forms / VisualBasic），单文件 <b>30.78 MB → 30.35 MB</b>。</li>
+      <li><b>第二条红线</b>：<code>System.Reflection.Emit*</code> 不能剔——<code>System.Text.Json</code> 的反射序列化靠它现编读写器，剔了启动时「写清单缓存失败」、设置也落不了盘。现已保留并写进 csproj 注释。</li>
+      <li><b>验收</b>：0 警告 0 错误、104 测试通过；启动器连跑 9 秒日志仅「启动 + 清单检查」两行；CLI 的 dry-run 与整库扫描正常。</li>
+    </ul>
+  </section>
+<section class="rel">
     <h2>8.21.1</h2>
     <div class="date">2026-12-24 · 维护版：更小、更省内存，行为与 8.21.0 一致</div>
     <ul>

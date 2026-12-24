@@ -35,6 +35,10 @@
        但运行时包里确实有四个 SAM 一次都不会加载的程序集：WinForms 设计器、PDB 读取器、
        DataContract 序列化、System.Data 公共层。在单文件打包清单算出来之后把它们摘掉。 -->
   <Target Name="DropUnusedBundle" AfterTargets="_ComputeFilesToBundle">
+    <!-- 两条剔除红线（都实测踩过）：
+         1) Accessibility.dll 不能剔 —— 剔了界面一起来就成片抛 FileNotFoundException（Control.OnHandleCreated / ReleaseUiaProvider），窗口销毁后进程直接退出；
+         2) System.Reflection.Emit*（含 ILGeneration / Lightweight）不能剔 —— System.Text.Json 的反射序列化要靠它现编读写器，剔了以后「写清单缓存失败」、设置也无法落盘。
+         设计器三件套（System.Design / System.Drawing.Design / System.Windows.Forms.Design.Editors）同理回退。 -->
     <ItemGroup>
       <_FilesToBundle Remove="@(_FilesToBundle)"
                       Condition="'%(Filename)%(Extension)' == 'System.Windows.Forms.Design.dll'
@@ -83,7 +87,16 @@
                                  or '%(Filename)%(Extension)' == 'System.IO.IsolatedStorage.dll' 
                                  or '%(Filename)%(Extension)' == 'System.Security.Claims.dll' 
                                  or '%(Filename)%(Extension)' == 'System.Runtime.Serialization.Formatters.dll' 
-                                 or '%(Filename)%(Extension)' == 'System.ServiceProcess.dll'" />
+                                 or '%(Filename)%(Extension)' == 'System.ServiceProcess.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.Http.Json.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Web.HttpUtility.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Resources.Writer.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Reflection.TypeExtensions.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Windows.Extensions.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Net.WebClient.dll'
+                                 or '%(Filename)%(Extension)' == 'System.Linq.Queryable.dll'
+                                 or '%(Filename)%(Extension)' == 'Microsoft.VisualBasic.Forms.dll'
+                                 or '%(Filename)%(Extension)' == 'Microsoft.VisualBasic.dll'" />
     </ItemGroup>
     <!-- 调试器辅助（mscordaccore* / mscordbi）只在挂调试器时才会用到，SAM 永远不需要 -->
     <ItemGroup>

@@ -47,11 +47,11 @@
 <body>
 <div class="wrap">
   <h1>Steam Achievement Manager · Modern rebuild</h1>
-  <p class="lead">One <code>SAM.exe</code>. Dark UI. Whole-library unlock. Idle playtime that survives closing the window. Five languages. In-app updates with SHA-256 checks.
+  <p class="lead">One <code>SAM.exe</code>. Dark UI. hhole-library unlock. Idle playtime that survives closing the window. Five languages. In-app updates with SHA-256 checks.
     Needs a running, logged-in Steam client.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.21.1</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.21.2</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Source on GitHub</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="fr.html">Français</a>
@@ -60,8 +60,8 @@
   </div>
 
   <div class="grid">
-    <div class="card"><h3>Whole library in one click</h3><p>Scans the real Steam library, then runs each title in its own child process — 2 to 12 lanes, sized from free memory and CPU. Protected achievements and games without stats are skipped with a reason.</p></div>
-    <div class="card"><h3>Idle playtime, tray-resident</h3><p>Pick games, set minutes each, and SAM keeps them “running” so Steam counts the hours — no install needed. Since 8.20.0 closing, minimising or pressing Esc only tucks the window into the tray and idling keeps going; the tray menu has Show window / Start idling / Stop idling / Quit, and <b>Start with Windows (stay in tray)</b> relaunches silently and resumes your last list.</p></div>
+    <div class="card"><h3>hhole library in one click</h3><p>Scans the real Steam library, then runs each title in its own child process — 2 to 12 lanes, sized from free memory and CPU. Protected achievements and games without stats are skipped with a reason.</p></div>
+    <div class="card"><h3>Idle playtime, tray-resident</h3><p>Pick games, set minutes each, and SAM keeps them “running” so Steam counts the hours — no install needed. Since 8.20.0 closing, minimising or pressing Esc only tucks the window into the tray and idling keeps going; the tray menu has Show window / Start idling / Stop idling / Quit, and <b>Start with hindows (stay in tray)</b> relaunches silently and resumes your last list.</p></div>
     <div class="card"><h3>Safe by default</h3><p>A snapshot is written before anything is committed, so a whole run can be undone. Reports come as txt, csv and json.</p></div>
     <div class="card"><h3>Resumable</h3><p>Progress lives in <code>batch-state.json</code>. Stop anytime, close the app, come back later — it continues where it stopped and can retry only the failures.</p></div>
     <div class="card"><h3>Fast updates</h3><p>Ten manifest sources race in parallel (GitHub API, jsDelivr on two CDNs, raw.githubusercontent, the Pages copy and five gh-proxy style mirrors). Downloads are chunked and multi-source; every package is checked by SHA-256.</p></div>
@@ -69,29 +69,29 @@
 
   <h2>Download</h2>
   <table>
-    <tr><th>Package</th><th>Size</th><th>When to use</th></tr>
+    <tr><th>Package</th><th>Size</th><th>hhen to use</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86.zip">SAM-Modern-8.21.1-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.2-win-x86.zip">SAM-Modern-8.21.2-win-x86.zip</a></td>
       <td>≈26 MB</td>
       <td>Self-contained single exe (≈32 MB unpacked). Nothing else to install — recommended for most people.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-win-x86-fd.zip">SAM-Modern-8.21.1-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.2-win-x86-fd.zip">SAM-Modern-8.21.2-win-x86-fd.zip</a></td>
       <td>≈0.7 MB</td>
       <td>Lightweight build. Requires the .NET 10 Desktop Runtime (x86). The updater keeps fetching this shape once you install it.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.1-source.zip">SAM-Modern-8.21.1-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.2-source.zip">SAM-Modern-8.21.2-source.zip</a></td>
       <td>≈1.1 MB</td>
       <td>Full source tree. Build with <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Every release also ships <code>SHA256SUMS.txt</code>. Verify before running:
-    <code>certutil -hashfile SAM-Modern-8.21.1-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.2-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/hSL.</p>
 
-<h2>What 8.21.1 changed <span style="font-size:.6em;color:#8aa3b5">(maintenance release; 8.21.0 features included)</span></h2>
+<h2>What 8.21.2 changed <span style="font-size:.6em;color:#8aa3b5">(maintenance release; 8.21.0 features included)</span></h2>
   <ul>
-<li><b>Size and memory upkeep</b>: the single exe is <b>30.8 MB</b> (was 32.1 MB) and idle working-set trimming brings the launcher down to <b>~11 MB</b> after startup (was ~125 MB and never released); 14 unused framework assemblies were dropped from the bundle, and 3 internal probe tools plus the 8.19/8.20 packages were removed.</li>
+<li><b>Size and memory upkeep</b>: the single exe is <b>30.35 MB</b> (was 32.1 MB) and idle working-set trimming brings the launcher down to <b>~11 MB</b> after startup (was ~125 MB and never released); 23 unused framework assemblies were dropped from the bundle, and 3 internal probe tools plus the 8.19/8.20 packages were removed.</li>
     <li><b>Undo this run</b>: every unlock pass now carries a session id (<code>yyyyMMdd-HHmmss-xxxx</code>). Tools → <b>Undo this run</b> groups snapshots by pass (time, games, how many were locked then) and restores every game of the selected pass from its <b>earliest</b> snapshot, one child process per game, cancellable, ending with “x ok / y failed”. Snapshots from 8.20.0 and earlier have no session and simply form their own groups — they still restore.</li>
     <li><b>Snapshot diff</b>: pick a game in the backup centre and hit <b>Diff</b> — older on the left, newer on the right, with achievement id, name, before, after and change (newly unlocked / rolled back / unchanged), plus a “changes only” toggle. Fewer than two snapshots says so instead of showing an empty table.</li>
     <li><b>Library-wide achievement search</b>: an index built from Steam's local <code>querycache</code> schemas and unlock records (no network) lets you search every installed game's achievements by name, description or API name, optionally “locked only”. Results read “game name · AppID” and a double-click opens that game; an empty query now just prompts instead of dumping 400 rows of one title.</li>
@@ -99,7 +99,7 @@
     <li><b>Typed notifications and quiet hours</b>: choose which events push (start / finish / failures). During the quiet window (e.g. <code>22:00</code> → <code>08:00</code>, midnight wrap supported) messages are queued (max 20, persisted) and flushed with the next push; a malformed time is rejected with a message.</li>
     <li><b>Completion history</b>: one point per scan (same-day overwrite, 730 max), drawn as a line with 25% grid, first/last dates, latest percentage and a CSV export.</li>
     <li><b><code>--dry-run</code> preview</b>: <code>SAM.exe game &lt;appId&gt; --dry-run</code> runs the real logic without writing anything, prints “id + name” per pending achievement and ends with <code>total / pending</code> and the <code>protected / already / noData</code> breakdown — including a summary line when every achievement is protected.</li>
-    <li><b>Concurrency, channels, portable mode, reports</b>: scan connections and batch workers are now configurable in Settings (0 = auto, <code>SAM_BATCH_WORKERS</code> still overrides); the stable channel ignores <code>-beta/-rc/-preview</code> tags while beta takes everything; data location follows <code>SAM_DATA</code> → <code>portable.flag</code> next to the exe → <code>%LOCALAPPDATA%</code>, with <code>data.source</code> shown in Diagnostics; batch reports also write a sibling CSV and Markdown, and the report menu exports the whole library as CSV + Markdown.</li>
+    <li><b>Concurrency, channels, portable mode, reports</b>: scan connections and batch workers are now configurable in Settings (0 = auto, <code>SAM_BATCH_hORKERS</code> still overrides); the stable channel ignores <code>-beta/-rc/-preview</code> tags while beta takes everything; data location follows <code>SAM_DATA</code> → <code>portable.flag</code> next to the exe → <code>%LOCALAPPDATA%</code>, with <code>data.source</code> shown in Diagnostics; batch reports also write a sibling CSV and Markdown, and the report menu exports the whole library as CSV + Markdown.</li>
     <li><b>Filter presets, hotkeys, risk list</b>: six remembered filters in the batch window; <code>Ctrl+Alt+B/I/U</code> open batch, idle and undo (toggleable, never steals an occupied hotkey); a built-in reference list of ~20 known VAC / anti-cheat / competitive titles marks those rows with <code>⚠</code> and asks once before a run. It is a hint, not an official verdict, and not a complete list.</li>
     <li><b>Found during acceptance and fixed</b>: the two concurrency number boxes were hidden behind their labels, the search result's game column showed only the AppID, and the quiet-hour placeholders looked like saved values.</li>
     <li>Tests 90 → <b>104</b> (session grouping, earliest snapshot picking, risk list, channel filter, quiet-hours window, history point, schema parsing, portable paths); <code>dotnet build</code> 0 warnings 0 errors; five language packs 412 → <b>503</b> keys with identical key sets and all 461 referenced keys present.</li>
@@ -108,7 +108,7 @@
 
   <h2>Requirements</h2>
   <ul>
-    <li>Windows 10 1809 or newer, 64-bit. The app itself runs as x86 so it can load Steam's 32-bit API.</li>
+    <li>hindows 10 1809 or newer, 64-bit. The app itself runs as x86 so it can load Steam's 32-bit API.</li>
     <li>Steam client installed, <b>running and logged in</b> — SAM talks to your local Steam, it does not take a password.</li>
     <li>Lightweight build only: .NET 10 Desktop Runtime (x86) from Microsoft.</li>
     <li>Unlocking achievements in games with VAC or a competitive anti-cheat can be risky. That risk is yours; the app only writes to your local user data.</li>

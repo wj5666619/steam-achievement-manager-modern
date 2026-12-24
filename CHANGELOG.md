@@ -2,6 +2,22 @@
 
 每一版改了什么、为什么改。官网的可视化版本：[changelog.html](https://wj5666619.github.io/steam-achievement-manager-modern/changelog.html)。
 
+## 8.21.2 — 2026-12-24 · 收尾版：再瘦 0.43 MB，剔除红线写进注释
+
+> 8.21.1 之后的最后一轮压缩。只动打包清单，不改任何功能与行为。
+
+**体积**
+- 再摘掉 9 个确认未引用的程序集：`System.Net.Http.Json`、`System.Web.HttpUtility`、`System.Resources.Writer`、`System.Reflection.TypeExtensions`、`System.Windows.Extensions`、`System.Net.WebClient`、`System.Linq.Queryable`、`Microsoft.VisualBasic.Forms`、`Microsoft.VisualBasic`。
+- 单文件 30.78 MB → **30.35 MB**（30,354,553 B）；安装包 26.02 MB → 约 25.7 MB。
+
+**第二条剔除红线（新增，已写进 csproj 注释）**
+- `System.Reflection.Emit*`（含 `ILGeneration` / `Lightweight`）不能剔：`System.Text.Json` 的反射序列化要靠它现编读写器，剔了以后启动时「写清单缓存失败」、设置也落不了盘。三条 Emit 已保留。
+- 至此两条红线：`Accessibility.dll`（UIA，剔了界面必崩）与 `System.Reflection.Emit*`（JSON 序列化）。
+
+**验收**
+- `dotnet build` 0 警告 0 错误；104 测试通过。
+- 启动器连续运行 9 秒：日志只有「启动 + 清单检查」两行，无异常；工作集回落到 11 MB 上下。
+- CLI：`game 730 --dry-run` → `total=1 pending=0`；`batch --headless --dry-run --apps 440` → 2778 款、只列 TF2，退出码均 0。
 ## 8.21.1 — 2026-12-24 · 维护版：更小、更省内存，行为与 8.21.0 一致
 
 > 没有新功能。这一版只做「整体优化整改 + 压缩」：单文件从 32.1 MB 降到 30.8 MB，启动后空闲时把工作集还给系统（约 125 MB → 约 11 MB），顺手清掉三个内部探针工具和本地留着的旧安装包。所有 8.21.0 的功能原样保留。
