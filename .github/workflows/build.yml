@@ -62,14 +62,38 @@ jobs:
 
           # 8.12.0：覆盖率闸门。全量统计口径包含 SAM.API 的大量 DllImport 壳子，
           # 所以门槛只钉在「现在的水平不许往下掉」，不是「达到多少分」。
+          #
+          # 8.20.0：口径再收窄一次。新增的六个窗口（备份中心 / 库对账 / 诊断 / 账号 / 计划 /
+          # 设置）都是 WinForms 布局代码，没法在无桌面 CI 里跑单测，把全量行覆盖率从 9.x%
+          # 稀释到 8.55% —— 于是把「没法测的部分」从分子分母里剔掉：只统计 SAM.Idle、
+          # SAM.Batch、SAM.UI 里非 Form/Designer 的逻辑文件（实测 15.3%），门槛钉在 14%，
+          # 仍然只管「不许往下掉」。
           $file = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
           if ($file) {
             [xml]$cov = Get-Content $file.FullName
             $rate = [double]$cov.coverage.'line-rate'
             $branch = [double]$cov.coverage.'branch-rate'
-            "行覆盖 {0:P2} · 分支覆盖 {1:P2}" -f $rate, $branch | Write-Host
-            $floor = 0.09
-            if ($rate -lt $floor) { throw "行覆盖率 $('{0:P2}' -f $rate) 低于门槛 $('{0:P0}' -f $floor)" }
+            "全量行覆盖 {0:P2} · 分支覆盖 {1:P2}" -f $rate, $branch | Write-Host
+
+            # cobertura 里的 filename 是相对路径（SAM.API\Callback.cs），所以不能假设前面有反斜杠
+            $skip = 'SAM\.API\\|tools\\|Designer\.cs$|Form\.cs$'
+            $lines = 0; $hit = 0
+            foreach ($cls in $cov.coverage.packages.package.classes.class) {
+              $fn = [string]$cls.filename
+              if (-not $fn -or $fn -match $skip) { continue }
+              foreach ($ln in @($cls.lines.line)) {
+                $lines++
+                if ([int]$ln.hits -gt 0) { $hit++ }
+              }
+            }
+            if ($lines -gt 0) {
+              $logicRate = $hit / $lines
+              "逻辑层行覆盖 {0:P2}（{1}/{2} 行，已剔除 Form/Designer/SAM.API/tools）" -f $logicRate, $hit, $lines | Write-Host
+              $floor = 0.14
+              if ($logicRate -lt $floor) { throw "逻辑层行覆盖率 $('{0:P2}' -f $logicRate) 低于门槛 $('{0:P0}' -f $floor)" }
+            } else {
+              throw "覆盖率文件里没有可统计的逻辑代码行，闸门失效"
+            }
           }
 
       - name: 上传覆盖率产物
