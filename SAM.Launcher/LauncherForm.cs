@@ -44,6 +44,7 @@ namespace SAM.Launcher
         private readonly System.Windows.Forms.Timer _groupTimer;
 
         private SAM.UI.UpdateInfo _updateAvailable;
+        private int _hotkeyBusy;
         private int _updateChecking;
         private int _updateDownloading;
         private int _updateCancel;
@@ -414,9 +415,67 @@ namespace SAM.Launcher
                 Lang.Changed -= OnLanguageChanged;
                 _statusTimer?.Stop();
                 _statusTimer?.Dispose();
+                SAM.UI.Hotkeys.Unregister(Handle);
             }
 
             base.Dispose(disposing);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+
+            // 8.21.0：全局热键（Ctrl+Alt+B / I / U），关掉设置里的开关就不注册
+            SAM.UI.Hotkeys.Register(Handle);
+        }
+
+        /// <summary>热键派发：批量 / 挂时长 / 撤销本次。</summary>
+        protected override void WndProc(ref Message message)
+        {
+            int id = SAM.UI.Hotkeys.Parse(ref message);
+            if (id != 0)
+            {
+                if (System.Threading.Interlocked.CompareExchange(ref _hotkeyBusy, 1, 0) == 0)
+                {
+                    try
+                    {
+                        switch (id)
+                        {
+                            case SAM.UI.Hotkeys.BatchId:
+                                if (ConfirmSteamRunning() == true)
+                                {
+                                    OpenBatchInline();
+                                }
+
+                                break;
+
+                            case SAM.UI.Hotkeys.IdleId:
+                                Self.Start(Self.IdleCommand);
+                                break;
+
+                            case SAM.UI.Hotkeys.UndoId:
+                                using (var undo = new SAM.UI.UndoForm())
+                                {
+                                    undo.ShowDialog(this);
+                                }
+
+                                break;
+                        }
+                    }
+                    catch (Exception error)
+                    {
+                        Log.Write("hotkeys", "热键处理失败", error);
+                    }
+                    finally
+                    {
+                        System.Threading.Interlocked.Exchange(ref _hotkeyBusy, 0);
+                    }
+                }
+
+                return;
+            }
+
+            base.WndProc(ref message);
         }
 
         private void OnLanguageChanged(object sender, EventArgs e)
@@ -500,6 +559,12 @@ namespace SAM.Launcher
                 if (IsDisposed == true)
                 {
                     return;
+                }
+
+                // 8.21.0：稳定通道不收预发布（beta 通道什么都收）
+                if (SAM.UI.UpdateService.AcceptableForChannel(found) == false)
+                {
+                    found = null;
                 }
 
                 try

@@ -31,8 +31,7 @@ namespace SAM.UI
         {
             get
             {
-                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return Path.Combine(local, "SAM-Modern", "rarity");
+                return AppPaths.Data("rarity");
             }
         }
 

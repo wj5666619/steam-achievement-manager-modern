@@ -174,6 +174,14 @@ namespace SAM.Idle
         public string Name { get; set; } = string.Empty;
     }
 
+    /// <summary>排程里的一条：某款游戏挂几分钟（8.21.0）。</summary>
+    internal sealed class IdleQueueItem
+    {
+        public uint AppId { get; set; }
+
+        public int Minutes { get; set; }
+    }
+
     /// <summary>界面/命令行共用的清单与设置（%LOCALAPPDATA%\SAM-Modern\idle.json）。</summary>
     internal sealed class IdleSettings
     {
@@ -185,12 +193,41 @@ namespace SAM.Idle
 
         public List<IdleCustom> Custom { get; set; } = new();
 
+        /// <summary>8.21.0：每款单独设的分钟数（AppID → 分钟）。没设过的就用全局分钟数。</summary>
+        public Dictionary<string, int> PerApp { get; set; } = new();
+
+        /// <summary>取这款该挂几分钟（没单独设就返回 <paramref name="fallback"/>）。</summary>
+        public int MinutesFor(uint appId, int fallback)
+        {
+            if (PerApp != null &&
+                PerApp.TryGetValue(appId.ToString(CultureInfo.InvariantCulture), out int minutes) == true &&
+                minutes > 0)
+            {
+                return minutes;
+            }
+
+            return fallback;
+        }
+
+        /// <summary>把「每款分钟数」记下来（0 或非法值 = 删掉这条，回到全局值）。</summary>
+        public void SetMinutes(uint appId, int minutes)
+        {
+            PerApp ??= new Dictionary<string, int>();
+            string key = appId.ToString(CultureInfo.InvariantCulture);
+            if (minutes <= 0)
+            {
+                PerApp.Remove(key);
+                return;
+            }
+
+            PerApp[key] = Math.Clamp(minutes, 1, 1440);
+        }
+
         private static string PathFile
         {
             get
             {
-                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return Path.Combine(root, "SAM-Modern", "idle.json");
+                return SAM.UI.AppPaths.Data("idle.json");
             }
         }
 

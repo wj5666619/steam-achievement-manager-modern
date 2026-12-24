@@ -30,17 +30,25 @@ namespace SAM.Game
         private readonly string _restorePath;
         private readonly bool _probe;
 
+        /// <summary>8.21.0：这次运行属于哪一批（快照按它分组，「撤销本次」用）。</summary>
+        private readonly string _session;
+
+        /// <summary>8.21.0：只预览会解锁哪些成就，一个字都不写。</summary>
+        private readonly bool _dryRun;
+
         private readonly List<AchievementDefinition> _definitions = new();
         private bool _finished;
         private bool _statsArrived;
 
-        public AutoRunner(API.Client client, long gameId, string reportPath, string restorePath, bool probe = false)
+        public AutoRunner(API.Client client, long gameId, string reportPath, string restorePath, bool probe = false, string session = null, bool dryRun = false)
         {
             this._client = client;
             this._gameId = gameId;
             this._reportPath = reportPath;
             this._restorePath = restorePath;
             this._probe = probe;
+            this._session = session;
+            this._dryRun = dryRun;
         }
 
         /// <summary>跑完自动退出；返回值只是给主程序一个语义化的结果。</summary>
@@ -117,6 +125,13 @@ namespace SAM.Game
                 return;
             }
 
+            // 8.21.0：预览模式 —— 只把「会解锁哪些」列出来，不落快照、不写 Steam。
+            if (this._dryRun == true)
+            {
+                this.Preview();
+                return;
+            }
+
             this.RunUnlock();
         }
 
@@ -156,13 +171,96 @@ namespace SAM.Game
             this.Finish("probe", locked, protectedCount, null, null);
         }
 
+        /// <summary>
+        /// 8.21.0：预览 —— 把这款「会解锁哪些成就」列成一份清单，不写 Steam、不留快照。
+        /// 结果仍走报告（result=dry，unlocked=会解锁条数），批量和命令行都能读。
+        /// </summary>
+        private void Preview()
+        {
+            int total = 0;
+            int locked = 0;
+            int protectedCount = 0;
+            int already = 0;
+            int noData = 0;
+            var pending = new List<string>();
+
+            foreach (AchievementDefinition definition in this._definitions)
+            {
+                if (string.IsNullOrEmpty(definition.Id) == true)
+                {
+                    continue;
+                }
+
+                total++;
+
+                if ((definition.Permission & 3) != 0)
+                {
+                    protectedCount++;
+                    continue;
+                }
+
+                if (this._client.SteamUserStats.GetAchievement(definition.Id, out bool achieved) == false)
+                {
+                    noData++;
+                    continue;
+                }
+
+                if (achieved == true)
+                {
+                    already++;
+                    continue;
+                }
+
+                locked++;
+                pending.Add(definition.Id + "\t" + (definition.Name ?? string.Empty));
+            }
+
+            if (pending.Count > 0)
+            {
+                try
+                {
+                    SAM.UI.CliConsole.Enable();
+                    foreach (string line in pending)
+                    {
+                        Console.WriteLine(line);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            // 8.21.0 修：整款游戏都被保护（比如 VAC 类）时 pending 是空的，命令行会「一句话都没有」，
+            // 看着像没跑。这里补一行汇总，让 stdout 至少能说明「读到了几条、为什么没得解锁」。
+            try
+            {
+                SAM.UI.CliConsole.Enable();
+                Console.WriteLine(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "dry-run: total={0} pending={1}", total, pending.Count));
+            }
+            catch (Exception)
+            {
+            }
+
+            string detail = string.Format(
+                CultureInfo.InvariantCulture,
+                "protected={0};already={1};noData={2};total={3}",
+                protectedCount,
+                already,
+                noData,
+                total);
+
+            this.Finish("dry", locked, protectedCount, detail, null, already, noData);
+        }
+
         private void RunUnlock()
         {
             // 解锁前先留一张快照：误操作之后能用 `SAM.exe restore <appId>` 整体还原。
             // 8.12.0：这份快照顺手当「当前状态表」用 —— 以前备份问一遍、解锁再问一遍，
             // 一款 1000 条成就的游戏白花 1000 次 IPC。
             List<AchievementInfo> states = this.ReadStates();
-            string backup = StateBackup.Save(this._gameId, states);
+            string backup = StateBackup.Save(this._gameId, states, this._session);
 
             var current = new Dictionary<string, bool>(StringComparer.Ordinal);
             foreach (AchievementInfo state in states)
@@ -409,6 +507,7 @@ namespace SAM.Game
                         { "noData", noData },
                         { "message", message },
                         { "backup", backup },
+                        { "session", this._session },
                     };
 
                     string json = System.Text.Json.JsonSerializer.Serialize(

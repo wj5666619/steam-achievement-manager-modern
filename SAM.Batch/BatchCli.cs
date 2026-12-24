@@ -45,6 +45,13 @@ namespace SAM.Batch
                 return Math.Max(1, Math.Min(Math.Min(wanted, 16), total));
             }
 
+            // 8.21.0：设置页里显式填了就听它的（0 = 自动）
+            int configured = SAM.UI.AppSettings.BatchWorkers;
+            if (configured > 0)
+            {
+                return Math.Max(1, Math.Min(configured, total));
+            }
+
             int byMemory = 8;
             try
             {
@@ -205,6 +212,10 @@ namespace SAM.Batch
             int total = work.Count;
             int workers = BatchThrottle.Resolve(total);
 
+            // 8.21.0：这一趟的 session —— 每款游戏写快照时带上，事后能「撤销本次」。
+            string session = SAM.UI.Sessions.NewId();
+            Console.WriteLine("会话：" + session);
+
             // 8.12.0：和 GUI 一样的「计划」一行，脚本里也能看出跳过了多少。
             Console.WriteLine($"全库 {all.Count} 款 · 本次处理 {total} 款 · 跳过 {Math.Max(0, all.Count - total)} 款（无成就 / 已全解锁）");
             Console.WriteLine($"开始处理 {total} 款，并发 {workers} 路。");
@@ -246,7 +257,7 @@ namespace SAM.Batch
                             continue;
                         }
 
-                        BatchResult result = await GameRunner.RunAsync(entry.AppId, exePath, CancellationToken.None).ConfigureAwait(false);
+                        BatchResult result = await GameRunner.RunAsync(entry.AppId, exePath, CancellationToken.None, session).ConfigureAwait(false);
 
                         string kind = result.Kind;
                         if (string.Equals(kind, "failed", StringComparison.OrdinalIgnoreCase) == true &&
@@ -308,6 +319,7 @@ namespace SAM.Batch
                 Unlocked = unlockedTotal,
                 ElapsedSeconds = Math.Round(started.Elapsed.TotalSeconds, 1),
                 Workers = workers,
+                Session = session,
                 ByReason = BuildReasons(rows),
                 Games = rows.Where(row => row != null).ToList(),
             };
@@ -351,18 +363,16 @@ namespace SAM.Batch
                 Console.WriteLine(JsonSerializer.Serialize(report, ReportJson));
             }
 
-            // 8.20.0：脚本场景同样推送一条（没配地址时 Webhook 自己会跳过）
-            if (SAM.UI.Webhook.Enabled == true)
+            // 8.20.0：脚本场景同样推送一条（没配地址 / 关了这个事件时 Webhook 自己会跳过）
+            try
             {
-                try
-                {
-                    SAM.UI.Webhook.SendAsync(
-                        $"batch: {total} 处理 · {ok} 成功 · {skipped} 跳过 · {failed} 失败 · {unlockedTotal} 项成就 · {report.ElapsedSeconds}s")
-                        .GetAwaiter().GetResult();
-                }
-                catch (Exception)
-                {
-                }
+                SAM.UI.Webhook.NotifyAsync(
+                    failed > 0 ? "fail" : "done",
+                    $"batch: {total} 处理 · {ok} 成功 · {skipped} 跳过 · {failed} 失败 · {unlockedTotal} 项成就 · {report.ElapsedSeconds}s")
+                    .GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
             }
 
             return failed > 0 ? 1 : 0;
@@ -435,6 +445,30 @@ namespace SAM.Batch
             }
 
             File.WriteAllText(full, JsonSerializer.Serialize(report, ReportJson), new UTF8Encoding(false));
+
+            // 8.21.0：给 .json 就顺手在旁边多写一份 .csv —— 表格软件直接能开，省得再导一次
+            if (extension == ".json")
+            {
+                try
+                {
+                    string csv = Path.ChangeExtension(full, ".csv");
+                    var builder = new StringBuilder("appId,name,result,unlocked,protectedSkipped,message\n");
+                    foreach (BatchRow row in report.Games)
+                    {
+                        builder.Append(row.AppId).Append(',')
+                            .Append(Quote(row.Name)).Append(',')
+                            .Append(row.Result).Append(',')
+                            .Append(row.Unlocked).Append(',')
+                            .Append(row.ProtectedSkipped).Append(',')
+                            .Append(Quote(row.Message)).Append('\n');
+                    }
+
+                    File.WriteAllText(csv, builder.ToString(), new UTF8Encoding(true));
+                }
+                catch (Exception)
+                {
+                }
+            }
         }
 
         private static string Quote(string value)
@@ -480,6 +514,9 @@ namespace SAM.Batch
         public int Unlocked { get; set; }
         public double ElapsedSeconds { get; set; }
         public int Workers { get; set; }
+
+        /// <summary>8.21.0：这一趟的会话 ID，和快照里的 Session 对上就能「撤销本次」。</summary>
+        public string Session { get; set; }
 
         /// <summary>按原因汇总（ok=74 empty=253 …），和 GUI 报告里那一行同源。</summary>
         public Dictionary<string, int> ByReason { get; set; } = new();

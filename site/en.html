@@ -51,7 +51,7 @@
     Needs a running, logged-in Steam client.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.20.0</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Download v8.21.0</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Source on GitHub</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="fr.html">Français</a>
@@ -71,35 +71,37 @@
   <table>
     <tr><th>Package</th><th>Size</th><th>When to use</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86.zip">SAM-Modern-8.20.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86.zip">SAM-Modern-8.21.0-win-x86.zip</a></td>
       <td>≈26 MB</td>
       <td>Self-contained single exe (≈32 MB unpacked). Nothing else to install — recommended for most people.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86-fd.zip">SAM-Modern-8.20.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86-fd.zip">SAM-Modern-8.21.0-win-x86-fd.zip</a></td>
       <td>≈0.7 MB</td>
       <td>Lightweight build. Requires the .NET 10 Desktop Runtime (x86). The updater keeps fetching this shape once you install it.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-source.zip">SAM-Modern-8.20.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-source.zip">SAM-Modern-8.21.0-source.zip</a></td>
       <td>≈1.1 MB</td>
       <td>Full source tree. Build with <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Every release also ships <code>SHA256SUMS.txt</code>. Verify before running:
-    <code>certutil -hashfile SAM-Modern-8.20.0-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.0-win-x86.zip SHA256</code>, or <code>sha256sum -c SHA256SUMS.txt</code> on Linux/WSL.</p>
 
-  <h2>What 8.20.0 changed</h2>
+    <h2>What 8.21.0 changed</h2>
   <ul>
-    <li><b>Batch allow-list</b>: a checkbox column in the batch window runs only the rows you tick (right-click for select-all / clear, the status bar counts the selection). The command line can do the same with <code>--apps 440,570</code> or <code>--from-file list.txt</code>. A ten-digit number in a list file used to be truncated to seven digits and treated as a game; fixed.</li>
-    <li><b>Achievement rarity</b>: the achievement list gains a <b>Rarity</b> column fed by Steam's global unlock percentages (no API key needed), highlighted below <b>5%</b>, cached locally for 7 days, sortable by clicking the header, and the batch report carries each game's rarest unlock.</li>
-    <li><b>Idle ledger and a daily goal</b>: minutes are now booked per day and per game (kept 180 days), the summary line reads “today 2.5h / goal 4h · total 38h”, a right-click menu exports the ledger as CSV, and once the daily goal is reached no new round starts (the running one finishes) with an explicit status line.</li>
-    <li><b>Run notification</b>: when a batch finishes, one line goes to a webhook you configure — totals, successes, skips, failures, unlocked achievements, elapsed time. Telegram, Discord, Bark, ntfy.sh and plain self-hosted endpoints are detected from the URL, and the settings window can send a test. Only numbers are sent: no game names, no account data.</li>
-    <li><b>Five read-only windows</b> in the launcher's new <b>Tools</b> menu: <b>Backup centre</b> (list every local snapshot, restore one click), <b>Library check</b> (seven local sources counted side by side plus three difference samples, so registry leftovers are no longer mistaken for owned games), <b>Diagnostics</b> (version, OS, Steam path and process, library counts, settings configured yes/no, log tail — never game names, SteamID or keys), <b>Accounts</b> (signed-in accounts with record counts and size, copy the 64-bit SteamID) and <b>Schedules</b> (daily idle and weekly batch through Windows Task Scheduler, current-user rights, no admin).</li>
-    <li><b>Two real command-line bugs</b>: <code>idle --tray --apps 440</code> is no longer treated as “no arguments” and thrown into the GUI, and CLI output is no longer lost when the parent process has no console (it now attaches and switches to UTF-8, so redirecting to a file works).</li>
-    <li><b>Family sharing stays unlabelled on purpose</b>: both local candidates (<code>SharedLicense</code> in <code>localconfig.vdf</code>, <code>AuthorizedDevice</code> in <code>config.vdf</code>) are absent on a real machine — the new Family data lives server-side — so nothing is guessed; Diagnostics just counts both keys.</li>
-    <li><b>Release tooling</b>: <code>SetVersion.ps1</code> had a single replacement pair that PowerShell unrolled into two strings, i.e. <code>Replace("v","8")</code> — which silently mangled the English page. The pair is gone, the helper now refuses malformed pairs, and the page check fails the run instead of printing a note.</li>
-    <li>Test suite 66 → <b>90</b>, <code>dotnet build</code> 0 warnings 0 errors, five language packs 303 → <b>412</b> keys with identical key sets.</li>
+    <li><b>Undo this run</b>: every unlock pass now carries a session id (<code>yyyyMMdd-HHmmss-xxxx</code>). Tools → <b>Undo this run</b> groups snapshots by pass (time, games, how many were locked then) and restores every game of the selected pass from its <b>earliest</b> snapshot, one child process per game, cancellable, ending with “x ok / y failed”. Snapshots from 8.20.0 and earlier have no session and simply form their own groups — they still restore.</li>
+    <li><b>Snapshot diff</b>: pick a game in the backup centre and hit <b>Diff</b> — older on the left, newer on the right, with achievement id, name, before, after and change (newly unlocked / rolled back / unchanged), plus a “changes only” toggle. Fewer than two snapshots says so instead of showing an empty table.</li>
+    <li><b>Library-wide achievement search</b>: an index built from Steam's local <code>querycache</code> schemas and unlock records (no network) lets you search every installed game's achievements by name, description or API name, optionally “locked only”. Results read “game name · AppID” and a double-click opens that game; an empty query now just prompts instead of dumping 400 rows of one title.</li>
+    <li><b>Idle queue with per-game minutes</b>: a fourth column sets 1–1440 minutes per game (blank = the global value). The queue runs in order and starts at a rotating position (<code>day-of-year % queue length</code>), so no game is starved; the summary sums the real per-game minutes.</li>
+    <li><b>Typed notifications and quiet hours</b>: choose which events push (start / finish / failures). During the quiet window (e.g. <code>22:00</code> → <code>08:00</code>, midnight wrap supported) messages are queued (max 20, persisted) and flushed with the next push; a malformed time is rejected with a message.</li>
+    <li><b>Completion history</b>: one point per scan (same-day overwrite, 730 max), drawn as a line with 25% grid, first/last dates, latest percentage and a CSV export.</li>
+    <li><b><code>--dry-run</code> preview</b>: <code>SAM.exe game &lt;appId&gt; --dry-run</code> runs the real logic without writing anything, prints “id + name” per pending achievement and ends with <code>total / pending</code> and the <code>protected / already / noData</code> breakdown — including a summary line when every achievement is protected.</li>
+    <li><b>Concurrency, channels, portable mode, reports</b>: scan connections and batch workers are now configurable in Settings (0 = auto, <code>SAM_BATCH_WORKERS</code> still overrides); the stable channel ignores <code>-beta/-rc/-preview</code> tags while beta takes everything; data location follows <code>SAM_DATA</code> → <code>portable.flag</code> next to the exe → <code>%LOCALAPPDATA%</code>, with <code>data.source</code> shown in Diagnostics; batch reports also write a sibling CSV and Markdown, and the report menu exports the whole library as CSV + Markdown.</li>
+    <li><b>Filter presets, hotkeys, risk list</b>: six remembered filters in the batch window; <code>Ctrl+Alt+B/I/U</code> open batch, idle and undo (toggleable, never steals an occupied hotkey); a built-in reference list of ~20 known VAC / anti-cheat / competitive titles marks those rows with <code>⚠</code> and asks once before a run. It is a hint, not an official verdict, and not a complete list.</li>
+    <li><b>Found during acceptance and fixed</b>: the two concurrency number boxes were hidden behind their labels, the search result's game column showed only the AppID, and the quiet-hour placeholders looked like saved values.</li>
+    <li>Tests 90 → <b>104</b> (session grouping, earliest snapshot picking, risk list, channel filter, quiet-hours window, history point, schema parsing, portable paths); <code>dotnet build</code> 0 warnings 0 errors; five language packs 412 → <b>503</b> keys with identical key sets and all 461 referenced keys present.</li>
   </ul>
 
 

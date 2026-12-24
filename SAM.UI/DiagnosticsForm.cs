@@ -142,7 +142,8 @@ namespace SAM.UI
             var cached = ScanCache.Load();
             builder.AppendLine("scancache.entries\t" + cached.Count.ToString(CultureInfo.InvariantCulture));
             builder.AppendLine("scancache.completed\t" + ScanCache.LoadCompleted().Count.ToString(CultureInfo.InvariantCulture));
-            builder.AppendLine("data.dir\t" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SAM-Modern"));
+            builder.AppendLine("data.dir\t" + AppPaths.DataDirectory);
+            builder.AppendLine("data.source\t" + AppPaths.Source);
             builder.AppendLine("logs.dir\t" + Log.Directory);
             builder.AppendLine("settings.webhook\t" + (Webhook.Enabled == true ? "configured" : "off"));
             builder.AppendLine("settings.apikey\t" + (string.IsNullOrWhiteSpace(AppSettings.SteamApiKey) == true ? "off" : "configured"));

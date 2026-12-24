@@ -41,10 +41,7 @@ namespace SAM.Batch
 
         public Dictionary<string, BatchRecord> Games { get; set; } = new(StringComparer.Ordinal);
 
-        public static string FilePath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SAM-Modern",
-            "batch-state.json");
+        public static string FilePath => SAM.UI.AppPaths.Data("batch-state.json");
 
         public static BatchState Load()
         {

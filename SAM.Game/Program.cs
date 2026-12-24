@@ -86,12 +86,14 @@ namespace SAM.Game
             RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, true, reportPath, source, false);
         }
 
-        /// <summary>角色：game &lt;appId&gt; [--auto-unlock] [--report path]。单 exe 下由 SAM.Program 分发。</summary>
+        /// <summary>角色：game &lt;appId&gt; [--auto-unlock] [--dry-run] [--session id] [--report path]。单 exe 下由 SAM.Program 分发。</summary>
         public static void Run(string[] args)
         {
             long appId;
             bool autoUnlock = false;
             bool probe = false;
+            bool dryRun = false;
+            string session = null;
             string reportPath = null;
 
             if (args.Length == 0)
@@ -119,6 +121,24 @@ namespace SAM.Game
                         continue;
                     }
 
+                    case "--dry-run":
+                    {
+                        // 8.21.0：预览 —— 连上 Steam 读一遍，只报「会解锁哪些」，不写
+                        dryRun = true;
+                        autoUnlock = true;
+                        continue;
+                    }
+
+                    case "--session":
+                    {
+                        if (i + 1 < args.Length)
+                        {
+                            session = args[++i];
+                        }
+
+                        continue;
+                    }
+
                     case "--report":
                     {
                         if (i + 1 < args.Length)
@@ -143,11 +163,11 @@ namespace SAM.Game
                 return;
             }
 
-            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, autoUnlock, reportPath, null, probe);
+            RunCore(new[] { appId.ToString(CultureInfo.InvariantCulture) }, autoUnlock, reportPath, null, probe, session, dryRun);
         }
 
         /// <summary>game / restore 共用的主体：连 Steam、判定是否本人、按需无窗跑流程。</summary>
-        private static void RunCore(string[] args, bool autoUnlock, string reportPath, string restorePath, bool probe = false)
+        private static void RunCore(string[] args, bool autoUnlock, string reportPath, string restorePath, bool probe = false, string session = null, bool dryRun = false)
         {
             long appId = long.Parse(args[0], CultureInfo.InvariantCulture);
 
@@ -169,6 +189,13 @@ namespace SAM.Game
                 }
                 catch (API.ClientInitializeException e)
                 {
+                    // 命令行（批量 / --dry-run）不弹窗，但必须留一行到 stderr，否则脚本只能看到一个退出码干等。
+                    if (autoUnlock == true)
+                    {
+                        SAM.UI.CliConsole.Enable();
+                        Console.Error.WriteLine("steam: " + (string.IsNullOrEmpty(e.Message) == true ? "not ready" : e.Message));
+                    }
+
                     if (e.Failure == API.ClientInitializeFailure.ConnectToGlobalUser)
                     {
                         if (autoUnlock == false) MessageBox.Show(
@@ -236,7 +263,7 @@ namespace SAM.Game
                 // 建一个完整窗口要 130 MB 左右，8 路并发就是 1 GB；这里每个子进程只留 60 MB 上下。
                 if (autoUnlock == true)
                 {
-                    new AutoRunner(client, appId, reportPath, restorePath, probe).Run();
+                    new AutoRunner(client, appId, reportPath, restorePath, probe, session, dryRun).Run();
                     return;
                 }
 

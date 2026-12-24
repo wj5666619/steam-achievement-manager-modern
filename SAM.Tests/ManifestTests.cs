@@ -124,9 +124,7 @@ namespace SAM.Tests
             Log.Write("test", "日志落盘检查");
 
             string file = Log.CurrentFile;
-            Assert.StartsWith(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SAM-Modern", "logs"),
-                file);
+            Assert.StartsWith(Path.Combine(SAM.UI.AppPaths.DataDirectory, "logs"), file);
             Assert.True(File.Exists(file));
             Assert.Contains("日志落盘检查", File.ReadAllText(file));
         }

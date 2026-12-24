@@ -67,9 +67,11 @@ namespace SAM.Batch
             }
         }
 
-        public static async Task<BatchResult> RunAsync(uint appId, string gameExePath, CancellationToken token)
+        public static async Task<BatchResult> RunAsync(uint appId, string gameExePath, CancellationToken token, string session = null)
         {
-            return await RunChildAsync(gameExePath, $"game {appId} --auto-unlock", token, appId).ConfigureAwait(false);
+            // 8.21.0：把这一轮的 session 带进子进程，快照按它分组，「撤销本次」才有据可依
+            string extra = string.IsNullOrEmpty(session) == true ? string.Empty : $" --session \"{session}\"";
+            return await RunChildAsync(gameExePath, $"game {appId} --auto-unlock{extra}", token, appId).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -99,10 +101,7 @@ namespace SAM.Batch
                 // 指定固定解包目录后，整库游戏只解一次，后面全是命中缓存。
                 try
                 {
-                    string bundle = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "SAM-Modern",
-                        "bundle");
+                    string bundle = SAM.UI.AppPaths.Data("bundle");
                     Directory.CreateDirectory(bundle);
                     startInfo.Environment["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = bundle;
                 }

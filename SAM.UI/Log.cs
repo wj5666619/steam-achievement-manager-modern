@@ -35,8 +35,7 @@ namespace SAM.UI
         {
             get
             {
-                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string path = Path.Combine(root, "SAM-Modern", "logs");
+                string path = AppPaths.Data("logs");
                 try
                 {
                     if (System.IO.Directory.Exists(path) == false)

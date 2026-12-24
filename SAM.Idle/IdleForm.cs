@@ -269,6 +269,15 @@ namespace SAM.Idle
                 ReadOnly = true,
             });
 
+            // 8.21.0：每款单独设几分钟（留空 = 用上面的全局分钟数）
+            _grid.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "minutes",
+                FillWeight = 14,
+                HeaderText = Lang.T("idle.colMinutes"),
+                ReadOnly = false,
+            });
+
             _statusLabel = new Label
             {
                 Bounds = new Rectangle(24, 500, 500, 22),
@@ -359,7 +368,32 @@ namespace SAM.Idle
             };
             _grid.CellValueChanged += (sender, e) =>
             {
-                if (e.RowIndex < 0 || e.ColumnIndex != 0)
+                if (e.RowIndex < 0)
+                {
+                    return;
+                }
+
+                // 8.21.0：第四列 = 这款单独挂几分钟
+                if (e.ColumnIndex == 3)
+                {
+                    if (_grid.Rows[e.RowIndex].Tag is uint appId)
+                    {
+                        string raw = Convert.ToString(_grid.Rows[e.RowIndex].Cells[3].Value, CultureInfo.InvariantCulture);
+                        int minutes = 0;
+                        if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out minutes) == false)
+                        {
+                            minutes = 0;
+                        }
+
+                        _settings.SetMinutes(appId, minutes);
+                        _settings.Save();
+                        UpdateSummary();
+                    }
+
+                    return;
+                }
+
+                if (e.ColumnIndex != 0)
                 {
                     return;
                 }
@@ -1063,7 +1097,14 @@ namespace SAM.Idle
                 string label = row.Custom == true
                     ? row.Name + "  ·  " + Lang.T("idle.customTag")
                     : row.Name;
-                int index = _grid.Rows.Add(_picked.Contains(row.AppId), label, Describe(played));
+                int index = _grid.Rows.Add(
+                    _picked.Contains(row.AppId),
+                    label,
+                    Describe(played),
+                    _settings.PerApp != null &&
+                    _settings.PerApp.ContainsKey(row.AppId.ToString(CultureInfo.InvariantCulture)) == true
+                        ? _settings.MinutesFor(row.AppId, 0).ToString(CultureInfo.InvariantCulture)
+                        : string.Empty);
                 _grid.Rows[index].Tag = row.AppId;
 
                 // 悬停能看到 AppID，自定义行再带上库里的原名，方便对照
@@ -1112,7 +1153,12 @@ namespace SAM.Idle
         private void UpdateSummary()
         {
             int total = _picked.Count;
-            long minutes = total * (long)_minutesBox.Value;
+            long minutes = 0;
+            foreach (uint appId in _picked)
+            {
+                minutes += _settings.MinutesFor(appId, (int)_minutesBox.Value);
+            }
+
             string line = Lang.T("idle.summary", total, (int)Math.Min(int.MaxValue, minutes));
 
             // 8.20.0：顺带报成绩单 —— 今天挂了多久、累计多久、日目标到了没
@@ -1164,6 +1210,20 @@ namespace SAM.Idle
             bool loop = _loopBox.Checked;
             SaveSettings();
 
+            // 8.21.0：排程 —— 每款可以有自己的分钟数；每天把起始款往后挪一位，
+            // 免得总是同一款占着「第一趟」。
+            var plan = new List<(uint AppId, int Minutes)>(queue.Count);
+            foreach (uint appId in queue)
+            {
+                plan.Add((appId, _settings.MinutesFor(appId, minutes)));
+            }
+
+            int offset = plan.Count > 1 ? DateTime.Now.DayOfYear % plan.Count : 0;
+            if (offset > 0)
+            {
+                plan = plan.Skip(offset).Concat(plan.Take(offset)).ToList();
+            }
+
             _running = true;
             _cts = new CancellationTokenSource();
             _startButton.Enabled = false;
@@ -1189,14 +1249,15 @@ namespace SAM.Idle
 
                 do
                 {
-                    for (int index = 0; index < queue.Count; index++)
+                    for (int index = 0; index < plan.Count; index++)
                     {
                         if (token.IsCancellationRequested == true)
                         {
                             return;
                         }
 
-                        uint appId = queue[index];
+                        uint appId = plan[index].AppId;
+                        int slotMinutes = plan[index].Minutes;
                         names.TryGetValue(appId, out string name);
                         name = string.IsNullOrEmpty(name) == true ? appId.ToString(CultureInfo.InvariantCulture) : name;
 
@@ -1207,7 +1268,7 @@ namespace SAM.Idle
                             return;
                         }
 
-                        Report(Lang.T("idle.playing", name, index + 1, queue.Count, minutes));
+                        Report(Lang.T("idle.playing", name, index + 1, plan.Count, slotMinutes));
 
                         int result;
                         try
@@ -1216,7 +1277,7 @@ namespace SAM.Idle
                                 "idle",
                                 appId.ToString(CultureInfo.InvariantCulture),
                                 "--minutes",
-                                minutes.ToString(CultureInfo.InvariantCulture),
+                                slotMinutes.ToString(CultureInfo.InvariantCulture),
                                 "--child");
 
                             if (_child == null)
@@ -1265,7 +1326,7 @@ namespace SAM.Idle
                             : Lang.T("idle.failOne", name, result));
                     }
                 }
-                while (loop == true && token.IsCancellationRequested == false && queue.Count > 0);
+                while (loop == true && token.IsCancellationRequested == false && plan.Count > 0);
             }, token).ContinueWith(task =>
             {
                 BeginInvoke(new Action(() =>

@@ -68,13 +68,7 @@ namespace SAM.UI
             {
                 try
                 {
-                    string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                    if (string.IsNullOrEmpty(root) == true)
-                    {
-                        return null;
-                    }
-
-                    return Path.Combine(root, "SAM-Modern", "owned-apps.json");
+                    return AppPaths.Data("owned-apps.json");
                 }
                 catch (Exception)
                 {

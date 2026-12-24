@@ -34,6 +34,43 @@ namespace SAM.UI
             /// <summary>8.20.0：每日挂时长的目标分钟数；0 表示不限。</summary>
             [JsonPropertyName("idleDailyGoalMinutes")]
             public int IdleDailyGoalMinutes { get; set; }
+
+            /// <summary>8.21.0：启用全局热键（Ctrl+Alt+B 批量 / I 挂时长 / U 撤销）。</summary>
+            [JsonPropertyName("hotkeys")]
+            public bool Hotkeys { get; set; } = true;
+
+            /// <summary>8.21.0：扫描时同时问 Steam 的连接数；0 = 自动（4）。</summary>
+            [JsonPropertyName("scanConnections")]
+            public int ScanConnections { get; set; }
+
+            /// <summary>8.21.0：批量并发子进程数；0 = 按内存/CPU 自动。</summary>
+            [JsonPropertyName("batchWorkers")]
+            public int BatchWorkers { get; set; }
+
+            /// <summary>8.21.0：更新通道 stable / beta；beta 才接受带 -beta 的预发布版本。</summary>
+            [JsonPropertyName("channel")]
+            public string Channel { get; set; } = "stable";
+
+            /// <summary>8.21.0：免打扰时段（HH:mm），两端都填且相等表示不启用。</summary>
+            [JsonPropertyName("silentFrom")]
+            public string SilentFrom { get; set; } = "";
+
+            [JsonPropertyName("silentTo")]
+            public string SilentTo { get; set; } = "";
+
+            /// <summary>8.21.0：三类通知事件各自开关（跑完默认开，开始/失败可按需关）。</summary>
+            [JsonPropertyName("notifyStart")]
+            public bool NotifyStart { get; set; }
+
+            [JsonPropertyName("notifyDone")]
+            public bool NotifyDone { get; set; } = true;
+
+            [JsonPropertyName("notifyFail")]
+            public bool NotifyFail { get; set; } = true;
+
+            /// <summary>8.21.0：上次用的筛选预设名（启动时恢复）。</summary>
+            [JsonPropertyName("filterPreset")]
+            public string FilterPreset { get; set; } = "";
         }
 
         private static Model _Model;
@@ -42,10 +79,7 @@ namespace SAM.UI
         {
             get
             {
-                string directory = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "SAM-Modern");
-                return Path.Combine(directory, "settings.json");
+                return AppPaths.Config("settings.json");
             }
         }
 
@@ -114,6 +148,78 @@ namespace SAM.UI
         {
             get => Instance.IdleDailyGoalMinutes;
             set => Instance.IdleDailyGoalMinutes = value;
+        }
+
+        /// <summary>8.21.0：全局热键开关。</summary>
+        public static bool Hotkeys
+        {
+            get => Instance.Hotkeys;
+            set => Instance.Hotkeys = value;
+        }
+
+        /// <summary>8.21.0：扫描连接数，0 = 自动；取值会被夹到 1–16。</summary>
+        public static int ScanConnections
+        {
+            get
+            {
+                int value = Instance.ScanConnections;
+                return value <= 0 ? 0 : System.Math.Clamp(value, 1, 16);
+            }
+            set => Instance.ScanConnections = value;
+        }
+
+        /// <summary>8.21.0：批量并发，0 = 自动；取值会被夹到 1–16。</summary>
+        public static int BatchWorkers
+        {
+            get
+            {
+                int value = Instance.BatchWorkers;
+                return value <= 0 ? 0 : System.Math.Clamp(value, 1, 16);
+            }
+            set => Instance.BatchWorkers = value;
+        }
+
+        /// <summary>8.21.0：stable / beta。</summary>
+        public static string Channel
+        {
+            get => string.Equals(Instance.Channel, "beta", System.StringComparison.OrdinalIgnoreCase) == true ? "beta" : "stable";
+            set => Instance.Channel = value;
+        }
+
+        public static string SilentFrom
+        {
+            get => Instance.SilentFrom ?? "";
+            set => Instance.SilentFrom = value;
+        }
+
+        public static string SilentTo
+        {
+            get => Instance.SilentTo ?? "";
+            set => Instance.SilentTo = value;
+        }
+
+        public static bool NotifyStart
+        {
+            get => Instance.NotifyStart;
+            set => Instance.NotifyStart = value;
+        }
+
+        public static bool NotifyDone
+        {
+            get => Instance.NotifyDone;
+            set => Instance.NotifyDone = value;
+        }
+
+        public static bool NotifyFail
+        {
+            get => Instance.NotifyFail;
+            set => Instance.NotifyFail = value;
+        }
+
+        public static string FilterPreset
+        {
+            get => Instance.FilterPreset ?? "";
+            set => Instance.FilterPreset = value;
         }
 
         public static void Save()

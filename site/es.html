@@ -50,7 +50,7 @@
     Requiere el cliente Steam en ejecución y con sesión iniciada.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Descargar v8.20.0</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Descargar v8.21.0</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Código fuente</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="en.html">English</a>
@@ -70,35 +70,37 @@
   <table>
     <tr><th>Paquete</th><th>Tamaño</th><th>Cuándo usarlo</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86.zip">SAM-Modern-8.20.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86.zip">SAM-Modern-8.21.0-win-x86.zip</a></td>
       <td>≈26 MB</td>
       <td>Exe único autocontenido. Nada más que instalar; es lo recomendado.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86-fd.zip">SAM-Modern-8.20.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86-fd.zip">SAM-Modern-8.21.0-win-x86-fd.zip</a></td>
       <td>≈0,7 MB</td>
       <td>Compilación ligera. Necesita .NET 10 Desktop Runtime (x86). El actualizador seguirá entregando esta variante.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-source.zip">SAM-Modern-8.20.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-source.zip">SAM-Modern-8.21.0-source.zip</a></td>
       <td>≈1,1 MB</td>
       <td>Código fuente completo. Compila con <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Cada versión publica además <code>SHA256SUMS.txt</code>. Verifica antes de ejecutar:
-    <code>certutil -hashfile SAM-Modern-8.20.0-win-x86.zip SHA256</code>, o <code>sha256sum -c SHA256SUMS.txt</code> en Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.0-win-x86.zip SHA256</code>, o <code>sha256sum -c SHA256SUMS.txt</code> en Linux/WSL.</p>
 
-  <h2>Novedades de la 8.20.0</h2>
+    <h2>Novedades de la 8.21.0</h2>
   <ul>
-    <li><b>Lista blanca para el lote</b>: una columna de casillas ejecuta solo las filas marcadas (clic derecho: marcar todo / limpiar, la barra de estado cuenta la selección). En la línea de comandos: <code>--apps 440,570</code> o <code>--from-file lista.txt</code>. Un número de diez cifras en un archivo de lista se recortaba a siete y se tomaba por un juego: corregido.</li>
-    <li><b>Rareza de logros</b>: la lista gana una columna <b>Rareza</b> con los porcentajes globales de Steam (sin clave de API), resaltada por debajo del <b>5 %</b>, con caché de 7 días, ordenable al pulsar el encabezado; el informe del lote incluye el logro más raro de cada juego.</li>
-    <li><b>Registro de farmeo y objetivo diario</b>: los minutos se anotan por día y por juego (se guardan 180 días), la línea de resumen dice «hoy 2,5 h / objetivo 4 h · total 38 h», el menú contextual exporta el registro a CSV y, alcanzado el objetivo diario, no se inicia otra ronda (la actual termina) con una línea de estado explícita.</li>
-    <li><b>Aviso al terminar</b>: al acabar un lote se envía una línea al webhook configurado: totales, éxitos, omitidos, fallos, logros desbloqueados y duración. Telegram, Discord, Bark, ntfy.sh y un endpoint propio se reconocen por la URL, y los ajustes permiten enviar una prueba. Solo se envían números: ni nombres de juegos ni datos de la cuenta.</li>
-    <li><b>Cinco ventanas de solo lectura</b> en el nuevo menú <b>Herramientas</b>: <b>Centro de copias</b> (lista las instantáneas locales y restaura con un clic), <b>Verificación de biblioteca</b> (siete fuentes locales contadas en paralelo y tres muestras de diferencia, para no confundir restos de la tienda con tus juegos), <b>Diagnóstico</b> (versión, sistema, ruta y proceso de Steam, contadores, ajustes configurados sí/no, cola del registro — nunca nombres de juegos, SteamID ni claves), <b>Cuentas</b> (cuentas ya usadas, número de registros, tamaño, copiar el SteamID de 64 bits) y <b>Programaciones</b> (farme diario y lote semanal con el Programador de Windows, permisos del usuario actual, sin administrador).</li>
-    <li><b>Dos errores reales de la línea de comandos</b>: <code>idle --tray --apps 440</code> ya no se toma como «sin argumentos» y acaba en la interfaz, y la salida no se pierde cuando el proceso padre no tiene consola (se conecta y pasa a UTF-8: redirigir a un archivo funciona).</li>
-    <li><b>El juego compartido sigue sin etiquetar, a propósito</b>: las dos pistas locales (<code>SharedLicense</code> en <code>localconfig.vdf</code>, <code>AuthorizedDevice</code> en <code>config.vdf</code>) no existen en una máquina real — los datos del nuevo Family están en el servidor — así que no se adivina nada; el Diagnóstico solo cuenta esas dos claves.</li>
-    <li><b>Herramientas de versión</b>: <code>SetVersion.ps1</code> tenía un único par de reemplazo que PowerShell desplegaba en dos cadenas, es decir <code>Replace("v","8")</code> — de ahí que la página inglesa se estropeara sin avisar. El par se ha eliminado, el asistente rechaza pares mal formados y la comprobación de páginas hace fallar la ejecución en vez de avisar.</li>
-    <li>Pruebas 66 → <b>90</b>, <code>dotnet build</code> 0 avisos 0 errores, cinco paquetes de idioma 303 → <b>412</b> claves con conjuntos idénticos.</li>
+    <li><b>Deshacer esta ejecución</b>: cada pasada lleva un id de sesión (<code>yyyyMMdd-HHmmss-xxxx</code>). Herramientas → <b>Deshacer esta ejecución</b> agrupa las copias por pasada (hora, juegos, cuántos estaban bloqueados) y restaura cada juego desde su copia <b>más antigua</b>, un proceso por juego, cancelable, con balance «x ok / y fallos». Las copias anteriores a la 8.21.0 no tienen sesión y forman sus propios grupos; también se restauran.</li>
+    <li><b>Comparar copias</b>: en el centro de copias, <b>Comparar</b> muestra la antigua a la izquierda y la nueva a la derecha con id, nombre, antes, después y cambio (nuevo desbloqueo / revertido / igual), más un filtro «solo cambios». Con menos de dos copias lo dice en vez de mostrar una tabla vacía.</li>
+    <li><b>Búsqueda en toda la biblioteca</b>: un índice construido con los esquemas <code>querycache</code> locales de Steam y los desbloqueos (sin red) permite buscar en todos los juegos por nombre, descripción o nombre de API, con «solo bloqueados». Los resultados muestran «juego · AppID» y el doble clic abre el juego; una consulta vacía ahora avisa en vez de volcar 400 filas de un título.</li>
+    <li><b>Cola de horas con minutos por juego</b>: una cuarta columna fija 1–1440 minutos por juego (vacío = valor global). La cola corre en orden y empieza en una posición rotatoria (<code>día del año % tamaño de la cola</code>), así ningún juego se queda sin turno; el resumen suma los minutos reales.</li>
+    <li><b>Avisos por evento y horas silenciosas</b>: eliges qué se envía (inicio / fin / fallos). En la franja silenciosa (p. ej. <code>22:00</code> → <code>08:00</code>, con cruce de medianoche) los mensajes se guardan en cola (máx. 20, persistente) y salen con el siguiente envío; una hora mal escrita se rechaza con aviso.</li>
+    <li><b>Historial de progreso</b>: un punto por escaneo (se sobrescribe el mismo día, 730 máx.), dibujado como línea con rejilla al 25 %, fechas inicial y final, último porcentaje y exportación CSV.</li>
+    <li><b>Vista previa <code>--dry-run</code></b>: <code>SAM.exe game &lt;appId&gt; --dry-run</code> recorre la lógica real sin escribir nada, imprime «id + nombre» por logro pendiente y termina con <code>total / pending</code> y el desglose <code>protected / already / noData</code>, incluida una línea de resumen cuando todo está protegido.</li>
+    <li><b>Concurrencia, canales, modo portable, informes</b>: conexiones de escaneo y procesos del lote configurables (0 = auto, <code>SAM_BATCH_WORKERS</code> sigue mandando); el canal estable ignora etiquetas <code>-beta/-rc/-preview</code>; la ubicación de datos sigue <code>SAM_DATA</code> → <code>portable.flag</code> junto al exe → <code>%LOCALAPPDATA%</code>, con <code>data.source</code> en Diagnóstico; los informes del lote escriben también CSV y Markdown junto al JSON, y el menú del informe exporta toda la biblioteca en CSV + Markdown.</li>
+    <li><b>Filtros guardados, atajos, lista de riesgos</b>: seis filtros recordados en la ventana de lote; <code>Ctrl+Alt+B/I/U</code> abren lote, horas y deshacer (desactivable, nunca roba un atajo ocupado); una lista de referencia de ~20 títulos con VAC / antitrampas / competitivo marca esas filas con <code>⚠</code> y pregunta una vez antes de ejecutar. Es una pista, no un veredicto oficial, y no es una lista completa.</li>
+    <li><b>Detectado en la validación y corregido</b>: los dos campos de concurrencia quedaban ocultos tras sus etiquetas, la columna «juego» de los resultados solo mostraba el AppID y los ejemplos de horas silenciosas parecían valores guardados.</li>
+    <li>Pruebas 90 → <b>104</b>, <code>dotnet build</code> 0 avisos 0 errores, cinco paquetes de idioma 412 → <b>503</b> claves, conjuntos idénticos y las 461 claves referenciadas presentes.</li>
   </ul>
 
   <p class="lead" style="font-size:14px">Detalle de versiones anteriores: <a href="changelog.html">historial</a>.</p>

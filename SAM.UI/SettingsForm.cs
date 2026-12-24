@@ -1,10 +1,9 @@
-/* Steam Achievement Manager — 推送与挂机目标设置（本文件为新增代码）
+/* Steam Achievement Manager — 设置（本文件为新增代码）
  *
- * 8.20.0：两个「只需要一个输入框」的设置，开成一个小窗口：
- *   · 整库跑完的推送地址（Telegram / Discord / ntfy / Bark 都认，留空即关闭）
- *   · 挂时长每日目标（小时，0 表示不限）
+ * 8.20.0：推送地址 + 挂时长每日目标。
+ * 8.21.0：加上并发（扫描连接数 / 批量子进程）、更新通道、全局热键、免打扰时段、三类通知开关。
  *
- * 地址只存本机的 %APPDATA%\SAM-Modern\settings.json，不随仓库/官网发布。
+ * 全部只存本机 %APPDATA%\SAM-Modern\settings.json，不随仓库/官网发布。
  */
 
 using System;
@@ -18,11 +17,20 @@ namespace SAM.UI
     {
         private readonly TextBox _webhook;
         private readonly TextBox _goal;
+        private readonly NumericUpDown _scanConnections;
+        private readonly NumericUpDown _batchWorkers;
+        private readonly ComboBox _channel;
+        private readonly CheckBox _hotkeys;
+        private readonly TextBox _silentFrom;
+        private readonly TextBox _silentTo;
+        private readonly CheckBox _notifyStart;
+        private readonly CheckBox _notifyDone;
+        private readonly CheckBox _notifyFail;
         private readonly Label _status;
 
         public SettingsForm()
         {
-            var form = ToolKit.Form(Lang.T("tools.settings.title"), 660, 320);
+            var form = ToolKit.Form(Lang.T("tools.settings.title"), 700, 560);
 
             Text = form.Text;
             ClientSize = form.ClientSize;
@@ -36,12 +44,12 @@ namespace SAM.UI
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
 
-            Controls.Add(ToolKit.Label(Lang.T("tools.settings.webhookLabel"), 20, 18, 620, 20, false, true));
-            Controls.Add(ToolKit.Label(Lang.T("tools.settings.webhookHint"), 20, 40, 620, 34, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.webhookLabel"), 20, 16, 660, 20, false, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.webhookHint"), 20, 38, 660, 32, true));
 
             _webhook = new TextBox
             {
-                Bounds = new Rectangle(20, 78, 620, 24),
+                Bounds = new Rectangle(20, 74, 660, 24),
                 BorderStyle = BorderStyle.FixedSingle,
                 BackColor = Theme.Field,
                 ForeColor = Theme.Text,
@@ -50,12 +58,70 @@ namespace SAM.UI
             };
             Controls.Add(_webhook);
 
-            Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalLabel"), 20, 118, 620, 20, false, true));
-            Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalHint"), 20, 140, 620, 34, true));
+            // 并发
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.concurrencyLabel"), 20, 110, 660, 20, false, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.concurrencyHint"), 20, 132, 660, 32, true));
 
+            // 8.21.0 修：标签与数字框原来都压在 (20,168) 上，标签把数字框盖住了，看不见也点不了。
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.scanConnections"), 20, 168, 104, 24, true));
+            _scanConnections = Number(128, 168, AppSettings.ScanConnections, 0, 16);
+            Controls.Add(_scanConnections);
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.batchWorkers"), 214, 168, 104, 24, true));
+            _batchWorkers = Number(322, 168, AppSettings.BatchWorkers, 0, 16);
+            Controls.Add(_batchWorkers);
+
+            // 更新通道
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.channelLabel"), 20, 204, 660, 20, false, true));
+            _channel = new ComboBox
+            {
+                Bounds = new Rectangle(20, 226, 200, 26),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.Field,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+            };
+            _channel.Items.Add(Lang.T("tools.settings.channelStable"));
+            _channel.Items.Add(Lang.T("tools.settings.channelBeta"));
+            _channel.SelectedIndex = AppSettings.Channel == "beta" ? 1 : 0;
+            Controls.Add(_channel);
+
+            // 热键
+            _hotkeys = new CheckBox
+            {
+                Bounds = new Rectangle(240, 226, 420, 26),
+                Text = Lang.T("tools.settings.hotkeys", Hotkeys.Describe()),
+                ForeColor = Theme.Text,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                Checked = AppSettings.Hotkeys,
+            };
+            Controls.Add(_hotkeys);
+
+            // 免打扰
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.silentLabel"), 20, 262, 660, 20, false, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.silentHint"), 20, 284, 660, 32, true));
+
+            _silentFrom = TimeBox(20, 320, AppSettings.SilentFrom, "例 22:00");
+            _silentTo = TimeBox(120, 320, AppSettings.SilentTo, "例 08:00");
+            Controls.Add(_silentFrom);
+            Controls.Add(_silentTo);
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.silentTo"), 96, 320, 22, 24, true));
+
+            // 通知事件
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.eventsLabel"), 20, 356, 660, 20, false, true));
+            _notifyStart = Check(20, 380, Lang.T("tools.settings.notifyStart"), AppSettings.NotifyStart);
+            _notifyDone = Check(240, 380, Lang.T("tools.settings.notifyDone"), AppSettings.NotifyDone);
+            _notifyFail = Check(460, 380, Lang.T("tools.settings.notifyFail"), AppSettings.NotifyFail);
+            Controls.Add(_notifyStart);
+            Controls.Add(_notifyDone);
+            Controls.Add(_notifyFail);
+
+            // 挂时长目标
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalLabel"), 20, 416, 660, 20, false, true));
             _goal = new TextBox
             {
-                Bounds = new Rectangle(20, 178, 80, 24),
+                Bounds = new Rectangle(20, 438, 80, 24),
                 BorderStyle = BorderStyle.FixedSingle,
                 BackColor = Theme.Field,
                 ForeColor = Theme.Text,
@@ -63,21 +129,65 @@ namespace SAM.UI
                 Text = (AppSettings.IdleDailyGoalMinutes / 60).ToString(CultureInfo.InvariantCulture),
             };
             Controls.Add(_goal);
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalHint"), 110, 442, 570, 18, true));
 
-            _status = ToolKit.Label("", 120, 182, 520, 18, true);
+            _status = ToolKit.Label("", 20, 486, 660, 18, true);
             Controls.Add(_status);
 
-            var test = ToolKit.Button(Lang.T("tools.settings.test"), 20, 220, 140, 36);
+            var test = ToolKit.Button(Lang.T("tools.settings.test"), 20, 510, 130, 36);
             test.Click += async (sender, e) => await TestAsync();
             Controls.Add(test);
 
-            var save = ToolKit.Button(Lang.T("apikey.save"), 170, 220, 130, 36, true);
+            var save = ToolKit.Button(Lang.T("apikey.save"), 160, 510, 120, 36, true);
             save.Click += (sender, e) => Save();
             Controls.Add(save);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 540, 220, 100, 36);
+            var close = ToolKit.Button(Lang.T("idle.close"), 580, 510, 100, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
+        }
+
+        private static NumericUpDown Number(int x, int y, int value, int min, int max)
+        {
+            return new NumericUpDown
+            {
+                Bounds = new Rectangle(x, y, 60, 24),
+                Minimum = min,
+                Maximum = max,
+                Value = Math.Max(min, Math.Min(max, value)),
+                BackColor = Theme.Field,
+                ForeColor = Theme.Text,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = Theme.FontSmall,
+            };
+        }
+
+        private static TextBox TimeBox(int x, int y, string value, string hint)
+        {
+            var box = new TextBox
+            {
+                Bounds = new Rectangle(x, y, 72, 24),
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Theme.Field,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+                Text = value ?? string.Empty,
+            };
+            box.PlaceholderText = hint;
+            return box;
+        }
+
+        private static CheckBox Check(int x, int y, string text, bool value)
+        {
+            return new CheckBox
+            {
+                Bounds = new Rectangle(x, y, 210, 24),
+                Text = text,
+                ForeColor = Theme.Text,
+                BackColor = Color.Transparent,
+                Font = Theme.FontSmall,
+                Checked = value,
+            };
         }
 
         private void Save()
@@ -98,10 +208,35 @@ namespace SAM.UI
                 return;
             }
 
+            string from = (_silentFrom.Text ?? string.Empty).Trim();
+            string to = (_silentTo.Text ?? string.Empty).Trim();
+            if ((from.Length > 0 && IsTime(from) == false) || (to.Length > 0 && IsTime(to) == false))
+            {
+                _status.Text = Lang.T("tools.settings.badSilent");
+                return;
+            }
+
             AppSettings.Webhook = url.Length == 0 ? null : url;
             AppSettings.IdleDailyGoalMinutes = hours * 60;
+            AppSettings.ScanConnections = (int)_scanConnections.Value;
+            AppSettings.BatchWorkers = (int)_batchWorkers.Value;
+            AppSettings.Channel = _channel.SelectedIndex == 1 ? "beta" : "stable";
+            AppSettings.Hotkeys = _hotkeys.Checked;
+            AppSettings.SilentFrom = from;
+            AppSettings.SilentTo = to;
+            AppSettings.NotifyStart = _notifyStart.Checked;
+            AppSettings.NotifyDone = _notifyDone.Checked;
+            AppSettings.NotifyFail = _notifyFail.Checked;
             AppSettings.Save();
             _status.Text = Lang.T("tools.settings.saved");
+        }
+
+        private static bool IsTime(string text)
+        {
+            string[] parts = text.Split(':');
+            return parts.Length == 2 &&
+                   int.TryParse(parts[0], out int hour) == true && hour >= 0 && hour <= 23 &&
+                   int.TryParse(parts[1], out int minute) == true && minute >= 0 && minute <= 59;
         }
 
         private async System.Threading.Tasks.Task TestAsync()
@@ -123,3 +258,5 @@ namespace SAM.UI
         }
     }
 }
+
+

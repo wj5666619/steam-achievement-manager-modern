@@ -22,6 +22,9 @@ namespace SAM.Game
 
         public string SavedAt { get; set; }
 
+        /// <summary>8.21.0：这批快照属于哪一次运行（批量一次 = 一个 session），「撤销本次」按它分组。</summary>
+        public string Session { get; set; }
+
         public List<AchievementState> Achievements { get; set; } = new();
     }
 
@@ -46,13 +49,10 @@ namespace SAM.Game
         };
 
         /// <summary>备份根目录：%LOCALAPPDATA%\SAM-Modern\backup。</summary>
-        public static string Root => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SAM-Modern",
-            "backup");
+        public static string Root => SAM.UI.AppPaths.Data("backup");
 
         /// <summary>写一份快照，返回文件路径；写不出来返回 null（不能因为备份失败就阻止解锁）。</summary>
-        public static string Save(long appId, IEnumerable<Stats.AchievementInfo> achievements)
+        public static string Save(long appId, IEnumerable<Stats.AchievementInfo> achievements, string session = null)
         {
             try
             {
@@ -64,6 +64,7 @@ namespace SAM.Game
                 {
                     AppId = appId,
                     SavedAt = now.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+                    Session = string.IsNullOrEmpty(session) == true ? null : session,
                 };
 
                 foreach (Stats.AchievementInfo info in achievements)

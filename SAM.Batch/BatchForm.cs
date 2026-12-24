@@ -64,6 +64,9 @@ namespace SAM.Batch
         private string _lastReport;
         private string _lastStatus;
 
+        /// <summary>8.21.0：这一趟运行的会话 ID（快照按它分组，「撤销本次」用）。</summary>
+        private string _session;
+
         // 8.11.0：搜索 / 排序 / 右键菜单 / 可选封面
         private TextBox _searchBox;
         private CheckBox _coverBox;
@@ -72,6 +75,25 @@ namespace SAM.Batch
         private string _searchText = string.Empty;
         private int _sortMode;
         private System.Windows.Forms.Timer _searchTimer;
+
+        // 8.21.0：筛选预设（0 全部 1 待解锁 2 就差一点 3 仅本地有数据 4 只看勾选 5 只看失败）
+        private ComboBox _presetBox;
+        private bool _applyingPreset;
+        private int _presetIndex;
+        private bool _showPickedOnly;
+        private bool _showFailedOnly;
+
+        private static readonly string[] PresetIds = { "all", "pending", "nearly", "quick", "picked", "failed" };
+
+        private static readonly string[] PresetKeys =
+        {
+            "batch.presetAll",
+            "batch.presetPending",
+            "batch.presetNearly",
+            "batch.presetQuick",
+            "batch.presetPicked",
+            "batch.presetFailed",
+        };
 
         // 8.20.0：勾选白名单 —— 非空时「开始」只跑勾上的那些款
         private readonly HashSet<uint> _picked = new();
@@ -194,7 +216,7 @@ namespace SAM.Batch
             // 8.11.0：2777 行靠滚太累，直接按名字搜。
             _searchBox = new TextBox
             {
-                Bounds = new Rectangle(24, 124, 300, 24),
+                Bounds = new Rectangle(24, 124, 230, 24),
                 BorderStyle = BorderStyle.FixedSingle,
                 BackColor = Theme.ListBackground,
                 ForeColor = Theme.Text,
@@ -202,9 +224,27 @@ namespace SAM.Batch
                 PlaceholderText = Lang.T("batch.searchHint"),
             };
 
+            // 8.21.0：筛选预设 —— 常见几种「看哪一批」的组合一键切，选择也记住。
+            _presetBox = new ComboBox
+            {
+                Bounds = new Rectangle(262, 124, 190, 24),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.ListBackground,
+                ForeColor = Theme.Text,
+                Font = Theme.FontSmall,
+            };
+            _presetBox.SelectedIndexChanged += (sender, e) =>
+            {
+                if (_applyingPreset == false)
+                {
+                    ApplyPreset(_presetBox.SelectedIndex, true);
+                }
+            };
+
             _coverBox = new CheckBox
             {
-                Bounds = new Rectangle(332, 124, 148, 24),
+                Bounds = new Rectangle(460, 124, 124, 24),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
                 BackColor = Color.Transparent,
@@ -216,7 +256,7 @@ namespace SAM.Batch
             // 8.18.0：「就差一点」——只留还差 1–3 项就 100% 的游戏，对付强迫症专用。
             _nearlyBox = new CheckBox
             {
-                Bounds = new Rectangle(486, 124, 208, 24),
+                Bounds = new Rectangle(592, 124, 104, 24),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
                 BackColor = Color.Transparent,
@@ -336,6 +376,7 @@ namespace SAM.Batch
             Controls.Add(_grid);
             Controls.Add(_countsLabel);
             Controls.Add(_searchBox);
+            Controls.Add(_presetBox);
             Controls.Add(_coverBox);
             Controls.Add(_progress);
             Controls.Add(_statusLabel);
@@ -366,6 +407,7 @@ namespace SAM.Batch
             _reportButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _closeButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _searchBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _presetBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             _coverBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _countsLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _languageButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -436,6 +478,11 @@ namespace SAM.Batch
 
             Lang.Changed += OnLanguageChanged;
             ApplyLanguage();
+
+            // 8.21.0：恢复上次用的筛选预设（只影响「看什么」，不自动开跑）
+            _presetIndex = PresetIndexOf(SAM.UI.AppSettings.FilterPreset);
+            FillPresets();
+            ApplyPreset(_presetIndex, false);
 
             ResumeLayout(false);
             Theme.EnableDarkFrame(this);
@@ -543,6 +590,15 @@ namespace SAM.Batch
 
                 // 重新扫描后「已全解锁」这一批变了，勾选状态保留但列表要重铺。
                 UpdateCounts();
+
+                // 8.21.0：顺手记一个「今天整库解锁了多少 / 一共多少」的点，完成度曲线用
+                int totalAchievements = 0;
+                foreach (GameEntry entry in _entries)
+                {
+                    totalAchievements += entry.Total;
+                }
+
+                SAM.UI.CompletionHistory.Record((int)Math.Min(int.MaxValue, stats.UnlockedSum), totalAchievements);
             }
             catch (Exception)
             {
@@ -606,6 +662,7 @@ namespace SAM.Batch
             _onlyPendingBox.Text = Lang.T("batch.onlyPending");
             _nearlyBox.Text = Lang.T("batch.nearly");
             _closeButton.Text = Lang.T("batch.close");
+            FillPresets();
             _languageButton.Text = Lang.NativeName(Lang.Current);
             _statusLabel.Text = string.IsNullOrEmpty(_lastStatus) == true ? Lang.T("batch.scanning") : _lastStatus;
             _languageButton.Glyph = Glyphs.Create(Glyphs.Globe, 14, Theme.TextDim);
@@ -760,6 +817,42 @@ namespace SAM.Batch
                     }
                 }
 
+                // 8.21.0：这一趟的 session —— 子进程写快照时带上，「撤销本次」按它分组。
+                _session = SAM.UI.Sessions.NewId();
+
+                // 8.21.0：这批里有 VAC / 竞技反作弊的款就先说清楚（只是提示，不拦）
+                var workPairs = new List<(uint AppId, string Name)>(work.Count);
+                foreach (GameEntry entry in work)
+                {
+                    workPairs.Add((entry.AppId, entry.Name));
+                }
+
+                List<(uint AppId, string Name, string Reason)> risky = SAM.UI.RiskList.RiskyGames(workPairs);
+                if (risky.Count > 0)
+                {
+                    var listed = new List<string>();
+                    for (int index = 0; index < risky.Count && index < 6; index++)
+                    {
+                        listed.Add("· " + risky[index].Name + "（" + risky[index].Reason + "）");
+                    }
+
+                    string body = Lang.T("batch.riskHead", risky.Count) + "\n" +
+                                  string.Join("\n", listed) + (risky.Count > 6 ? "\n…" : string.Empty) + "\n\n" +
+                                  Lang.T("batch.riskTail");
+                    DialogResult riskAnswer = MessageBox.Show(
+                        this,
+                        body,
+                        Lang.T("batch.riskTitle"),
+                        MessageBoxButtons.OKCancel,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2);
+                    if (riskAnswer != DialogResult.OK)
+                    {
+                        SetStatus(Lang.T("batch.riskCancelled"));
+                        return;
+                    }
+                }
+
                 _cts = new CancellationTokenSource();
 
                 // 自动化测试用：只处理前 N 款（正常运行时不会设置，等于整库全跑）。
@@ -839,7 +932,7 @@ namespace SAM.Batch
                                 continue;
                             }
 
-                            BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token).ConfigureAwait(false);
+                            BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token, _session).ConfigureAwait(false);
 
                             string text;
                             string kind = result.Kind;
@@ -1046,10 +1139,11 @@ namespace SAM.Batch
                 _restoreButton.Enabled = _backups.Count > 0 && _running == false;
 
                 // 8.20.0：配了推送地址就把结论推出去（含失败数，方便人在外面决定要不要回来重试）
+                // 8.21.0：改成事件化（done / fail），并受免打扰时段约束
                 if (SAM.UI.Webhook.Enabled == true)
                 {
-                    string push = Lang.T("batch.pushText", total, ok, skipped, failed, unlockedTotal);
-                    await SAM.UI.Webhook.SendAsync(push);
+                    string push = Lang.T("batch.pushText", total, ok, skipped, failed, unlockedTotal) + "  ·  " + _session;
+                    await SAM.UI.Webhook.NotifyAsync(failed > 0 ? "fail" : "done", push);
                 }
             }
             finally
@@ -1281,6 +1375,19 @@ namespace SAM.Batch
                     continue;
                 }
 
+                // 8.21.0：预设里的两个临时视图
+                if (_showPickedOnly == true && _picked.Contains(entry.AppId) == false)
+                {
+                    entry.RowIndex = -1;
+                    continue;
+                }
+
+                if (_showFailedOnly == true && _failedIds.Contains(entry.AppId) == false)
+                {
+                    entry.RowIndex = -1;
+                    continue;
+                }
+
                 view.Add(entry);
             }
 
@@ -1325,6 +1432,12 @@ namespace SAM.Batch
                     }
 
                     string label = entry.Shared == true ? Lang.T("owned.tagFmt", entry.Name) : entry.Name;
+
+                    // 8.21.0：VAC / 竞技反作弊的款在名单里打个记号（只是提示，不禁用）
+                    if (SAM.UI.RiskList.IsRisky(entry.AppId, entry.Name) == true)
+                    {
+                        label = "⚠ " + label;
+                    }
                     bool picked = _picked.Contains(entry.AppId);
                     int index = _grid.Columns.Contains("cover") == true
                         ? _grid.Rows.Add(null, label, text, picked)
@@ -1622,10 +1735,10 @@ namespace SAM.Batch
                 return;
             }
 
-            string root = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SAM-Modern",
+            string root = System.IO.Path.Combine(
+                SAM.UI.AppPaths.DataDirectory,
                 "backup",
+
                 entry.AppId.ToString());
 
             if (Directory.Exists(root) == false)
@@ -1742,6 +1855,119 @@ namespace SAM.Batch
             BuildRows();
         }
 
+        /// <summary>把当前语言的预设名字填进下拉框（切语言时也调）。</summary>
+        private void FillPresets()
+        {
+            if (_presetBox == null)
+            {
+                return;
+            }
+
+            _applyingPreset = true;
+            try
+            {
+                _presetBox.Items.Clear();
+                foreach (string key in PresetKeys)
+                {
+                    _presetBox.Items.Add(Lang.T(key));
+                }
+
+                _presetBox.SelectedIndex = Math.Max(0, Math.Min(_presetIndex, _presetBox.Items.Count - 1));
+            }
+            finally
+            {
+                _applyingPreset = false;
+            }
+        }
+
+        /// <summary>
+        /// 8.21.0：应用筛选预设。预设只改「看什么」的三个开关 + 两个临时视图过滤，
+        /// 不动「要跑什么」（真正的跑批范围仍由勾选 / 重试决定）。
+        /// </summary>
+        private void ApplyPreset(int index, bool remember)
+        {
+            _presetIndex = Math.Max(0, Math.Min(index, PresetIds.Length - 1));
+            _showPickedOnly = false;
+            _showFailedOnly = false;
+
+            bool pending = false;
+            bool nearly = false;
+            bool quick = false;
+
+            switch (PresetIds[_presetIndex])
+            {
+                case "pending":
+                    pending = true;
+                    break;
+                case "nearly":
+                    pending = true;
+                    nearly = true;
+                    break;
+                case "quick":
+                    pending = true;
+                    quick = true;
+                    break;
+                case "picked":
+                    pending = true;
+                    _showPickedOnly = true;
+                    break;
+                case "failed":
+                    pending = true;
+                    _showFailedOnly = true;
+                    break;
+            }
+
+            _applyingPreset = true;
+            try
+            {
+                if (_onlyPendingBox != null && _onlyPendingBox.Checked != pending)
+                {
+                    _onlyPendingBox.Checked = pending;
+                }
+
+                if (_nearlyBox != null && _nearlyBox.Checked != nearly)
+                {
+                    _nearlyBox.Checked = nearly;
+                }
+
+                if (_quickOnlyBox != null && _quickOnlyBox.Checked != quick)
+                {
+                    _quickOnlyBox.Checked = quick;
+                }
+
+                _quickOnly = quick;
+
+                if (_presetBox != null && _presetBox.SelectedIndex != _presetIndex)
+                {
+                    _presetBox.SelectedIndex = _presetIndex;
+                }
+            }
+            finally
+            {
+                _applyingPreset = false;
+            }
+
+            if (remember == true)
+            {
+                SAM.UI.AppSettings.FilterPreset = PresetIds[_presetIndex];
+                SAM.UI.AppSettings.Save();
+            }
+
+            BuildRows();
+        }
+
+        /// <summary>上次用的预设（找不到就回「全部」）。</summary>
+        private static int PresetIndexOf(string id)
+        {
+            if (string.IsNullOrEmpty(id) == true)
+            {
+                return 0;
+            }
+
+            int index = Array.IndexOf(PresetIds, id);
+            return index < 0 ? 0 : index;
+        }
+
         private void SetResult(GameEntry entry, string text)
         {
             if (entry.RowIndex < 0 || entry.RowIndex >= _grid.Rows.Count)
@@ -1830,6 +2056,7 @@ namespace SAM.Batch
                 // 同一份数据再落两份机器可读的：CSV 直接丢进表格，JSON 给脚本/后续版本读。
                 WriteCsv(baseName + ".csv", lines);
                 WriteJson(baseName + ".json", summary, lines, reasons);
+                WriteMarkdown(baseName + ".md", summary, lines, reasons);
 
                 return path;
             }
@@ -1877,6 +2104,113 @@ namespace SAM.Batch
             }
 
             return "\"" + text.Replace("\"", "\"\"") + "\"";
+        }
+
+        /// <summary>8.21.0：同一份结果再出一份 Markdown（贴到 issue / 群里直接能看）。</summary>
+        private static void WriteMarkdown(string path, string summary, List<string> lines, string reasons)
+        {
+            try
+            {
+                var builder = new System.Text.StringBuilder();
+                builder.AppendLine("# Steam Achievement Manager · 批量报告");
+                builder.AppendLine();
+                builder.AppendLine("- 版本：" + Theme.TitleVersion);
+                builder.AppendLine("- 时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                builder.AppendLine("- 结论：" + summary);
+                if (string.IsNullOrEmpty(reasons) == false)
+                {
+                    builder.AppendLine("- 按原因：" + reasons);
+                }
+
+                builder.AppendLine();
+                builder.AppendLine("| 游戏 | AppID | 结果 | 解锁 | 受保护跳过 | 说明 |");
+                builder.AppendLine("| --- | --- | --- | --- | --- | --- |");
+                foreach (string line in lines)
+                {
+                    string[] cells = line.Split('\t');
+                    if (cells.Length < 6)
+                    {
+                        continue;
+                    }
+
+                    builder.Append("| ")
+                        .Append(Escape(cells[0])).Append(" | ")
+                        .Append(cells[1]).Append(" | ")
+                        .Append(cells[2]).Append(" | ")
+                        .Append(cells[3]).Append(" | ")
+                        .Append(cells[4]).Append(" | ")
+                        .Append(Escape(cells[5])).AppendLine(" |");
+                }
+
+                File.WriteAllText(path, builder.ToString(), new System.Text.UTF8Encoding(false));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static string Escape(string value)
+        {
+            return (value ?? string.Empty).Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+        }
+
+        /// <summary>
+        /// 8.21.0：把扫描出来的整库清单独导出（CSV + Markdown），和「跑一趟的结果」分开：
+        /// 前者回答「我库里有什么」，后者回答「这次动了什么」。
+        /// </summary>
+        private void ExportLibrary()
+        {
+            if (_entries == null || _entries.Count == 0)
+            {
+                SetStatus(Lang.T("batch.exportNone"));
+                return;
+            }
+
+            try
+            {
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                string baseName = Path.Combine(AppContext.BaseDirectory, "library-" + stamp);
+
+                var csv = new System.Text.StringBuilder("appId,name,hasAchievementData,completed,unlocked,total,shared\n");
+                var md = new System.Text.StringBuilder();
+                md.AppendLine("# Steam Achievement Manager · 库清单");
+                md.AppendLine();
+                md.AppendLine("- 版本：" + Theme.TitleVersion);
+                md.AppendLine("- 时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                md.AppendLine("- 款数：" + _entries.Count);
+                md.AppendLine();
+                md.AppendLine("| 游戏 | AppID | 成就 | 已解锁 | 状态 |");
+                md.AppendLine("| --- | --- | --- | --- | --- |");
+
+                foreach (GameEntry entry in _entries)
+                {
+                    string state = entry.Completed == true
+                        ? Lang.T("batch.resultCompleteNoData")
+                        : entry.HasAchievementData == false ? Lang.T("batch.noStats") : string.Empty;
+
+                    csv.Append(entry.AppId).Append(',')
+                        .Append(Quote(entry.Name)).Append(',')
+                        .Append(entry.HasAchievementData == true ? "1" : "0").Append(',')
+                        .Append(entry.Completed == true ? "1" : "0").Append(',')
+                        .Append(entry.Unlocked).Append(',')
+                        .Append(entry.Total).Append(',')
+                        .Append(entry.Shared == true ? "1" : "0").Append('\n');
+
+                    md.Append("| ").Append(Escape(entry.Name)).Append(" | ")
+                        .Append(entry.AppId).Append(" | ")
+                        .Append(entry.Unlocked).Append('/').Append(entry.Total).Append(" | ")
+                        .Append(entry.Unlocked).Append(" | ")
+                        .Append(state).AppendLine(" |");
+                }
+
+                File.WriteAllText(baseName + ".csv", csv.ToString(), new System.Text.UTF8Encoding(true));
+                File.WriteAllText(baseName + ".md", md.ToString(), new System.Text.UTF8Encoding(false));
+                SetStatus(Lang.T("batch.exportDone", _entries.Count, Path.GetFileName(baseName)));
+            }
+            catch (Exception e)
+            {
+                SetStatus(e.Message);
+            }
         }
 
         /// <summary>报告里那一列「最稀有成就」：读缓存（不联网），没缓存就返回 null。</summary>
@@ -2041,6 +2375,24 @@ namespace SAM.Batch
             folder.Click += (sender, e) => OpenReportFolder();
             menu.Items.Add(folder);
 
+            // 8.21.0：整库清单单独导（CSV + Markdown）
+            var library = new ToolStripMenuItem(Lang.T("batch.exportLibrary"));
+            library.Click += (sender, e) => ExportLibrary();
+            menu.Items.Add(library);
+
+            var all = new ToolStripMenuItem(Lang.T("batch.openDataFolder"));
+            all.Click += (sender, e) =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(AppContext.BaseDirectory) { UseShellExecute = true });
+                }
+                catch (Exception)
+                {
+                }
+            };
+            menu.Items.Add(all);
+
             menu.Show(_reportButton, new Point(0, _reportButton.Height));
         }
 
@@ -2072,8 +2424,7 @@ namespace SAM.Batch
         {
             get
             {
-                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return Path.Combine(root, "SAM-Modern", "ui.json");
+                return SAM.UI.AppPaths.Data("ui.json");
             }
         }
 

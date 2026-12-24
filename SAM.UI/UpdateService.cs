@@ -127,6 +127,34 @@ namespace SAM.UI
         public static string ReleasesPage => "https://github.com/" + Owner + "/" + Repo + "/releases/latest";
 
         /// <summary>
+        /// 8.21.0：这个版本该不该推给当前通道。
+        /// stable 只接正式版；beta 接一切（含 tag 里带 -beta / -rc / -preview 的预发布）。
+        /// </summary>
+        public static bool AcceptableForChannel(UpdateInfo info)
+        {
+            if (info == null || info.Version == null)
+            {
+                return false;
+            }
+
+            if (AppSettings.Channel == "beta")
+            {
+                return true;
+            }
+
+            string tag = info.Tag ?? string.Empty;
+            if (tag.IndexOf("-beta", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                tag.IndexOf("-rc", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                tag.IndexOf("-preview", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Log.Write("update", "稳定通道忽略预发布：" + tag);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// 当前跑的是不是轻量包（依赖 .NET 桌面运行时）。完整包 46 MB 上下、轻量包 1 MB 上下，
         /// 按体积判断不用读清单也不受发布方式影响。
         /// </summary>
@@ -371,9 +399,7 @@ namespace SAM.UI
         }
 
         /// <summary>清单缓存文件：全源都失败时拿来兜底，省得界面只能显示「检查失败」。</summary>
-        public static string ManifestCachePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SAM-Modern", "manifest-cache.json");
+        public static string ManifestCachePath => AppPaths.Data("manifest-cache.json");
 
         /// <summary>把这次成功的清单写进缓存（带时间戳，7 天内才算有效）。</summary>
         public static void SaveManifestCache(UpdateInfo info)

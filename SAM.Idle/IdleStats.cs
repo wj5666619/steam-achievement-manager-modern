@@ -30,8 +30,7 @@ namespace SAM.Idle
         {
             get
             {
-                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return Path.Combine(root, "SAM-Modern", "idle-stats.json");
+                return SAM.UI.AppPaths.Data("idle-stats.json");
             }
         }
 

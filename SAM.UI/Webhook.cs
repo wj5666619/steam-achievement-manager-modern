@@ -13,6 +13,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -133,6 +134,172 @@ namespace SAM.UI
                 Log.Write("webhook", "推送失败", e);
                 return false;
             }
+        }
+
+        /// <summary>事件开关是否放行：start / done / fail。</summary>
+        public static bool EventEnabled(string kind)
+        {
+            return kind switch
+            {
+                "start" => AppSettings.NotifyStart,
+                "done" => AppSettings.NotifyDone,
+                "fail" => AppSettings.NotifyFail,
+                _ => true,
+            };
+        }
+
+        /// <summary>现在是否处在免打扰时段（跨零点也认，HH:mm）。</summary>
+        public static bool Silent()
+        {
+            string from = AppSettings.SilentFrom;
+            string to = AppSettings.SilentTo;
+            if (string.IsNullOrWhiteSpace(from) == true || string.IsNullOrWhiteSpace(to) == true || from == to)
+            {
+                return false;
+            }
+
+            if (TryMinutes(from, out int start) == false || TryMinutes(to, out int end) == false)
+            {
+                return false;
+            }
+
+            int now = DateTime.Now.Hour * 60 + DateTime.Now.Minute;
+            return start <= end
+                ? now >= start && now < end
+                : now >= start || now < end;
+        }
+
+        private static bool TryMinutes(string text, out int minutes)
+        {
+            minutes = 0;
+            string[] parts = (text ?? string.Empty).Trim().Split(':');
+            if (parts.Length != 2 ||
+                int.TryParse(parts[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int hour) == false ||
+                int.TryParse(parts[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int minute) == false)
+            {
+                return false;
+            }
+
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59)
+            {
+                return false;
+            }
+
+            minutes = hour * 60 + minute;
+            return true;
+        }
+
+        /// <summary>
+        /// 8.21.0：按事件发一条。免打扰时段先攒着（落一条队列文件），
+        /// 发失败也攒着，下次成功调用时顺手把攒的清一遍 —— 不丢，也不刷屏。
+        /// </summary>
+        public static async Task<bool> NotifyAsync(string kind, string text, string title = null)
+        {
+            if (Enabled == false || EventEnabled(kind) == false)
+            {
+                return false;
+            }
+
+            if (Silent() == true)
+            {
+                Enqueue(kind, text, title);
+                return false;
+            }
+
+            bool ok = await SendAsync(text, title).ConfigureAwait(false);
+            if (ok == true)
+            {
+                await FlushAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                Enqueue(kind, text, title);
+            }
+
+            return ok;
+        }
+
+        /// <summary>把攒下的补发一遍（最多留 20 条，超了丢最老的）。</summary>
+        public static async Task FlushAsync()
+        {
+            List<Pending> pending = Load();
+            if (pending.Count == 0 || Silent() == true)
+            {
+                return;
+            }
+
+            var keep = new List<Pending>();
+            foreach (Pending item in pending)
+            {
+                if (await SendAsync(item.Text, item.Title).ConfigureAwait(false) == false)
+                {
+                    keep.Add(item);
+                }
+            }
+
+            Save(keep);
+        }
+
+        private static string QueuePath => AppPaths.Data("webhook-queue.json");
+
+        private static void Enqueue(string kind, string text, string title)
+        {
+            try
+            {
+                List<Pending> pending = Load();
+                pending.Add(new Pending { Kind = kind, Text = text, Title = title, At = DateTime.Now });
+                while (pending.Count > 20)
+                {
+                    pending.RemoveAt(0);
+                }
+
+                Save(pending);
+                Log.Write("webhook", "已入队：" + kind);
+            }
+            catch (Exception e)
+            {
+                Log.Write("webhook", "入队失败", e);
+            }
+        }
+
+        private static List<Pending> Load()
+        {
+            try
+            {
+                string path = QueuePath;
+                if (System.IO.File.Exists(path) == false)
+                {
+                    return new List<Pending>();
+                }
+
+                return System.Text.Json.JsonSerializer.Deserialize<List<Pending>>(System.IO.File.ReadAllText(path)) ?? new List<Pending>();
+            }
+            catch (Exception)
+            {
+                return new List<Pending>();
+            }
+        }
+
+        private static void Save(List<Pending> pending)
+        {
+            try
+            {
+                System.IO.File.WriteAllText(QueuePath, System.Text.Json.JsonSerializer.Serialize(pending));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private sealed class Pending
+        {
+            public string Kind { get; set; }
+
+            public string Text { get; set; }
+
+            public string Title { get; set; }
+
+            public DateTime At { get; set; }
         }
 
         /// <summary>JSON 字符串转义（给 Discord 这类要 application/json 的目标用）。</summary>

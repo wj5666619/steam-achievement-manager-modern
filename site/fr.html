@@ -50,7 +50,7 @@
     Nécessite un client Steam lancé et connecté.</p>
 
   <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.20.0</a>
+    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.21.0</a>
     <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Code source</a>
     <a class="btn" href="index.html">中文</a>
     <a class="btn" href="en.html">English</a>
@@ -70,35 +70,37 @@
   <table>
     <tr><th>Paquet</th><th>Taille</th><th>Quand l'utiliser</th></tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86.zip">SAM-Modern-8.20.0-win-x86.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86.zip">SAM-Modern-8.21.0-win-x86.zip</a></td>
       <td>≈26 Mo</td>
       <td>Exe unique autonome. Rien d'autre à installer — recommandé.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-win-x86-fd.zip">SAM-Modern-8.20.0-win-x86-fd.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-win-x86-fd.zip">SAM-Modern-8.21.0-win-x86-fd.zip</a></td>
       <td>≈0,7 Mo</td>
       <td>Version légère. Nécessite le .NET 10 Desktop Runtime (x86). Le programme de mise à jour continue de livrer cette variante.</td>
     </tr>
     <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.20.0-source.zip">SAM-Modern-8.20.0-source.zip</a></td>
+      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.21.0-source.zip">SAM-Modern-8.21.0-source.zip</a></td>
       <td>≈1,1 Mo</td>
       <td>Sources complètes. Compilation : <code>dotnet build SAM.sln -c Release</code>.</td>
     </tr>
   </table>
   <p class="lead" style="font-size:14px">Chaque version publie aussi <code>SHA256SUMS.txt</code>. Vérifiez avant d'exécuter :
-    <code>certutil -hashfile SAM-Modern-8.20.0-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
+    <code>certutil -hashfile SAM-Modern-8.21.0-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
 
-  <h2>Nouveautés de la 8.20.0</h2>
+    <h2>Nouveautés de la 8.21.0</h2>
   <ul>
-    <li><b>Liste blanche pour le lot</b> : une colonne de cases à cocher n'exécute que les lignes cochées (clic droit : tout cocher / tout décocher, la barre d'état compte la sélection). En ligne de commande : <code>--apps 440,570</code> ou <code>--from-file liste.txt</code>. Un nombre à dix chiffres dans un fichier de liste était tronqué à sept chiffres et pris pour un jeu : corrigé.</li>
-    <li><b>Rareté des succès</b> : la liste gagne une colonne <b>Rareté</b> alimentée par les pourcentages mondiaux de Steam (aucune clé API), soulignée sous <b>5 %</b>, mise en cache 7 jours, triable d'un clic sur l'en-tête ; le rapport du lot indique le succès le plus rare de chaque jeu.</li>
-    <li><b>Relevé de farming et objectif quotidien</b> : les minutes sont comptées par jour et par jeu (conservées 180 jours), la ligne de résumé affiche « aujourd'hui 2,5 h / objectif 4 h · total 38 h », un menu contextuel exporte le relevé en CSV, et une fois l'objectif atteint aucun nouveau cycle ne démarre (le cycle en cours se termine), avec une ligne d'état explicite.</li>
-    <li><b>Notification de fin de lot</b> : à la fin d'un lot, une ligne part vers le webhook configuré — totaux, réussites, ignorés, échecs, succès débloqués, durée. Telegram, Discord, Bark, ntfy.sh et un point d'accès personnel sont reconnus d'après l'URL, et la fenêtre de réglages permet d'envoyer un test. Seuls des chiffres sont envoyés : aucun nom de jeu, aucune donnée de compte.</li>
-    <li><b>Cinq fenêtres en lecture seule</b> dans le nouveau menu <b>Outils</b> du lanceur : <b>Centre de sauvegardes</b> (lister les instantanés locaux, en restaurer un), <b>Vérification de la bibliothèque</b> (sept sources locales comptées côte à côte et trois échantillons d'écart, pour ne plus confondre les restes du magasin avec vos jeux), <b>Diagnostic</b> (version, système, chemin et processus Steam, compteurs, réglages configurés oui/non, fin du journal — jamais de noms de jeux, de SteamID ni de clés), <b>Comptes</b> (comptes déjà connectés, nombre d'enregistrements, taille, copie du SteamID 64 bits) et <b>Planifications</b> (farming quotidien et lot hebdomadaire via le Planificateur Windows, droits de l'utilisateur courant, sans administrateur).</li>
-    <li><b>Deux vrais bugs en ligne de commande</b> : <code>idle --tray --apps 440</code> n'est plus pris pour « aucun argument » et renvoyé vers l'interface, et la sortie n'est plus perdue quand le processus parent n'a pas de console (elle est rattachée et passée en UTF-8 : la redirection vers un fichier fonctionne).</li>
-    <li><b>Le partage familial reste non étiqueté, volontairement</b> : les deux pistes locales (<code>SharedLicense</code> dans <code>localconfig.vdf</code>, <code>AuthorizedDevice</code> dans <code>config.vdf</code>) sont absentes sur une machine réelle — les données du nouveau Family sont côté serveur — donc rien n'est deviné ; le Diagnostic se contente de compter ces deux clés.</li>
-    <li><b>Outillage de version</b> : <code>SetVersion.ps1</code> contenait une paire de remplacement unique que PowerShell déroulait en deux chaînes, soit <code>Replace("v","8")</code> — ce qui abîmait silencieusement la page anglaise. La paire est supprimée, l'assistant refuse désormais une paire malformée et le contrôle des pages fait échouer la commande au lieu d'afficher une note.</li>
-    <li>Tests 66 → <b>90</b>, <code>dotnet build</code> 0 avertissement 0 erreur, cinq paquets de langue 303 → <b>412</b> clés, jeux de clés identiques.</li>
+    <li><b>Annuler cette exécution</b> : chaque passe d'unlock porte un identifiant de session (<code>yyyyMMdd-HHmmss-xxxx</code>). Outils → <b>Annuler cette exécution</b> regroupe les instantanés par passe (heure, jeux, succès verrouillés alors) et restaure chaque jeu depuis son <b>plus ancien</b> instantané, un processus par jeu, annulable, avec un bilan « x ok / y échecs ». Les instantanés d'avant la 8.21.0 n'ont pas de session et forment leurs propres groupes — ils restent restaurables.</li>
+    <li><b>Comparer deux instantanés</b> : dans le centre de sauvegardes, <b>Comparer</b> affiche l'ancien à gauche, le récent à droite, avec identifiant, nom, avant, après et changement (nouveau déblocage / annulé / inchangé), plus un filtre « changements seuls ». Moins de deux instantanés : le message le dit au lieu d'afficher un tableau vide.</li>
+    <li><b>Recherche dans toute la bibliothèque</b> : un index bâti sur les schémas <code>querycache</code> locaux de Steam et les déblocages (sans réseau) permet de chercher dans tous les jeux par nom, description ou nom d'API, avec « non débloqués seulement ». Les résultats affichent « nom du jeu · AppID » et un double-clic ouvre le jeu ; une requête vide affiche une consigne au lieu de 400 lignes d'un seul titre.</li>
+    <li><b>File de farming avec minutes par jeu</b> : une quatrième colonne règle 1 à 1440 minutes par jeu (vide = valeur globale). La file démarre à une position tournante (<code>jour de l'année % taille de la file</code>) pour que chaque jeu passe, et le résumé additionne les minutes réelles.</li>
+    <li><b>Notifications par événement et heures calmes</b> : choisissez les événements envoyés (départ / fin / échecs). Pendant la plage calme (ex. <code>22:00</code> → <code>08:00</code>, passage de minuit géré) les messages sont mis en file (20 max, conservés) puis envoyés au prochain envoi ; une heure mal formée est refusée avec un message.</li>
+    <li><b>Historique de complétion</b> : un point par analyse (écrasé le même jour, 730 max), tracé en courbe avec grille à 25 %, dates de début et de fin, dernier pourcentage et export CSV.</li>
+    <li><b>Aperçu <code>--dry-run</code></b> : <code>SAM.exe game &lt;appId&gt; --dry-run</code> déroule la vraie logique sans rien écrire, affiche « id + nom » de chaque succès à venir et termine par <code>total / pending</code> et le détail <code>protected / already / noData</code> — y compris une ligne de synthèse quand tout est protégé.</li>
+    <li><b>Parallélisme, canaux, mode portable, rapports</b> : connexions d'analyse et workers du lot réglables (0 = auto, <code>SAM_BATCH_WORKERS</code> reste prioritaire) ; le canal stable ignore les étiquettes <code>-beta/-rc/-preview</code>, le canal bêta prend tout ; l'emplacement des données suit <code>SAM_DATA</code> → <code>portable.flag</code> à côté de l'exe → <code>%LOCALAPPDATA%</code>, avec <code>data.source</code> dans le Diagnostic ; les rapports de lot écrivent aussi un CSV et un Markdown voisins, et le menu du rapport exporte toute la bibliothèque en CSV + Markdown.</li>
+    <li><b>Filtres mémorisés, raccourcis, liste de risques</b> : six filtres retenus dans la fenêtre de lot ; <code>Ctrl+Alt+B/I/U</code> ouvrent lot, farming et annulation (désactivables, jamais de vol de raccourci) ; une liste de référence d'environ 20 titres VAC / anti-triche / compétitifs marque ces lignes d'un <code>⚠</code> et demande une confirmation avant le lancement. C'est une indication, pas un verdict officiel, et la liste n'est pas exhaustive.</li>
+    <li><b>Trouvé à la recette, corrigé</b> : les deux champs de parallélisme étaient cachés par leurs libellés, la colonne « jeu » des résultats n'affichait que l'AppID, et les exemples d'heures calmes ressemblaient à des valeurs enregistrées.</li>
+    <li>Tests 90 → <b>104</b>, <code>dotnet build</code> 0 avertissement 0 erreur, cinq paquets de langue 412 → <b>503</b> clés, jeux de clés identiques, 461 clés référencées toutes présentes.</li>
   </ul>
 
   <p class="lead" style="font-size:14px">Détail des versions précédentes : <a href="changelog.html">journal des versions</a>.</p>

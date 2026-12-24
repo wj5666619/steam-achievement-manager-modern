@@ -23,6 +23,10 @@ namespace SAM.UI
             };
 
             menu.Items.Add(Item("tools.menu.backup", () => Show(new BackupCenterForm())));
+            menu.Items.Add(Item("tools.menu.undo", () => Show(new UndoForm())));
+            menu.Items.Add(Item("tools.menu.search", () => Show(new SearchForm())));
+            menu.Items.Add(Item("tools.menu.history", () => Show(new HistoryForm())));
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Item("tools.menu.reconcile", () => Show(new ReconcileForm())));
             menu.Items.Add(Item("tools.menu.diagnostics", () => Show(new DiagnosticsForm())));
             menu.Items.Add(new ToolStripSeparator());
@@ -65,9 +69,7 @@ namespace SAM.UI
 
         private static void OpenDataFolder()
         {
-            string directory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SAM-Modern");
+            string directory = AppPaths.DataDirectory;
             Directory.CreateDirectory(directory);
             Process.Start(new ProcessStartInfo
             {

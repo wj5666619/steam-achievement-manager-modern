@@ -50,8 +50,7 @@ namespace SAM.UI
                     return RootOverride;
                 }
 
-                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return string.IsNullOrEmpty(root) == true ? null : Path.Combine(root, "SAM-Modern");
+                return string.IsNullOrEmpty(AppPaths.DataDirectory) == true ? null : AppPaths.DataDirectory;
             }
         }
 

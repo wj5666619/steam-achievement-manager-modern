@@ -74,7 +74,15 @@ namespace SAM.Batch
     /// </summary>
     public static class GameScanner
     {
-        private const int MaxConnections = 4;
+        /// <summary>8.21.0：默认 4 条连接；设置里可以改（1–16），0 表示自动。</summary>
+        private static int MaxConnections
+        {
+            get
+            {
+                int configured = SAM.UI.AppSettings.ScanConnections;
+                return configured <= 0 ? 4 : configured;
+            }
+        }
 
         public static List<GameEntry> Scan(API.Client client, bool quickOnly)
         {

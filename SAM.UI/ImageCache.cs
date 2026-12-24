@@ -30,10 +30,7 @@ namespace SAM.UI
         public const int MaxParallel = 10;
 
         /// <summary>缓存根目录：%APPDATA%\SAM-Modern\cache。</summary>
-        public static string Root { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "SAM-Modern",
-            "cache");
+        public static string Root => AppPaths.Config("cache");
 
         public static string IconDirectory => Path.Combine(Root, "icons");
 
