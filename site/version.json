@@ -2,7 +2,7 @@
   "version": "8.20.0",
   "tag": "v8.20.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "挂时长常驻化：关窗/最小化只是收进托盘，挂机继续，托盘菜单可显示窗口、开始/停止挂机、退出，并可勾选开机自启（SAM.exe idle --tray 静默启动并续挂上次清单）；同时修复日志永不轮转——单文件 2 MB 分段、每 30 分钟清理 7 天前日志、目录上限 40 MB。",
+  "notes": "工具菜单成型：批量可勾选白名单（--apps / --from-file 同样可用，修掉十位数字被截七位当游戏的坑）、成就列表带全站稀有度并可按稀有度排序、挂时长按天记账并支持每日目标与 CSV 导出、整库跑完可推送到 Telegram/Discord/Bark/ntfy；新增备份中心、库对账、诊断、账号概览、定时计划五个只读窗口；修 idle 命令行被吞进 GUI 与无控制台时输出丢失两个 bug。",
   "sha256": "27600bb0b176137fd8fe6025582ddd0fdcb3cee438851293f80790273d83b084",
   "bytes": 27318464,
   "downloads": [
