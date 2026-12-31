@@ -40,6 +40,21 @@ namespace SAM.UI
         public static readonly Color Warning = Hex("#E2B04A");
         public static readonly Color Danger = Hex("#E05B57");
 
+        // —— 间距令牌（逻辑像素，按 DPI 在控件内用 Theme.Scale 换算）——
+        public const int PadSm = 8;
+        public const int PadMd = 12;
+        public const int PadLg = 16;
+        public const int Gap = 10;
+
+        // —— 圆角令牌 ——
+        public const int RadiusSm = 6;
+        public const int RadiusMd = 8;
+        public const int RadiusLg = 10;
+
+        // —— 标准控件高度 ——
+        public const int BarHeight = 34;
+        public const int ButtonHeight = 36;
+
         public const string FontFamilyName = "Segoe UI";
 
         private static Font _fontBase;

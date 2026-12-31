@@ -3,6 +3,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -38,9 +39,9 @@ namespace SAM.Preview
                 }
             }
 
-            if (only != "all" && only != "manager" && only != "statistics" && only != "picker" && only != "icons")
+            if (only != "all" && only != "manager" && only != "statistics" && only != "picker" && only != "icons" && only != "stats")
             {
-                Console.Error.WriteLine("--only 只能是 all / manager / statistics / picker / icons");
+                Console.Error.WriteLine("--only 只能是 all / manager / statistics / picker / icons / stats");
                 return 1;
             }
 
@@ -72,6 +73,14 @@ namespace SAM.Preview
                 using (var form = new PickerPreview())
                 {
                     written.Add(Capture(form, Path.Combine(output, "picker.png")));
+                }
+            }
+
+            if (only == "all" || only == "stats")
+            {
+                using (var form = new StatsOverviewForm(SampleSummary()))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "stats.png")));
                 }
             }
 
@@ -182,6 +191,29 @@ namespace SAM.Preview
 
                 bitmap.Save(path, ImageFormat.Png);
             }
+        }
+
+        private static LibrarySummary SampleSummary()
+        {
+            var entries = new List<LibraryEntry>
+            {
+                new() { AppId = 620, Name = "Portal 2", Unlocked = 23, Total = 29, HasStats = true, Completed = false },
+                new() { AppId = 730, Name = "Counter-Strike 2", Unlocked = 0, Total = 0, HasStats = false, Completed = false },
+                new() { AppId = 413150, Name = "Stardew Valley", Unlocked = 42, Total = 42, HasStats = true, Completed = true },
+                new() { AppId = 220, Name = "Half-Life 2", Unlocked = 18, Total = 33, HasStats = true, Completed = false },
+                new() { AppId = 400, Name = "Portal", Unlocked = 12, Total = 12, HasStats = true, Completed = true },
+                new() { AppId = 440, Name = "Team Fortress 2", Unlocked = 58, Total = 520, HasStats = true, Completed = false, Shared = true },
+            };
+            var play = new Dictionary<uint, PlayRecord>
+            {
+                [620] = new PlayRecord { Minutes = 120 },
+                [730] = new PlayRecord { Minutes = 0 },
+                [413150] = new PlayRecord { Minutes = 340 },
+                [220] = new PlayRecord { Minutes = 95 },
+                [400] = new PlayRecord { Minutes = 40 },
+                [440] = new PlayRecord { Minutes = 880 },
+            };
+            return LibraryStats.Summarize(entries, play);
         }
 
         private static string Capture(Form form, string path)

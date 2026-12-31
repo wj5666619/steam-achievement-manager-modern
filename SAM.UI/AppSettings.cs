@@ -71,6 +71,14 @@ namespace SAM.UI
             /// <summary>8.21.0：上次用的筛选预设名（启动时恢复）。</summary>
             [JsonPropertyName("filterPreset")]
             public string FilterPreset { get; set; } = "";
+
+            /// <summary>主窗口（库视图）上次的位置与尺寸，"x,y,w,h"；空表示用默认居中。</summary>
+            [JsonPropertyName("pickerBounds")]
+            public string PickerBounds { get; set; } = "";
+
+            /// <summary>成就管理器上次的位置与尺寸，"x,y,w,h"；空表示用默认居中。</summary>
+            [JsonPropertyName("managerBounds")]
+            public string ManagerBounds { get; set; } = "";
         }
 
         private static Model _Model;
@@ -220,6 +228,18 @@ namespace SAM.UI
         {
             get => Instance.FilterPreset ?? "";
             set => Instance.FilterPreset = value;
+        }
+
+        public static string PickerBounds
+        {
+            get => Instance.PickerBounds ?? "";
+            set => Instance.PickerBounds = value;
+        }
+
+        public static string ManagerBounds
+        {
+            get => Instance.ManagerBounds ?? "";
+            set => Instance.ManagerBounds = value;
         }
 
         public static void Save()

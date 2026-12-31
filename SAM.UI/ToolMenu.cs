@@ -26,6 +26,7 @@ namespace SAM.UI
             menu.Items.Add(Item("tools.menu.undo", () => Show(new UndoForm())));
             menu.Items.Add(Item("tools.menu.search", () => Show(new SearchForm())));
             menu.Items.Add(Item("tools.menu.history", () => Show(new HistoryForm())));
+            menu.Items.Add(Item("tools.menu.stats", () => Show(new StatsOverviewForm())));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Item("tools.menu.reconcile", () => Show(new ReconcileForm())));
             menu.Items.Add(Item("tools.menu.diagnostics", () => Show(new DiagnosticsForm())));

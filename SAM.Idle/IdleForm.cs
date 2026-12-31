@@ -11,7 +11,6 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -942,7 +941,7 @@ namespace SAM.Idle
         private void AddCustom()
         {
             string idText = TextOf(_customIdBox);
-            if (TryParseAppId(idText, out uint appId) == false || appId == 0)
+            if (SAM.UI.SteamAppId.TryParse(idText, out uint appId) == false || appId == 0)
             {
                 _statusLabel.Text = Lang.T("idle.customBadId");
                 _customIdBox.Focus();
@@ -988,32 +987,6 @@ namespace SAM.Idle
             return string.IsNullOrWhiteSpace(item.Name) == true
                 ? item.AppId.ToString(CultureInfo.InvariantCulture)
                 : item.Name.Trim();
-        }
-
-        /// <summary>AppID 输入：纯数字、商店链接、任意含 AppID 的文本都能认。</summary>
-        private static bool TryParseAppId(string text, out uint appId)
-        {
-            appId = 0;
-            if (string.IsNullOrWhiteSpace(text) == true)
-            {
-                return false;
-            }
-
-            text = text.Trim();
-            if (uint.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out appId) == true && appId > 0)
-            {
-                return true;
-            }
-
-            Match match = Regex.Match(text, @"store\.steampowered\.com/app/(\d{1,8})", RegexOptions.IgnoreCase);
-            if (match.Success == false)
-            {
-                match = Regex.Match(text, @"\b(\d{1,8})\b");
-            }
-
-            return match.Success == true &&
-                   uint.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out appId) == true &&
-                   appId > 0;
         }
 
         private void Reload()

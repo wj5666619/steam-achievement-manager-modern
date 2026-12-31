@@ -85,6 +85,7 @@ namespace SAM.Picker
         private readonly List<ToolStripMenuItem> _ProgressItems = new();
         private readonly List<ToolStripMenuItem> _OwnerItems = new();
         private readonly List<ToolStripMenuItem> _SortItems = new();
+        private readonly List<SAM.UI.ChipToolStripButton> _ProgressChips = new();
         private ToolStripMenuItem _ProgressMenu;
         private ToolStripMenuItem _OwnerMenu;
         private ToolStripMenuItem _SortMenu;
@@ -146,6 +147,7 @@ namespace SAM.Picker
             this._PickerToolStrip.Items.Add(this._LanguageButton);
 
             this.BuildFilterMenus();
+            this.BuildFilterChips();
 
             SAM.UI.Lang.Changed += this.OnLanguageChanged;
             this.ApplyLanguage();
@@ -154,6 +156,14 @@ namespace SAM.Picker
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
 
             this._GameListView.SelectedIndexChanged += (sender, e) => this.UpdateStatus();
+
+            // 记住上次窗口位置与尺寸，恢复时校验仍在可见屏幕内。
+            this.Load += (sender, e) => SAM.UI.WindowBounds.TryRestore(this, SAM.UI.AppSettings.PickerBounds);
+            this.FormClosing += (sender, e) =>
+            {
+                SAM.UI.AppSettings.PickerBounds = SAM.UI.WindowBounds.Serialize(this);
+                SAM.UI.AppSettings.Save();
+            };
 
             // 滚动 / 改尺寸时补排队看得见的封面，不再一次性下载全部
             this._GameListView.Scroll += (sender, e) => this.PumpVisibleCovers();
@@ -207,6 +217,11 @@ namespace SAM.Picker
                 {
                     item.Text = SortText((GameSort)item.Tag);
                 }
+
+                foreach (var chip in this._ProgressChips)
+                {
+                    chip.Text = ProgressText((ProgressFilter)chip.Tag);
+                }
             }
 
             SAM.UI.LanguageMenu.Refresh(this._LanguageButton);
@@ -255,6 +270,31 @@ namespace SAM.Picker
             this.SyncMenuChecks();
         }
 
+        /// <summary>最常用的三个进度筛选做成常驻 Chip，直接摆在工具条上；其余筛选项仍在下拉菜单里。</summary>
+        private void BuildFilterChips()
+        {
+            this.AddProgressChip(ProgressFilter.All, "picker.progressAll");
+            this.AddProgressChip(ProgressFilter.Pending, "picker.progressPending");
+            this.AddProgressChip(ProgressFilter.Complete, "picker.progressComplete");
+        }
+
+        private void AddProgressChip(ProgressFilter value, string textKey)
+        {
+            var chip = new SAM.UI.ChipToolStripButton
+            {
+                Tag = value,
+                Text = SAM.UI.Lang.T(textKey),
+                AutoSize = false,
+                Size = new Size(86, 32),
+                Checked = false,
+            };
+            chip.Click += (sender, e) => this.SetProgressFilter(value);
+
+            this._ProgressChips.Add(chip);
+            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
+            this._PickerToolStrip.Items.Insert(insertAt, chip);
+        }
+
         private static string ProgressText(ProgressFilter value) => value switch
         {
             ProgressFilter.Pending => SAM.UI.Lang.T("picker.progressPending"),
@@ -297,6 +337,11 @@ namespace SAM.Picker
             foreach (ToolStripMenuItem item in this._SortItems)
             {
                 item.Checked = (GameSort)item.Tag == this._Sort;
+            }
+
+            foreach (var chip in this._ProgressChips)
+            {
+                chip.Checked = (ProgressFilter)chip.Tag == this._ProgressFilter;
             }
         }
 
@@ -753,6 +798,13 @@ namespace SAM.Picker
                 text = SAM.UI.Lang.T("picker.rowRemaining", text, info.Remaining);
             }
 
+            // 已知进度时在标题后挂完成度，列表里不用点开就看得出哪款接近完美。
+            if (info.Total > 0)
+            {
+                int percent = (int)Math.Round(100.0 * info.Unlocked / info.Total);
+                text = $"{text}  ·  {percent}% ({info.Unlocked}/{info.Total})";
+            }
+
             if (info.Shared == true)
             {
                 text = SAM.UI.Lang.T("owned.tagFmt", text);
@@ -1170,9 +1222,8 @@ namespace SAM.Picker
 
         private void OnAddGame(object sender, EventArgs e)
         {
-            uint id;
-
-            if (uint.TryParse(this._AddGameTextBox.Text, out id) == false)
+            // 输入框既可以填纯 AppID，也可以直接粘贴商店 / 社区链接，这里统一提取数字。
+            if (SAM.UI.SteamAppId.TryParse(this._AddGameTextBox.Text, out uint id) == false)
             {
                 MessageBox.Show(
                     this,

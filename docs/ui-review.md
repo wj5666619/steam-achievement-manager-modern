@@ -1,0 +1,107 @@
+# UI 竞品调研与优化路线图
+
+> 2026-12-31 基于全球 / GitHub 同类项目调研，对照本项目 SAM-Modern 现状整理。
+> 原则：只打磨现有深色主题（本轮不做浅色）；允许结构重构；功能补充分批排期。
+
+## 一、调研到的同类项目
+
+| 项目 | 技术栈 | 定位 |
+|---|---|---|
+| [PaulCombal/SamRewritten](https://github.com/PaulCombal/SamRewritten) | Rust / GTK4 | 跨平台成就管理器，功能最全的对标对象 |
+| [steamforge-app/steamforge](https://github.com/steamforge-app/steamforge) | Go / Wails / Svelte | 现代化 Web 套壳，网格/列表 + 稀有度分级 |
+| [asdfghj1237890/...-Enhanced](https://github.com/asdfghj1237890/SteamAchievementManager-Enhanced) | Web 重写 | 单窗口整合库/成就/统计，完成度横幅 |
+| [volk-xp/steam-achievement-manager-gui](https://github.com/volk-xp/steam-achievement-manager-gui) | Rust / Win32 | 左右布局，改动行标注、保存后回读 |
+| [Engazan/steam-achievement-unlocker](https://github.com/Engazan/steam-achievement-unlocker) | C# / .NET | 与本项目技术栈最接近，列排序、窗口位置记忆、Ctrl+S |
+| [Hegxib/SAM-enhanced](https://github.com/Hegxib/SteamAchievementManager-enhanced) | .NET WinForms | 批量、定时、EA 同步 |
+| [gibbed/SteamAchievementManager](https://github.com/gibbed/SteamAchievementManager) | WinForms | 原版，界面老旧、筛选弱 |
+
+## 二、可借鉴的优点（按落点归类）
+
+### 2.1 库视图（Picker）
+- 左栏/常驻筛选：完成度筛选（无成就 / 0% / 100% / 未启动 / 仅挂起 / 隐藏 / 杂物）复选框常驻可见，而不是全收进下拉。
+- 卡片直接标注完成度：封面右上角 `12% · 3/25`，卡内可放「管理 / 挂起」操作按钮。
+- 网格 / 列表双视图；排序（名称 / 最近游玩 / 完成度 / AppID）。
+- 搜索框带快捷键提示（Ctrl+K），支持按 AppID 或名称。
+- 稀有度/完成度用分级配色，一眼区分完美与未完成。
+
+### 2.2 成就视图（Manager）
+- 左侧游戏信息卡：封面、名称、开发者、成就 n/m、统计数、最近时长、类型。
+- 成就行：图标 + 名称 + 描述，右侧开关状态；解锁/未解锁用明确色块区分。
+- 保存后回读 Steam 状态，被拒绝的条目单独标注，不假装成功。
+- 列可点击排序；全局解锁率分级配色；记住窗口位置；Ctrl+S 保存。
+
+### 2.3 全局 / 统计
+- 库总量统计：游戏数、已解锁成就、平均完成度、完美游戏数、总时长。
+- 解锁活动日历热力图；完成度随时间曲线；异常爆发提醒。
+- 本地变更历史 + 一键撤销（本项目已有快照撤销 / 历史曲线，需补可视化呈现）。
+- JSON 导入导出成就/统计；定时/渐进解锁；导入他人解锁时序复刻。
+
+### 2.4 同类项目常见缺点（本项目要避开）
+- 工具栏层级深、按钮拥挤；状态反馈弱（点了不知道是否生效）。
+- 配色杂乱、对比度差；无搜索/筛选。
+- Web 套壳依赖浏览器引擎、启动慢；本项目保持原生 WinForms。
+
+## 三、本项目现状盘点（已有能力）
+
+- **Picker**：封面磁贴网格、名称搜索、类型/进度/归属筛选、5 种排序、封面懒加载、本地缓存、共享标注、时长/最近游玩、状态栏计数、手动添加（支持链接提取）。
+- **Manager**：成就/统计双页、锁定/反选/解锁/一键解锁并保存、锁定/解锁筛选、文本搜索、全局稀有度配色、受保护标注、快照撤销、完成度历史数据。
+- **Launcher**：状态检测、选游戏、全库批量、挂时长、AppID 直达、公告、更新检查。
+- **Batch**：全库批量解锁、进度条、只扫有成就、跳过无数据、停止/重试失败/报告/撤销。
+- **Idle**：挂时长、自定义添加、清单排队、成绩单。
+- **工具**：备份中心、撤销、全库搜索、历史、对账、诊断、账号、定时计划、推送设置、API Key。
+- **基础**：五语言、深色自绘控件体系、暗色标题栏、深色滚动条、全局热键。
+
+## 四、分阶段优化清单
+
+### P0 — 设计令牌统一与低风险观感打磨（本轮优先）
+- [x] Theme 抽取间距 / 圆角 / 标准尺寸令牌，替换散落 Magic Number。
+- [x] Launcher 的 AppID 输入复用 `SteamAppId`（粘贴链接提取数字），放开长度与字符限制，提示文案更新。
+- [x] Picker 磁贴标题行带完成度后缀（`名称 · 12% (3/25)`）。
+- [x] Manager 状态栏左侧补完成度概览（已解锁 n/m、百分比）。
+- [x] 统一工具条/卡片留白、按钮主次样式、输入框配色。
+- [ ] 各工具窗口走同一套 ToolKit 令牌（P3 复核）。
+
+### P1 — 主窗口结构重构（对标参考项目）
+- [x] Picker：最常用进度筛选（全部 / 待解锁 / 已全解锁）做成常驻 Chip 摆工具条，与下拉菜单双向同步；其余筛选项仍在下拉。
+- [ ] Picker：封面右上角完成度角标（标题后缀已展示完成度，角标为重复信息，暂缓）。
+- [x] Manager：顶部游戏概览横幅（名称 + 完成度进度条 + 成就 n/m + 统计数）；进度口径按全量成就统计，不受筛选影响。
+- [x] Manager：成就行状态色块、稀有度分级配色核对；列排序交互确认（Ctrl+S / Ctrl+F 快捷键已有）。
+- [x] 记住主窗口 / 管理器窗口位置（`WindowBounds` 持久化，恢复时校验仍在可见屏幕内；无人值守批量模式不参与）。
+
+### P2 — 功能补全（逐项排期，不阻塞 UI）
+- [x] 库总量统计页（游戏数 / 有成就 / 已解锁成就 / 平均完成度 / 完美数 / 共享数 / 总时长 + 逐款明细表 + CSV/Markdown 导出）。
+- [x] 解锁活动热力图（并入统计页，按历史相邻点增量着色）；完成度曲线沿用既有 HistoryForm。
+- [x] JSON 导入导出成就/统计（Manager 工具条；导入只应用解锁与否，不回放历史时间戳）。渐进/定时解锁由既有 Batch / Idle / ScheduleForm 覆盖。
+- [x] 保存后回读 Steam：期望解锁但回读仍未解锁的条目计数并在提示中单独标出（`AchievementInfo.RejectedAfterStore` 备查）。
+- [ ] 导入他人解锁时序复刻：Steam 不支持逐条写入历史解锁时间戳，受平台接口限制不做。
+
+### P3 — 其余窗体跟进
+- [x] Batch / Idle / Launcher / 设置 / 备份 / 对账 / 诊断等窗体按统一令牌复核：背景/文字走 Theme 令牌，表格走 ThemedDataGridView，按钮走 RoundedButton；无散落硬编码配色。
+- [x] 全部语言包补齐新增文案（五语言同步、JSON 校验合法）。
+
+## 六、本轮落地记录（2026-12-31）
+
+- 新增 `SAM.UI/SteamAppId.cs`：纯数字 / 商店 / 社区 / `steam://` 协议链接统一解析；Picker 添加框、Launcher 直达框、Idle 自定义添加三处共用同一口径。
+- `Theme.cs`：补间距（PadSm/Md/Lg、Gap）、圆角（RadiusSm/Md/Lg）、标准高度（BarHeight、ButtonHeight）令牌。
+- `GamePicker.RowText`：已知进度的磁贴标题挂完成度后缀。
+- `Manager`：顶部概览横幅（游戏名 + 成就 n/m · 百分比 · 统计数 + 右侧完成度进度条）；进度按全量成就统计，筛选/搜索不影响横幅口径；统计页同样展示。
+- `GamePicker`：全部 / 待解锁 / 已全解锁三个常驻筛选 Chip 摆在工具条，与下拉菜单单选双向同步；语言切换刷新 Chip 文案。
+- `WindowBounds`：Picker / Manager 窗口位置与尺寸持久化到 settings.json，恢复时校验仍落在可见屏幕内；批量无人值守模式不参与。
+- 语言包：补 `manager.overviewSub`；Launcher 占位与报错改为支持链接；五语言同步。
+- 预览工具同步更新；`dotnet build` 0 警告 0 错误，`dotnet test` 125 通过（含边界解析 8 个用例）。
+
+## 七、第二轮落地记录（2026-12-31，P2/P3）
+
+- `SAM.UI/LibraryStats.cs`：库总量纯聚合（游戏数 / 有成就 / 已解锁与总数 / 平均完成度 / 完美 / 共享 / 总时长 + 逐款明细，按完成度降序）；`SAM.Tests/LibraryStatsTests` 4 个用例钉住口径。
+- `SAM.UI/StatsOverviewForm.cs`：库统计页——六张指标卡、近一年活动热力图、明细表（进度/完成度/状态/时长/最近游玩）、CSV 与 Markdown 导出；聚合与界面可分离，预览可注入样例数据。
+- `SAM.UI/TransferFormat.cs`：成就/统计 JSON 传输模型与纯解析（坏 JSON / 空 Id 剔除 / 往返）；`SAM.Tests/TransferFormatTests` 3 个用例。
+- `Manager`：工具条新增导出 / 导入 JSON；导入只对非受保护成就应用解锁勾选，不直接提交；提交后回读 Steam，被静默拒绝的条目计数并在弹窗提示单独标出。
+- `ToolMenu` 新增「库统计」入口；五语言补齐统计页、导入导出、回读提示文案。
+- 复核 Batch / Idle / Launcher 等主窗体：均已走 Theme 令牌与主题控件，未发现需重构的散落配色。
+- 验证：`dotnet build` 0 警告 0 错误，`dotnet test` 134 通过。
+
+## 五、约束
+
+- 本轮只做深色主题，不引入浅色/主题切换机制。
+- 不改动 Steamworks 读写口径；UI 层与业务层保持现有分层。
+- 每批改动后 `dotnet build` + `dotnet test` 通过再进下一批。

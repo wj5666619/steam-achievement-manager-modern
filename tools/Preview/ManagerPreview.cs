@@ -74,6 +74,50 @@ namespace SAM.Preview
             statusStrip.Items.Add(bulk);
             statusStrip.Items.Add(download);
 
+            var overviewBar = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 58,
+                BackColor = Theme.Surface,
+                Padding = new Padding(16, 10, 16, 10),
+            };
+            var title = new Label
+            {
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                ForeColor = Theme.Text,
+                Font = Theme.FontStrong,
+                Location = new Point(16, 10),
+                Size = new Size(620, 24),
+                Text = "Portal 2",
+            };
+            var sub = new Label
+            {
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                ForeColor = Theme.TextDim,
+                Font = Theme.FontSmall,
+                Location = new Point(16, 34),
+                Size = new Size(620, 18),
+                Text = "Achievements 3/12 (25%) · Stats 9",
+            };
+            var meter = new Panel { Dock = DockStyle.Right, Width = 200, BackColor = Color.Transparent };
+            meter.Paint += (s, ev) =>
+            {
+                var g = ev.Graphics;
+                var r = meter.ClientRectangle;
+                var bar = new Rectangle(0, (r.Height - 10) / 2, r.Width, 10);
+                Theme.FillRounded(g, bar, 5, Theme.Mix(Theme.Surface, Color.White, 0.06f));
+                var fill = new Rectangle(bar.X, bar.Y, (int)(bar.Width * 0.25), bar.Height);
+                Theme.FillRounded(g, fill, 5, Theme.Accent);
+                TextRenderer.DrawText(g, "25%", Theme.FontSmallStrong,
+                    new Rectangle(bar.Right - 56, 0, 50, r.Height), Theme.TextDim,
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+            };
+            overviewBar.Controls.Add(title);
+            overviewBar.Controls.Add(sub);
+            overviewBar.Controls.Add(meter);
+
             this._Tabs.Dock = DockStyle.Fill;
             this._Tabs.ItemSize = new Size(132, 42);
 
@@ -82,6 +126,7 @@ namespace SAM.Preview
 
             this.Controls.Add(this._Tabs);
             this.Controls.Add(statusStrip);
+            this.Controls.Add(overviewBar);
             this.Controls.Add(mainToolStrip);
 
             this._Tabs.SelectedIndex = statisticsTab ? 1 : 0;

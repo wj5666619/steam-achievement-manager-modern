@@ -35,6 +35,8 @@ namespace SAM.Game
             this._MainToolStrip = new SAM.UI.ThemedToolStrip();
             this._ReloadButton = new System.Windows.Forms.ToolStripButton();
             this._ResetButton = new System.Windows.Forms.ToolStripButton();
+            this._ExportJsonButton = new System.Windows.Forms.ToolStripButton();
+            this._ImportJsonButton = new System.Windows.Forms.ToolStripButton();
             this._StoreButton = new SAM.UI.AccentToolStripButton();
             this._AchievementImageList = new System.Windows.Forms.ImageList(this.components);
             this._MainStatusStrip = new SAM.UI.ThemedStatusStrip();
@@ -60,6 +62,10 @@ namespace SAM.Game
             this._DisplayUnlockedOnlyButton = new SAM.UI.ChipToolStripButton();
             this._MatchingStringLabel = new System.Windows.Forms.ToolStripLabel();
             this._MatchingStringTextBox = new System.Windows.Forms.ToolStripTextBox();
+            this._OverviewBar = new System.Windows.Forms.Panel();
+            this._OverviewTitle = new System.Windows.Forms.Label();
+            this._OverviewSub = new System.Windows.Forms.Label();
+            this._OverviewMeter = new System.Windows.Forms.Panel();
             this._StatisticsTabPage = new System.Windows.Forms.TabPage();
             this._StatsPanel = new System.Windows.Forms.Panel();
             this._StatisticsDataGridView = new SAM.UI.ThemedDataGridView();
@@ -91,13 +97,51 @@ namespace SAM.Game
             // 
             _ToolStripSeparator3.Name = "_ToolStripSeparator3";
             _ToolStripSeparator3.Margin = new System.Windows.Forms.Padding(6, 10, 6, 10);
-            // 
+            //
+            // _OverviewBar
+            //
+            this._OverviewBar.Dock = System.Windows.Forms.DockStyle.Top;
+            this._OverviewBar.Height = 58;
+            this._OverviewBar.BackColor = SAM.UI.Theme.Surface;
+            this._OverviewBar.Padding = new System.Windows.Forms.Padding(16, 10, 16, 10);
+            this._OverviewBar.Controls.Add(this._OverviewTitle);
+            this._OverviewBar.Controls.Add(this._OverviewSub);
+            this._OverviewBar.Controls.Add(this._OverviewMeter);
+            //
+            // _OverviewTitle
+            //
+            this._OverviewTitle.AutoSize = false;
+            this._OverviewTitle.BackColor = System.Drawing.Color.Transparent;
+            this._OverviewTitle.ForeColor = SAM.UI.Theme.Text;
+            this._OverviewTitle.Font = SAM.UI.Theme.FontStrong;
+            this._OverviewTitle.Location = new System.Drawing.Point(16, 10);
+            this._OverviewTitle.Size = new System.Drawing.Size(620, 24);
+            this._OverviewTitle.Text = "";
+            //
+            // _OverviewSub
+            //
+            this._OverviewSub.AutoSize = false;
+            this._OverviewSub.BackColor = System.Drawing.Color.Transparent;
+            this._OverviewSub.ForeColor = SAM.UI.Theme.TextDim;
+            this._OverviewSub.Font = SAM.UI.Theme.FontSmall;
+            this._OverviewSub.Location = new System.Drawing.Point(16, 34);
+            this._OverviewSub.Size = new System.Drawing.Size(620, 18);
+            this._OverviewSub.Text = "";
+            //
+            // _OverviewMeter
+            //
+            this._OverviewMeter.Dock = System.Windows.Forms.DockStyle.Right;
+            this._OverviewMeter.Width = 200;
+            this._OverviewMeter.BackColor = System.Drawing.Color.Transparent;
+            //
             // _MainToolStrip
-            // 
+            //
             this._MainToolStrip.Dock = System.Windows.Forms.DockStyle.Top;
             this._MainToolStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this._ReloadButton,
             this._ResetButton,
+            this._ExportJsonButton,
+            this._ImportJsonButton,
             this._StoreButton});
             this._MainToolStrip.Location = new System.Drawing.Point(0, 0);
             this._MainToolStrip.Name = "_MainToolStrip";
@@ -136,7 +180,37 @@ namespace SAM.Game
             this._ResetButton.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this._ResetButton.ToolTipText = "Reset achievements and/or statistics for active game.";
             this._ResetButton.Click += new System.EventHandler(this.OnResetAllStats);
-            // 
+            //
+            // _ExportJsonButton
+            //
+            this._ExportJsonButton.AutoSize = false;
+            this._ExportJsonButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.ImageAndText;
+            this._ExportJsonButton.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this._ExportJsonButton.Margin = new System.Windows.Forms.Padding(2, 11, 2, 11);
+            this._ExportJsonButton.Name = "_ExportJsonButton";
+            this._ExportJsonButton.Padding = new System.Windows.Forms.Padding(10, 0, 12, 0);
+            this._ExportJsonButton.Size = new System.Drawing.Size(106, 34);
+            this._ExportJsonButton.Text = "Export JSON";
+            this._ExportJsonButton.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this._ExportJsonButton.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this._ExportJsonButton.ToolTipText = "Save achievements and statistics of this game to a JSON file.";
+            this._ExportJsonButton.Click += new System.EventHandler(this.OnExportJson);
+            //
+            // _ImportJsonButton
+            //
+            this._ImportJsonButton.AutoSize = false;
+            this._ImportJsonButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.ImageAndText;
+            this._ImportJsonButton.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this._ImportJsonButton.Margin = new System.Windows.Forms.Padding(2, 11, 2, 11);
+            this._ImportJsonButton.Name = "_ImportJsonButton";
+            this._ImportJsonButton.Padding = new System.Windows.Forms.Padding(10, 0, 12, 0);
+            this._ImportJsonButton.Size = new System.Drawing.Size(106, 34);
+            this._ImportJsonButton.Text = "Import JSON";
+            this._ImportJsonButton.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this._ImportJsonButton.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this._ImportJsonButton.ToolTipText = "Apply achievement states from a JSON file; commit afterwards.";
+            this._ImportJsonButton.Click += new System.EventHandler(this.OnImportJson);
+            //
             // _StoreButton
             // 
             this._StoreButton.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
@@ -483,6 +557,7 @@ namespace SAM.Game
             this.ClientSize = new System.Drawing.Size(1040, 680);
             this.Controls.Add(this._MainTabControl);
             this.Controls.Add(this._MainStatusStrip);
+            this.Controls.Add(this._OverviewBar);
             this.Controls.Add(this._MainToolStrip);
             this.DoubleBuffered = true;
             this.Font = SAM.UI.Theme.FontBase;
@@ -514,6 +589,8 @@ namespace SAM.Game
         private SAM.UI.ThemedToolStrip _MainToolStrip;
         private System.Windows.Forms.ToolStripButton _ReloadButton;
         private System.Windows.Forms.ToolStripButton _ResetButton;
+        private System.Windows.Forms.ToolStripButton _ExportJsonButton;
+        private System.Windows.Forms.ToolStripButton _ImportJsonButton;
         private SAM.UI.AccentToolStripButton _StoreButton;
         private SAM.UI.ThemedStatusStrip _MainStatusStrip;
         private System.Windows.Forms.ToolStripStatusLabel _CountryStatusLabel;
@@ -540,6 +617,10 @@ namespace SAM.Game
         private SAM.UI.ChipToolStripButton _DisplayUnlockedOnlyButton;
         private System.Windows.Forms.ToolStripLabel _MatchingStringLabel;
         private System.Windows.Forms.ToolStripTextBox _MatchingStringTextBox;
+        private System.Windows.Forms.Panel _OverviewBar;
+        private System.Windows.Forms.Label _OverviewTitle;
+        private System.Windows.Forms.Label _OverviewSub;
+        private System.Windows.Forms.Panel _OverviewMeter;
         private System.Windows.Forms.Panel _StatsPanel;
         private SAM.UI.ThemedDataGridView _StatisticsDataGridView;
         private SAM.UI.ThemedCheckBox _EnableStatsEditingCheckBox;

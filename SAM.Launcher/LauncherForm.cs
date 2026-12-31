@@ -205,7 +205,7 @@ namespace SAM.Launcher
                 BackColor = Theme.Field,
                 ForeColor = Theme.Text,
                 Font = Theme.FontBase,
-                MaxLength = 10,
+                MaxLength = 256,
             };
 
             var appIdFrame = new StatusCard
@@ -1133,20 +1133,11 @@ namespace SAM.Launcher
 
         private void OnAppIdKeyPress(object sender, KeyPressEventArgs e)
         {
-            if (char.IsControl(e.KeyChar) == true)
-            {
-                if (e.KeyChar == (char)Keys.Enter || e.KeyChar == (char)Keys.Return)
-                {
-                    e.Handled = true;
-                    OnOpenAppId(sender, EventArgs.Empty);
-                }
-
-                return;
-            }
-
-            if (char.IsDigit(e.KeyChar) == false)
+            // 支持粘贴链接：不再逐字符拦字母，提交时由 SteamAppId 统一提取数字。
+            if (e.KeyChar == (char)Keys.Enter || e.KeyChar == (char)Keys.Return)
             {
                 e.Handled = true;
+                OnOpenAppId(sender, EventArgs.Empty);
             }
         }
 
@@ -1160,7 +1151,8 @@ namespace SAM.Launcher
                 return;
             }
 
-            if (uint.TryParse(text, out uint appId) == false || appId == 0)
+            // 既支持纯 AppID，也支持直接粘贴商店 / 社区链接，统一提取数字。
+            if (SAM.UI.SteamAppId.TryParse(text, out uint appId) == false || appId == 0)
             {
                 MessageBox.Show(this, Lang.T("launcher.msgBadAppId"), Lang.T("launcher.msgBadAppIdTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _appIdBox.Focus();

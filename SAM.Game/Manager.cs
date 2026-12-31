@@ -110,6 +110,8 @@ namespace SAM.Game
             this._GameId = gameId;
             this._SteamClient = client;
 
+            this._OverviewMeter.Paint += this.OnOverviewMeterPaint;
+
             this._GameName = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
             this._GameSuffix = " | " + (this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture));
 
@@ -126,6 +128,16 @@ namespace SAM.Game
                 // 批量模式不显示窗口，只跑流程
                 this.Opacity = 0;
                 this.ShowInTaskbar = false;
+            }
+            else
+            {
+                // 记住上次窗口位置与尺寸；无人值守批量模式不参与。
+                this.Load += (sender, e) => SAM.UI.WindowBounds.TryRestore(this, SAM.UI.AppSettings.ManagerBounds);
+                this.FormClosing += (sender, e) =>
+                {
+                    SAM.UI.AppSettings.ManagerBounds = SAM.UI.WindowBounds.Serialize(this);
+                    SAM.UI.AppSettings.Save();
+                };
             }
 
             this._UserStatsReceivedCallback = client.CreateAndRegisterCallback<API.Callbacks.UserStatsReceived>();
@@ -181,6 +193,11 @@ namespace SAM.Game
             this._UnlockAllButton.ToolTipText = Lang.T("manager.tipUnlock");
             this._UnlockAllAndStoreButton.Text = Lang.T("manager.unlockSave");
             this._UnlockAllAndStoreButton.ToolTipText = Lang.T("manager.tipUnlockSave");
+
+            this._ExportJsonButton.Text = Lang.T("manager.exportJson");
+            this._ExportJsonButton.ToolTipText = Lang.T("manager.tipExportJson");
+            this._ImportJsonButton.Text = Lang.T("manager.importJson");
+            this._ImportJsonButton.ToolTipText = Lang.T("manager.tipImportJson");
 
             this._DisplayLabel.Text = Lang.T("manager.show");
             this._DisplayLockedOnlyButton.Text = Lang.T("manager.locked");
@@ -811,6 +828,9 @@ namespace SAM.Game
             this._AchievementListView.BeginUpdate();
             //this.Achievements.Clear();
 
+            this._OverviewAllTotal = 0;
+            this._OverviewAllUnlocked = 0;
+
             bool wantLocked = this._DisplayLockedOnlyButton.Checked == true;
             bool wantUnlocked = this._DisplayUnlockedOnlyButton.Checked == true;
 
@@ -837,6 +857,12 @@ namespace SAM.Game
                     out var unlockTime) == false)
                 {
                     continue;
+                }
+
+                this._OverviewAllTotal++;
+                if (isAchieved == true)
+                {
+                    this._OverviewAllUnlocked++;
                 }
 
                 bool wanted = (wantLocked == false && wantUnlocked == false) || isAchieved switch
@@ -940,6 +966,8 @@ namespace SAM.Game
 
             this._AchievementListView.EndUpdate();
             this._IsUpdatingAchievementList = false;
+
+            this.UpdateOverview();
 
             if (this._AutoUnlock == false)
             {
@@ -1242,6 +1270,56 @@ namespace SAM.Game
             return count;
         }
 
+        /// <summary>横幅完成度概览：全量已解锁 / 总数（百分比）+ 统计数。</summary>
+        private void UpdateOverview()
+        {
+            int total = this._OverviewAllTotal;
+            int unlocked = this._OverviewAllUnlocked;
+
+            int statCount = this._StatisticsDataGridView.Rows.Count;
+            this._OverviewTitle.Text = this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture);
+
+            if (total <= 0)
+            {
+                this._OverviewSub.Text = string.Empty;
+                this._OverviewPercent = 0;
+                this._OverviewMeter.Invalidate();
+                return;
+            }
+
+            int percent = (int)Math.Round(100.0 * unlocked / total);
+            this._OverviewPercent = percent;
+            this._OverviewSub.Text = Lang.T("manager.overviewSub", unlocked, total, percent, statCount);
+            this._OverviewMeter.Invalidate();
+        }
+
+        private int _OverviewPercent;
+        private int _OverviewAllUnlocked;
+        private int _OverviewAllTotal;
+
+        /// <summary>横幅右侧完成度进度条：底槽 + 主题色填充 + 百分比文字。</summary>
+        private void OnOverviewMeterPaint(object sender, PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            var rect = this._OverviewMeter.ClientRectangle;
+            int barHeight = 10;
+            var bar = new Rectangle(0, (rect.Height - barHeight) / 2, rect.Width, barHeight);
+
+            SAM.UI.Theme.FillRounded(g, bar, 5, SAM.UI.Theme.Mix(SAM.UI.Theme.Surface, Color.White, 0.06f));
+
+            int fillWidth = (int)Math.Round(bar.Width * this._OverviewPercent / 100.0);
+            if (fillWidth > 0)
+            {
+                var fill = new Rectangle(bar.X, bar.Y, Math.Min(fillWidth, bar.Width), bar.Height);
+                SAM.UI.Theme.FillRounded(g, fill, 5, SAM.UI.Theme.Accent);
+            }
+
+            string text = this._OverviewPercent + "%";
+            var textRect = new Rectangle(bar.Right - 56, 0, 50, rect.Height);
+            TextRenderer.DrawText(g, text, SAM.UI.Theme.FontSmallStrong, textRect, SAM.UI.Theme.TextDim,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+        }
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             switch (keyData)
@@ -1307,16 +1385,75 @@ namespace SAM.Game
                 return;
             }
 
-            // 已成功写入 Steam，待提交状态可以清空
+            // 已成功写入 Steam：回读一遍，核对期望解锁的条目是否真的落库；被静默拒绝的单独计数，不假装成功。
+            Dictionary<string, bool> expected = new(this._PendingAchievementChecks);
             this._PendingAchievementChecks.Clear();
 
-            MessageBox.Show(
-                this,
-                Lang.T("manager.msgStored", achievements, stats),
-                Lang.T("common.information"),
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            int rejected = this.ReconcileAfterStore(expected);
+
+            if (rejected > 0)
+            {
+                MessageBox.Show(
+                    this,
+                    Lang.T("manager.msgStoredRejected", achievements, stats, rejected),
+                    Lang.T("common.warning"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show(
+                    this,
+                    Lang.T("manager.msgStored", achievements, stats),
+                    Lang.T("common.information"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+
             this.RefreshStats();
+        }
+
+        /// <summary>提交后回读：期望解锁但 Steam 里仍未解锁的条目计为被拒，打备查标记。返回被拒条数。</summary>
+        private int ReconcileAfterStore(Dictionary<string, bool> expected)
+        {
+            if (expected == null || expected.Count == 0)
+            {
+                return 0;
+            }
+
+            int rejected = 0;
+            try
+            {
+                foreach (ListViewItem item in this._AchievementListView.Items)
+                {
+                    if (item.Tag is not Stats.AchievementInfo info)
+                    {
+                        continue;
+                    }
+
+                    if (expected.TryGetValue(info.Id, out bool target) == false || target == false)
+                    {
+                        continue;
+                    }
+
+                    if (this._SteamClient.SteamUserStats.GetAchievementAndUnlockTime(info.Id, out bool isAchieved, out uint unlockStamp) == false)
+                    {
+                        continue;
+                    }
+
+                    if (isAchieved == false)
+                    {
+                        info.RejectedAfterStore = true;
+                        rejected++;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // 回读失败不影响已经提交的结果，静默回落。
+            }
+
+            return rejected;
         }
 
         private void OnStatDataError(object sender, DataGridViewDataErrorEventArgs e)
@@ -1350,6 +1487,144 @@ namespace SAM.Game
         {
             var view = (DataGridView)sender;
             view.Rows[e.RowIndex].ErrorText = "";
+        }
+
+        private void OnExportJson(object sender, EventArgs e)
+        {
+            try
+            {
+                var file = new SAM.UI.TransferFile
+                {
+                    AppId = this._GameId,
+                    GameName = this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture),
+                    ExportedAt = SAM.UI.TransferFile.NowStamp(),
+                };
+
+                foreach (Stats.AchievementInfo info in this.CollectAchievementInfos())
+                {
+                    if (string.IsNullOrEmpty(info.Id) == true)
+                    {
+                        continue;
+                    }
+
+                    file.Achievements.Add(new SAM.UI.TransferAchievement
+                    {
+                        Id = info.Id,
+                        Name = info.Name,
+                        Description = info.Description,
+                        Unlocked = info.IsAchieved,
+                        UnlockTime = info.UnlockTime?.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+                        Rarity = info.Rarity,
+                    });
+                }
+
+                foreach (Stats.StatInfo stat in this._Statistics)
+                {
+                    if (string.IsNullOrEmpty(stat.Id) == true)
+                    {
+                        continue;
+                    }
+
+                    file.Stats.Add(new SAM.UI.TransferStat
+                    {
+                        Id = stat.Id,
+                        Name = stat.DisplayName,
+                        Kind = stat is Stats.FloatStatInfo ? "float" : "int",
+                        Value = stat.Value?.ToString(),
+                    });
+                }
+
+                using var dialog = new SaveFileDialog
+                {
+                    Filter = "JSON (*.json)|*.json",
+                    FileName = "game-" + this._GameId.ToString(CultureInfo.InvariantCulture) + ".json",
+                };
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                File.WriteAllText(dialog.FileName, file.ToJson(), new System.Text.UTF8Encoding(false));
+                this._BulkStatusLabel.Text = Lang.T("manager.jsonExported", Path.GetFileName(dialog.FileName));
+                this._BulkStatusLabel.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                this.ShowError(Lang.T("manager.jsonExportFailed", ex.Message));
+            }
+        }
+
+        private void OnImportJson(object sender, EventArgs e)
+        {
+            try
+            {
+                using var dialog = new OpenFileDialog
+                {
+                    Filter = "JSON (*.json)|*.json",
+                };
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                string json = File.ReadAllText(dialog.FileName);
+                if (SAM.UI.TransferFile.TryParse(json, out SAM.UI.TransferFile file) == false)
+                {
+                    this.ShowError(Lang.T("manager.jsonBadFile"));
+                    return;
+                }
+
+                Dictionary<string, bool> states = file.TargetStates();
+                if (states.Count == 0)
+                {
+                    this.ShowError(Lang.T("manager.jsonNoAchievements"));
+                    return;
+                }
+
+                int applied = 0;
+                int skippedProtected = 0;
+                this._AchievementListView.BeginUpdate();
+                try
+                {
+                    foreach (ListViewItem item in this._AchievementListView.Items)
+                    {
+                        if (item.Tag is not Stats.AchievementInfo info)
+                        {
+                            continue;
+                        }
+
+                        if (states.TryGetValue(info.Id, out bool target) == false)
+                        {
+                            continue;
+                        }
+
+                        if ((info.Permission & 3) != 0)
+                        {
+                            skippedProtected++;
+                            continue;
+                        }
+
+                        this._PendingAchievementChecks[info.Id] = target;
+                        item.Checked = target;
+                        applied++;
+                    }
+                }
+                finally
+                {
+                    this._AchievementListView.EndUpdate();
+                }
+
+                this._BulkStatusLabel.Text = skippedProtected > 0
+                    ? Lang.T("manager.jsonImportedProtected", applied, skippedProtected)
+                    : Lang.T("manager.jsonImported", applied);
+                this._BulkStatusLabel.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                this.ShowError(Lang.T("manager.jsonImportFailed", ex.Message));
+            }
         }
 
         private void OnResetAllStats(object sender, EventArgs e)

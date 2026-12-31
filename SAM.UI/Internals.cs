@@ -2,3 +2,4 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("SAM.Tests")]
+[assembly: InternalsVisibleTo("SAM.Preview")]

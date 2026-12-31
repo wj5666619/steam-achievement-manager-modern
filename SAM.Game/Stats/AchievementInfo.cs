@@ -39,6 +39,9 @@ namespace SAM.Game.Stats
         /// <summary>全站解锁百分比（0–100），拉不到就是 null —— 只影响显示，不参与任何判断。</summary>
         public double? Rarity;
 
+        /// <summary>提交后回读仍未解锁：Steam 静默拒绝了这条（受保护 / 不允许写）。仅备查标记。</summary>
+        public bool RejectedAfterStore;
+
         public ListViewItem Item;
 
         #region public int ImageIndex;
