@@ -100,6 +100,30 @@
 - 复核 Batch / Idle / Launcher 等主窗体：均已走 Theme 令牌与主题控件，未发现需重构的散落配色。
 - 验证：`dotnet build` 0 警告 0 错误，`dotnet test` 134 通过。
 
+## 八、第三轮落地记录（2026-12-31，对标 Mil1n/SAM、ZavalaSebas、AchievoLab 等）
+
+- **库视图收藏星标**：`AppSettings` 持久化 `favoriteAppIds`（增删/去重/返回变更标志）；Picker 磁贴右键菜单「收藏 / 取消收藏」切换并回写，工具条常驻「只看收藏」Chip；所有排序下收藏置顶，收藏内再按当前排序键；磁贴标题前挂 `★`。五语言补齐。
+- **成就视图隐藏成就筛选**：成就定义 `IsHidden` 透传到成就行；Manager 工具条新增「隐藏」Chip，与「未解锁 / 已解锁」互斥，三选一。
+- **待提交变更行标注**：本地草稿与 Steam 当前态不一致的行，标题前挂 `▲`（待提交解锁）/ `▽`（待提交锁定）；`#` 开头的 Id 行判断改用原始名称，前缀不干扰搜索与导出。
+- **搜索快捷键**：Picker 补 Ctrl+F 聚焦搜索框并全选（Manager / Batch 已有），搜索框 tooltip 标注快捷键；五语言补齐。
+- 纯逻辑单测 `FavoriteSettingsTests`：收藏往返、去重、多 AppID 隔离。
+- 预览 mock 同步收藏 Chip / 隐藏 Chip；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 135 通过。
+
+## 九、第四轮落地记录（2026-12-31，对标 volk-xp、Mil1n、steamforge）
+
+- **待提交草稿筛选**：Manager 工具条新增「待提交」Chip，只显示草稿与 Steam 当前态不一致的行；与「未解锁 / 已解锁 / 隐藏」四选一互斥（对标 Mil1n "Select Edited"）。
+- **搜索扩展到 ID 匹配**：Manager 搜索额外匹配成就内部 API 名；Picker 搜索额外匹配 AppID；去掉过时的「至少 3 字符」提示，tooltip 同步为名称 / 说明 / ID 口径。
+- 预览 mock 同步「待提交」Chip；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 135 通过。
+
+- **下一轮候选**：Picker 网格 / 列表双视图切换；拟人排队间隔属 Idle/Batch 范畴，本轮不扩。
+
+## 十、第五轮落地记录（2026-12-31，对标 volk-xp 改动计数、Mil1n 快捷键、Colony 标签切换）
+
+- **待提交数量上横幅**：Manager 概览副标题在完成度/统计数之后，本地草稿与 Steam 当前态不一致的条目数 >0 时追加「· N 项待提交」（`manager.overviewPending`，五语言）。计数在加载全量时累计、单行勾选增量更新、批量勾选末尾全量重算、提交成功后归零；口径不受筛选/搜索影响。
+- **Esc 清空搜索**：Manager 与 Picker 搜索框非空时按 Esc 清空并刷新列表；空搜索框放行，不干扰统计页单元格原生 Esc 取消编辑。
+- **标签页快捷键**：Manager `Ctrl+1` 切成就页、`Ctrl+2` 切统计页（与既有 Ctrl+F 聚焦搜索一致）。
+- 预览 mock 横幅补 pending 片段；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 135 通过，五语言键集一致。
+
 ## 五、约束
 
 - 本轮只做深色主题，不引入浅色/主题切换机制。

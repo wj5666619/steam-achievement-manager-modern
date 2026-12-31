@@ -1,6 +1,7 @@
 /* Steam Achievement Manager — 现代化界面层（本文件为新增代码） */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -79,6 +80,10 @@ namespace SAM.UI
             /// <summary>成就管理器上次的位置与尺寸，"x,y,w,h"；空表示用默认居中。</summary>
             [JsonPropertyName("managerBounds")]
             public string ManagerBounds { get; set; } = "";
+
+            /// <summary>8.23.0：用户在库视图里星标收藏的 AppID，排序时置顶。</summary>
+            [JsonPropertyName("favoriteAppIds")]
+            public List<uint> FavoriteAppIds { get; set; } = new();
         }
 
         private static Model _Model;
@@ -240,6 +245,33 @@ namespace SAM.UI
         {
             get => Instance.ManagerBounds ?? "";
             set => Instance.ManagerBounds = value;
+        }
+
+        /// <summary>8.23.0：该 AppID 是否被收藏。</summary>
+        public static bool IsFavorite(uint appId)
+        {
+            var list = Instance.FavoriteAppIds;
+            return list != null && list.Contains(appId);
+        }
+
+        /// <summary>8.23.0：切换收藏；返回 true 表示集合实际发生了变化。</summary>
+        public static bool SetFavorite(uint appId, bool on)
+        {
+            var list = Instance.FavoriteAppIds ??= new List<uint>();
+            bool exists = list.Contains(appId);
+            if (on == true && exists == false)
+            {
+                list.Add(appId);
+                return true;
+            }
+
+            if (on == false && exists == true)
+            {
+                list.Remove(appId);
+                return true;
+            }
+
+            return false;
         }
 
         public static void Save()

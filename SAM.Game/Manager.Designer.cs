@@ -60,6 +60,8 @@ namespace SAM.Game
             this._DisplayLabel = new System.Windows.Forms.ToolStripLabel();
             this._DisplayLockedOnlyButton = new SAM.UI.ChipToolStripButton();
             this._DisplayUnlockedOnlyButton = new SAM.UI.ChipToolStripButton();
+            this._DisplayHiddenOnlyButton = new SAM.UI.ChipToolStripButton();
+            this._DisplayEditedOnlyButton = new SAM.UI.ChipToolStripButton();
             this._MatchingStringLabel = new System.Windows.Forms.ToolStripLabel();
             this._MatchingStringTextBox = new System.Windows.Forms.ToolStripTextBox();
             this._OverviewBar = new System.Windows.Forms.Panel();
@@ -372,6 +374,8 @@ namespace SAM.Game
             this._DisplayLabel,
             this._DisplayLockedOnlyButton,
             this._DisplayUnlockedOnlyButton,
+            this._DisplayHiddenOnlyButton,
+            this._DisplayEditedOnlyButton,
             _ToolStripSeparator2,
             this._MatchingStringTextBox,
             this._MatchingStringLabel});
@@ -471,6 +475,24 @@ namespace SAM.Game
             this._DisplayUnlockedOnlyButton.Size = new System.Drawing.Size(80, 32);
             this._DisplayUnlockedOnlyButton.Text = "unlocked";
             this._DisplayUnlockedOnlyButton.Click += new System.EventHandler(this.OnDisplayUncheckedOnly);
+            //
+            // _DisplayHiddenOnlyButton
+            //
+            this._DisplayHiddenOnlyButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this._DisplayHiddenOnlyButton.Name = "_DisplayHiddenOnlyButton";
+            this._DisplayHiddenOnlyButton.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
+            this._DisplayHiddenOnlyButton.Size = new System.Drawing.Size(80, 32);
+            this._DisplayHiddenOnlyButton.Text = "hidden";
+            this._DisplayHiddenOnlyButton.Click += new System.EventHandler(this.OnDisplayHiddenOnly);
+            //
+            // _DisplayEditedOnlyButton
+            //
+            this._DisplayEditedOnlyButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this._DisplayEditedOnlyButton.Name = "_DisplayEditedOnlyButton";
+            this._DisplayEditedOnlyButton.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
+            this._DisplayEditedOnlyButton.Size = new System.Drawing.Size(80, 32);
+            this._DisplayEditedOnlyButton.Text = "edited";
+            this._DisplayEditedOnlyButton.Click += new System.EventHandler(this.OnDisplayEditedOnly);
             // 
             // _MatchingStringLabel
             // 
@@ -615,6 +637,8 @@ namespace SAM.Game
         private System.Windows.Forms.ToolStripLabel _DisplayLabel;
         private SAM.UI.ChipToolStripButton _DisplayLockedOnlyButton;
         private SAM.UI.ChipToolStripButton _DisplayUnlockedOnlyButton;
+        private SAM.UI.ChipToolStripButton _DisplayHiddenOnlyButton;
+        private SAM.UI.ChipToolStripButton _DisplayEditedOnlyButton;
         private System.Windows.Forms.ToolStripLabel _MatchingStringLabel;
         private System.Windows.Forms.ToolStripTextBox _MatchingStringTextBox;
         private System.Windows.Forms.Panel _OverviewBar;

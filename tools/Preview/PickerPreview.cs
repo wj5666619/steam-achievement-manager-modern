@@ -62,13 +62,14 @@ namespace SAM.Preview
                 Image = Glyphs.Create(Glyphs.Add, 16, Theme.TextDim),
                 Text = "Add Game",
             });
-            var chipNames = new[] { "All", "Pending", "Complete" };
+            var chipNames = new[] { "All", "Pending", "Complete", "Favorites only" };
+            var chipWidths = new[] { 86, 86, 86, 116 };
             for (int i = 0; i < chipNames.Length; i++)
             {
                 toolStrip.Items.Insert(4 + i, new ChipToolStripButton
                 {
                     AutoSize = false,
-                    Size = new Size(86, 32),
+                    Size = new Size(chipWidths[i], 32),
                     Checked = i == 0,
                     Text = chipNames[i],
                 });

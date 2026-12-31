@@ -76,6 +76,9 @@ namespace SAM.Picker
         /// <summary>8.18.0：排序方式。</summary>
         private GameSort _Sort = GameSort.Name;
 
+        /// <summary>8.23.0：是否只显示收藏的游戏。</summary>
+        private bool _FavoritesOnly;
+
         /// <summary>8.18.0：本地的成就进度快照（AppID → 条目），扫描前为空。</summary>
         private Dictionary<uint, SAM.UI.LibraryEntry> _Progress = new();
 
@@ -89,6 +92,13 @@ namespace SAM.Picker
         private ToolStripMenuItem _ProgressMenu;
         private ToolStripMenuItem _OwnerMenu;
         private ToolStripMenuItem _SortMenu;
+
+        /// <summary>8.23.0：工具条上「只看收藏」的常驻 Chip。</summary>
+        private SAM.UI.ChipToolStripButton _FavoriteChip;
+
+        /// <summary>8.23.0：磁贴右键菜单里的收藏切换项。</summary>
+        private ContextMenuStrip _PickerContextMenu;
+        private ToolStripMenuItem _FavoriteMenuItem;
 
         /// <summary>状态栏里「共 N 款」那段，选中详情拼在它后面。</summary>
         private string _CountsText;
@@ -148,6 +158,7 @@ namespace SAM.Picker
 
             this.BuildFilterMenus();
             this.BuildFilterChips();
+            this.BuildFavoriteControls();
 
             SAM.UI.Lang.Changed += this.OnLanguageChanged;
             this.ApplyLanguage();
@@ -156,6 +167,9 @@ namespace SAM.Picker
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
 
             this._GameListView.SelectedIndexChanged += (sender, e) => this.UpdateStatus();
+
+            this.KeyPreview = true;
+            this.KeyDown += this.OnFormKeyDown;
 
             // 记住上次窗口位置与尺寸，恢复时校验仍在可见屏幕内。
             this.Load += (sender, e) => SAM.UI.WindowBounds.TryRestore(this, SAM.UI.AppSettings.PickerBounds);
@@ -221,6 +235,11 @@ namespace SAM.Picker
                 foreach (var chip in this._ProgressChips)
                 {
                     chip.Text = ProgressText((ProgressFilter)chip.Tag);
+                }
+
+                if (this._FavoriteChip != null)
+                {
+                    this._FavoriteChip.Text = SAM.UI.Lang.T("picker.favoriteOnly");
                 }
             }
 
@@ -293,6 +312,105 @@ namespace SAM.Picker
             this._ProgressChips.Add(chip);
             int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
             this._PickerToolStrip.Items.Insert(insertAt, chip);
+        }
+
+        /// <summary>8.23.0：收藏 Chip（只看收藏）+ 磁贴右键收藏菜单。</summary>
+        private void BuildFavoriteControls()
+        {
+            this._FavoriteChip = new SAM.UI.ChipToolStripButton
+            {
+                Text = SAM.UI.Lang.T("picker.favoriteOnly"),
+                AutoSize = false,
+                Size = new Size(116, 32),
+                Checked = false,
+            };
+            this._FavoriteChip.Click += (sender, e) => this.ToggleFavoritesOnly();
+
+            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
+            this._PickerToolStrip.Items.Insert(insertAt, this._FavoriteChip);
+
+            this._FavoriteMenuItem = new ToolStripMenuItem();
+            this._FavoriteMenuItem.Click += (sender, e) => this.ToggleSelectedFavorite();
+
+            this._PickerContextMenu = new ContextMenuStrip();
+            this._PickerContextMenu.Items.Add(this._FavoriteMenuItem);
+            this._PickerContextMenu.Opening += (sender, e) => this.RefreshContextMenu();
+            this._GameListView.ContextMenuStrip = this._PickerContextMenu;
+        }
+
+        /// <summary>Ctrl+F 聚焦搜索框；Esc 清空搜索（与管理器一致）。</summary>
+        private void OnFormKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Control == true && e.KeyCode == Keys.F)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                this._SearchGameTextBox.Focus();
+                this._SearchGameTextBox.SelectAll();
+                return;
+            }
+
+            if (e.KeyCode == Keys.Escape && string.IsNullOrEmpty(this._SearchGameTextBox.Text) == false)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                this._SearchGameTextBox.Clear();
+                this.RefreshGames();
+            }
+        }
+
+        /// <summary>当前选中的游戏；没选中返回 null。</summary>
+        private GameInfo SelectedGame()        {
+            int index = this._GameListView.SelectedIndices.Count > 0 ? this._GameListView.SelectedIndices[0] : -1;
+            if (index < 0 || index >= this._FilteredGames.Count)
+            {
+                return null;
+            }
+
+            return this._FilteredGames[index];
+        }
+
+        /// <summary>切换「只看收藏」筛选。</summary>
+        private void ToggleFavoritesOnly()
+        {
+            this._FavoritesOnly = !this._FavoritesOnly;
+            this._FavoriteChip.Checked = this._FavoritesOnly;
+            this.RefreshGames();
+            this._SearchGameTextBox.Focus();
+        }
+
+        /// <summary>切换当前选中游戏的收藏状态，持久化后刷新列表。</summary>
+        private void ToggleSelectedFavorite()
+        {
+            GameInfo info = this.SelectedGame();
+            if (info == null)
+            {
+                return;
+            }
+
+            bool on = !info.Favorite;
+            if (SAM.UI.AppSettings.SetFavorite(info.Id, on) == true)
+            {
+                info.Favorite = on;
+                SAM.UI.AppSettings.Save();
+                this.RefreshGames();
+            }
+        }
+
+        /// <summary>右键菜单打开前按当前选中项刷新文案与勾选。</summary>
+        private void RefreshContextMenu()
+        {
+            GameInfo info = this.SelectedGame();
+            this._FavoriteMenuItem.Enabled = info != null;
+            if (info == null)
+            {
+                return;
+            }
+
+            this._FavoriteMenuItem.Checked = info.Favorite;
+            this._FavoriteMenuItem.Text = info.Favorite
+                ? SAM.UI.Lang.T("picker.favoriteOff")
+                : SAM.UI.Lang.T("picker.favoriteOn");
         }
 
         private static string ProgressText(ProgressFilter value) => value switch
@@ -579,7 +697,8 @@ namespace SAM.Picker
             foreach (var info in this._Games.Values)
             {
                 if (nameSearch != null &&
-                    info.Name.IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                    info.Name.IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    info.Id.ToString(CultureInfo.InvariantCulture).IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     continue;
                 }
@@ -598,6 +717,11 @@ namespace SAM.Picker
                 }
 
                 if (this.PassesProgress(info) == false)
+                {
+                    continue;
+                }
+
+                if (this._FavoritesOnly && info.Favorite == false)
                 {
                     continue;
                 }
@@ -648,65 +772,61 @@ namespace SAM.Picker
             };
         }
 
-        /// <summary>8.18.0：排序。进度/时间未知的条目一律沉到最后，用名字兜底。</summary>
+        /// <summary>8.18.0：排序。进度/时间未知的条目一律沉到最后，用名字兜底；8.23.0：收藏始终置顶。</summary>
         private void SortGames()
         {
             Comparison<GameInfo> byName = (a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
 
-            switch (this._Sort)
+            Comparison<GameInfo> inner = this._Sort switch
             {
-                case GameSort.Remaining:
-                    this._FilteredGames.Sort((a, b) =>
+                GameSort.Remaining => (a, b) =>
+                {
+                    if (a.Remaining != b.Remaining)
                     {
-                        if (a.Remaining != b.Remaining)
-                        {
-                            return a.Remaining.CompareTo(b.Remaining);
-                        }
+                        return a.Remaining.CompareTo(b.Remaining);
+                    }
 
-                        return byName(a, b);
-                    });
-                    break;
-
-                case GameSort.Completion:
-                    this._FilteredGames.Sort((a, b) =>
+                    return byName(a, b);
+                },
+                GameSort.Completion => (a, b) =>
+                {
+                    if (a.Completion != b.Completion)
                     {
-                        if (a.Completion != b.Completion)
-                        {
-                            return b.Completion.CompareTo(a.Completion);
-                        }
+                        return b.Completion.CompareTo(a.Completion);
+                    }
 
-                        return byName(a, b);
-                    });
-                    break;
-
-                case GameSort.Recent:
-                    this._FilteredGames.Sort((a, b) =>
+                    return byName(a, b);
+                },
+                GameSort.Recent => (a, b) =>
+                {
+                    if (a.LastPlayed != b.LastPlayed)
                     {
-                        if (a.LastPlayed != b.LastPlayed)
-                        {
-                            return b.LastPlayed.CompareTo(a.LastPlayed);
-                        }
+                        return b.LastPlayed.CompareTo(a.LastPlayed);
+                    }
 
-                        return byName(a, b);
-                    });
-                    break;
-
-                case GameSort.Playtime:
-                    this._FilteredGames.Sort((a, b) =>
+                    return byName(a, b);
+                },
+                GameSort.Playtime => (a, b) =>
+                {
+                    if (a.PlayMinutes != b.PlayMinutes)
                     {
-                        if (a.PlayMinutes != b.PlayMinutes)
-                        {
-                            return b.PlayMinutes.CompareTo(a.PlayMinutes);
-                        }
+                        return b.PlayMinutes.CompareTo(a.PlayMinutes);
+                    }
 
-                        return byName(a, b);
-                    });
-                    break;
+                    return byName(a, b);
+                },
+                _ => byName,
+            };
 
-                default:
-                    this._FilteredGames.Sort(byName);
-                    break;
-            }
+            this._FilteredGames.Sort((a, b) =>
+            {
+                if (a.Favorite != b.Favorite)
+                {
+                    return a.Favorite ? -1 : 1;
+                }
+
+                return inner(a, b);
+            });
         }
 
         /// <summary>8.18.0：状态栏 = 「共 N 款（其中共享 M 款）」+ 选中这行的进度/时长。</summary>
@@ -791,7 +911,7 @@ namespace SAM.Picker
         /// <summary>8.18.0：磁贴文字。「差 N」只在「就差一点」视图里加，平时保持名字干净。</summary>
         private string RowText(GameInfo info)
         {
-            string text = info.Name;
+            string text = info.Favorite ? "★ " + info.Name : info.Name;
 
             if (this._ProgressFilter == ProgressFilter.Nearly && info.Total > 0)
             {
@@ -1139,6 +1259,7 @@ namespace SAM.Picker
             GameInfo info = new(id, type);
             info.Name = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
             info.Shared = this._Ownership != null && this._Ownership.IsShared(id);
+            info.Favorite = SAM.UI.AppSettings.IsFavorite(id);
 
             if (this._Progress.TryGetValue(id, out SAM.UI.LibraryEntry entry) == true)
             {

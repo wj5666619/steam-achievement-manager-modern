@@ -202,6 +202,8 @@ namespace SAM.Game
             this._DisplayLabel.Text = Lang.T("manager.show");
             this._DisplayLockedOnlyButton.Text = Lang.T("manager.locked");
             this._DisplayUnlockedOnlyButton.Text = Lang.T("manager.unlocked");
+            this._DisplayHiddenOnlyButton.Text = Lang.T("manager.hidden");
+            this._DisplayEditedOnlyButton.Text = Lang.T("manager.edited");
             this._MatchingStringLabel.Text = Lang.T("manager.filter");
             this._MatchingStringTextBox.ToolTipText = Lang.T("manager.tipFilter");
 
@@ -830,9 +832,12 @@ namespace SAM.Game
 
             this._OverviewAllTotal = 0;
             this._OverviewAllUnlocked = 0;
+            this._PendingChangeCount = 0;
 
             bool wantLocked = this._DisplayLockedOnlyButton.Checked == true;
             bool wantUnlocked = this._DisplayUnlockedOnlyButton.Checked == true;
+            bool wantHidden = this._DisplayHiddenOnlyButton.Checked == true;
+            bool wantEdited = this._DisplayEditedOnlyButton.Checked == true;
 
             // 稀有度先只用磁盘缓存（纯文件读，不联网），这样列表能立刻出来；
             // 需要刷新时由 StartRarityLoading 在后台补一次网络请求。
@@ -865,11 +870,22 @@ namespace SAM.Game
                     this._OverviewAllUnlocked++;
                 }
 
-                bool wanted = (wantLocked == false && wantUnlocked == false) || isAchieved switch
+                bool hasDraft = this._PendingAchievementChecks.TryGetValue(def.Id, out bool draft);
+                bool pendingChange = hasDraft && draft != isAchieved;
+                if (pendingChange == true)
                 {
-                    true => wantUnlocked,
-                    false => wantLocked,
-                };
+                    this._PendingChangeCount++;
+                }
+
+                bool wanted = wantEdited
+                    ? pendingChange
+                    : wantHidden
+                        ? def.IsHidden
+                        : (wantLocked == false && wantUnlocked == false) || isAchieved switch
+                        {
+                            true => wantUnlocked,
+                            false => wantLocked,
+                        };
                 if (wanted == false)
                 {
                     continue;
@@ -878,7 +894,8 @@ namespace SAM.Game
                 if (textSearch != null)
                 {
                     if (def.Name.IndexOf(textSearch, StringComparison.OrdinalIgnoreCase) < 0 &&
-                        def.Description.IndexOf(textSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                        def.Description.IndexOf(textSearch, StringComparison.OrdinalIgnoreCase) < 0 &&
+                        def.Id.IndexOf(textSearch, StringComparison.OrdinalIgnoreCase) < 0)
                     {
                         continue;
                     }
@@ -896,6 +913,7 @@ namespace SAM.Game
                     Permission = def.Permission,
                     Name = def.Name,
                     Description = def.Description,
+                    IsHidden = def.IsHidden,
                 };
 
                 // 有待提交的修改时以本地修改为准，避免切换筛选/刷新后改动丢失
@@ -903,19 +921,22 @@ namespace SAM.Game
                     ? pending
                     : isAchieved;
 
+                // 本地草稿与 Steam 当前态不一致 = 还没提交的变更，标题前挂箭头标出
+                string pendingMark = pendingChange ? (draft ? "▲ " : "▽ ") : "";
+
                 ListViewItem item = new()
                 {
                     Checked = isChecked,
                     Tag = info,
-                    Text = info.Name,
+                    Text = pendingMark + info.Name,
                     BackColor = (def.Permission & 3) == 0 ? Color.Black : Color.FromArgb(64, 0, 0),
                 };
 
                 info.Item = item;
 
-                if (item.Text.StartsWith("#", StringComparison.InvariantCulture) == true)
+                if (info.Name.StartsWith("#", StringComparison.InvariantCulture) == true)
                 {
-                    item.Text = info.Id;
+                    item.Text = pendingMark + info.Id;
                     item.SubItems.Add("");
                 }
                 else
@@ -1239,6 +1260,9 @@ namespace SAM.Game
                 : Lang.T("manager.bulkSummaryPlain", title, checkedCount);
             this._BulkStatusLabel.Visible = true;
 
+            this.RecountPending();
+            this.UpdateOverview();
+
             return changed;
         }
 
@@ -1270,6 +1294,31 @@ namespace SAM.Game
             return count;
         }
 
+        /// <summary>全量重算待提交成就数（批量勾选 / 提交后调用），不重建列表。</summary>
+        private void RecountPending()
+        {
+            int n = 0;
+            foreach (var def in this._AchievementDefinitions)
+            {
+                if (string.IsNullOrEmpty(def.Id) == true)
+                {
+                    continue;
+                }
+
+                if (this._SteamClient.SteamUserStats.GetAchievementAndUnlockTime(def.Id, out bool achieved, out uint unlockStamp) == false)
+                {
+                    continue;
+                }
+
+                if (this._PendingAchievementChecks.TryGetValue(def.Id, out bool draft) && draft != achieved)
+                {
+                    n++;
+                }
+            }
+
+            this._PendingChangeCount = n;
+        }
+
         /// <summary>横幅完成度概览：全量已解锁 / 总数（百分比）+ 统计数。</summary>
         private void UpdateOverview()
         {
@@ -1289,13 +1338,22 @@ namespace SAM.Game
 
             int percent = (int)Math.Round(100.0 * unlocked / total);
             this._OverviewPercent = percent;
-            this._OverviewSub.Text = Lang.T("manager.overviewSub", unlocked, total, percent, statCount);
+            string sub = Lang.T("manager.overviewSub", unlocked, total, percent, statCount);
+            if (this._PendingChangeCount > 0)
+            {
+                sub += "  ·  " + Lang.T("manager.overviewPending", this._PendingChangeCount);
+            }
+
+            this._OverviewSub.Text = sub;
             this._OverviewMeter.Invalidate();
         }
 
         private int _OverviewPercent;
         private int _OverviewAllUnlocked;
         private int _OverviewAllTotal;
+
+        /// <summary>本次列表构建时，本地草稿与 Steam 当前态不一致的成就数（不受筛选影响）。</summary>
+        private int _PendingChangeCount;
 
         /// <summary>横幅右侧完成度进度条：底槽 + 主题色填充 + 百分比文字。</summary>
         private void OnOverviewMeterPaint(object sender, PaintEventArgs e)
@@ -1347,6 +1405,20 @@ namespace SAM.Game
                     this._MatchingStringTextBox.Focus();
                     this._MatchingStringTextBox.SelectAll();
                     return true;
+                case Keys.Control | Keys.D1:
+                    this._MainTabControl.SelectedTab = this._AchievementsTabPage;
+                    return true;
+                case Keys.Control | Keys.D2:
+                    this._MainTabControl.SelectedTab = this._StatisticsTabPage;
+                    return true;
+                case Keys.Escape:
+                    if (string.IsNullOrEmpty(this._MatchingStringTextBox.Text) == false)
+                    {
+                        this._MatchingStringTextBox.Clear();
+                        this.GetAchievements();
+                        return true;
+                    }
+                    break;
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
@@ -1388,6 +1460,8 @@ namespace SAM.Game
             // 已成功写入 Steam：回读一遍，核对期望解锁的条目是否真的落库；被静默拒绝的单独计数，不假装成功。
             Dictionary<string, bool> expected = new(this._PendingAchievementChecks);
             this._PendingAchievementChecks.Clear();
+            this._PendingChangeCount = 0;
+            this.UpdateOverview();
 
             int rejected = this.ReconcileAfterStore(expected);
 
@@ -1698,7 +1772,14 @@ namespace SAM.Game
             }
 
             // 记下待提交状态，切换筛选或刷新图标后仍然保留
-            this._PendingAchievementChecks[info.Id] = e.NewValue == CheckState.Checked;
+            bool oldDraft = this._PendingAchievementChecks.TryGetValue(info.Id, out bool oldD) && oldD;
+            bool wasPending = oldDraft != info.IsAchieved;
+            bool draft = e.NewValue == CheckState.Checked;
+            this._PendingAchievementChecks[info.Id] = draft;
+            bool nowPending = draft != info.IsAchieved;
+
+            this._PendingChangeCount += (nowPending ? 1 : 0) - (wasPending ? 1 : 0);
+            this.UpdateOverview();
         }
 
         private void OnDisplayUncheckedOnly(object sender, EventArgs e)
@@ -1706,6 +1787,8 @@ namespace SAM.Game
             if ((sender as ToolStripButton).Checked == true)
             {
                 this._DisplayLockedOnlyButton.Checked = false;
+                this._DisplayHiddenOnlyButton.Checked = false;
+                this._DisplayEditedOnlyButton.Checked = false;
             }
 
             this.GetAchievements();
@@ -1716,6 +1799,32 @@ namespace SAM.Game
             if ((sender as ToolStripButton).Checked == true)
             {
                 this._DisplayUnlockedOnlyButton.Checked = false;
+                this._DisplayHiddenOnlyButton.Checked = false;
+                this._DisplayEditedOnlyButton.Checked = false;
+            }
+
+            this.GetAchievements();
+        }
+
+        private void OnDisplayHiddenOnly(object sender, EventArgs e)
+        {
+            if ((sender as ToolStripButton).Checked == true)
+            {
+                this._DisplayLockedOnlyButton.Checked = false;
+                this._DisplayUnlockedOnlyButton.Checked = false;
+                this._DisplayEditedOnlyButton.Checked = false;
+            }
+
+            this.GetAchievements();
+        }
+
+        private void OnDisplayEditedOnly(object sender, EventArgs e)
+        {
+            if ((sender as ToolStripButton).Checked == true)
+            {
+                this._DisplayLockedOnlyButton.Checked = false;
+                this._DisplayUnlockedOnlyButton.Checked = false;
+                this._DisplayHiddenOnlyButton.Checked = false;
             }
 
             this.GetAchievements();

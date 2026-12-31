@@ -99,7 +99,7 @@ namespace SAM.Preview
                 Font = Theme.FontSmall,
                 Location = new Point(16, 34),
                 Size = new Size(620, 18),
-                Text = "Achievements 3/12 (25%) · Stats 9",
+                Text = "Achievements 3/12 (25%) · Stats 9 · 3 pending",
             };
             var meter = new Panel { Dock = DockStyle.Right, Width = 200, BackColor = Color.Transparent };
             meter.Paint += (s, ev) =>
@@ -190,6 +190,8 @@ namespace SAM.Preview
             });
             toolStrip.Items.Add(Chip("locked", 68, false));
             toolStrip.Items.Add(Chip("unlocked", 80, false));
+            toolStrip.Items.Add(Chip("hidden", 80, false));
+            toolStrip.Items.Add(Chip("edited", 80, false));
             toolStrip.Items.Add(new ToolStripSeparator { Margin = new Padding(6, 10, 6, 10) });
             toolStrip.Items.Add(new ToolStripTextBox
             {

@@ -53,6 +53,9 @@ namespace SAM.Picker
         /// <summary>还差几项就 100%；进度未知时返回 int.MaxValue，排序自然沉到底。</summary>
         public int Remaining => this.Total <= 0 ? int.MaxValue : Math.Max(0, this.Total - this.Unlocked);
 
+        /// <summary>8.23.0：用户星标收藏，排序置顶。</summary>
+        public bool Favorite;
+
         /// <summary>完成度百分比；进度未知时 -1。</summary>
         public double Completion => this.Total <= 0 ? -1 : (100.0 * this.Unlocked) / this.Total;
 

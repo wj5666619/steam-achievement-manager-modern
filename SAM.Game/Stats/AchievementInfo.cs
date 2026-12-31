@@ -42,6 +42,9 @@ namespace SAM.Game.Stats
         /// <summary>提交后回读仍未解锁：Steam 静默拒绝了这条（受保护 / 不允许写）。仅备查标记。</summary>
         public bool RejectedAfterStore;
 
+        /// <summary>8.23.0：该成就是否为隐藏成就（schema 的 hidden 标志）。</summary>
+        public bool IsHidden;
+
         public ListViewItem Item;
 
         #region public int ImageIndex;
