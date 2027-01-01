@@ -122,6 +122,8 @@ namespace SAM.Game
             this._SteamClient = client;
 
             this._OverviewMeter.Paint += this.OnOverviewMeterPaint;
+            this._OverviewBar.SizeChanged += this.OnOverviewBarResize;
+            this.OnOverviewBarResize(this._OverviewBar, EventArgs.Empty);
 
             this._GameName = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
             this._GameSuffix = " | " + (this._GameName ?? this._GameId.ToString(CultureInfo.InvariantCulture));
@@ -1405,6 +1407,15 @@ namespace SAM.Game
 
             this._OverviewSub.Text = sub;
             this._OverviewMeter.Invalidate();
+        }
+
+        /// <summary>横幅文字随窗口宽度自适应，避免标题 / 说明文字压到右侧进度条。</summary>
+        private void OnOverviewBarResize(object sender, EventArgs e)
+        {
+            int available = this._OverviewBar.ClientSize.Width - this._OverviewMeter.Width - 48;
+            int width = Math.Max(120, available);
+            this._OverviewTitle.Width = width;
+            this._OverviewSub.Width = width;
         }
 
         private int _OverviewPercent;

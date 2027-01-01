@@ -103,7 +103,7 @@ namespace SAM.Game
             // _OverviewBar
             //
             this._OverviewBar.Dock = System.Windows.Forms.DockStyle.Top;
-            this._OverviewBar.Height = 58;
+            this._OverviewBar.Height = 64;
             this._OverviewBar.BackColor = SAM.UI.Theme.Surface;
             this._OverviewBar.Padding = new System.Windows.Forms.Padding(16, 10, 16, 10);
             this._OverviewBar.Controls.Add(this._OverviewTitle);
@@ -116,7 +116,7 @@ namespace SAM.Game
             this._OverviewTitle.BackColor = System.Drawing.Color.Transparent;
             this._OverviewTitle.ForeColor = SAM.UI.Theme.Text;
             this._OverviewTitle.Font = SAM.UI.Theme.FontStrong;
-            this._OverviewTitle.Location = new System.Drawing.Point(16, 10);
+            this._OverviewTitle.Location = new System.Drawing.Point(16, 11);
             this._OverviewTitle.Size = new System.Drawing.Size(620, 24);
             this._OverviewTitle.Text = "";
             //
@@ -126,14 +126,14 @@ namespace SAM.Game
             this._OverviewSub.BackColor = System.Drawing.Color.Transparent;
             this._OverviewSub.ForeColor = SAM.UI.Theme.TextDim;
             this._OverviewSub.Font = SAM.UI.Theme.FontSmall;
-            this._OverviewSub.Location = new System.Drawing.Point(16, 34);
+            this._OverviewSub.Location = new System.Drawing.Point(16, 37);
             this._OverviewSub.Size = new System.Drawing.Size(620, 18);
             this._OverviewSub.Text = "";
             //
             // _OverviewMeter
             //
             this._OverviewMeter.Dock = System.Windows.Forms.DockStyle.Right;
-            this._OverviewMeter.Width = 200;
+            this._OverviewMeter.Width = 210;
             this._OverviewMeter.BackColor = System.Drawing.Color.Transparent;
             //
             // _MainToolStrip
@@ -550,6 +550,10 @@ namespace SAM.Game
             this._StatisticsDataGridView.Location = new System.Drawing.Point(16, 14);
             this._StatisticsDataGridView.Name = "_StatisticsDataGridView";
             this._StatisticsDataGridView.RowHeadersVisible = false;
+            this._StatisticsDataGridView.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this._StatisticsDataGridView.MultiSelect = false;
+            this._StatisticsDataGridView.ColumnHeadersHeight = 42;
+            this._StatisticsDataGridView.RowTemplate.Height = 38;
             this._StatisticsDataGridView.Size = new System.Drawing.Size(1000, 484);
             this._StatisticsDataGridView.TabIndex = 0;
             this._StatisticsDataGridView.CellEndEdit += new System.Windows.Forms.DataGridViewCellEventHandler(this.OnStatCellEndEdit);
@@ -565,7 +569,7 @@ namespace SAM.Game
             this._EnableStatsEditingCheckBox.Location = new System.Drawing.Point(16, 498);
             this._EnableStatsEditingCheckBox.Name = "_EnableStatsEditingCheckBox";
             this._EnableStatsEditingCheckBox.Padding = new System.Windows.Forms.Padding(2, 0, 0, 0);
-            this._EnableStatsEditingCheckBox.Size = new System.Drawing.Size(1000, 38);
+            this._EnableStatsEditingCheckBox.Size = new System.Drawing.Size(1000, 44);
             this._EnableStatsEditingCheckBox.TabIndex = 1;
             this._EnableStatsEditingCheckBox.Text = "I understand by modifying the values of stats, I may screw things up and can't blame anyone but myself.";
             this._EnableStatsEditingCheckBox.UseVisualStyleBackColor = false;
@@ -576,7 +580,7 @@ namespace SAM.Game
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = SAM.UI.Theme.Window;
-            this.ClientSize = new System.Drawing.Size(1040, 680);
+            this.ClientSize = new System.Drawing.Size(1180, 760);
             this.Controls.Add(this._MainTabControl);
             this.Controls.Add(this._MainStatusStrip);
             this.Controls.Add(this._OverviewBar);

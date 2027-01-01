@@ -103,6 +103,9 @@ namespace SAM.Picker
         /// <summary>8.24.0：true 为卡片磁贴，false 为紧凑列表；启动时恢复上次选择。</summary>
         private bool _CardView = SAM.UI.AppSettings.PickerCardsView;
 
+        /// <summary>当前悬停的磁贴索引；仅用于卡片视图的轻量 hover 高亮。</summary>
+        private int _HoveredIndex = -1;
+
         /// <summary>8.23.0：磁贴右键菜单里的收藏切换项。</summary>
         private ContextMenuStrip _PickerContextMenu;
         private ToolStripMenuItem _FavoriteMenuItem;
@@ -136,6 +139,8 @@ namespace SAM.Picker
             Playtime,
         }
 
+        private readonly SAM.UI.ThemedToolStrip _PickerFilterToolStrip;
+
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
         public GamePicker(API.Client client)
@@ -148,6 +153,21 @@ namespace SAM.Picker
             this._CoverCancellation = new();
 
             this.InitializeComponent();
+
+            // 将快速筛选与视图切换独立成第二行，避免搜索 / AppID / Chip 在窄窗口里互相挤压。
+            this._PickerFilterToolStrip = new SAM.UI.ThemedToolStrip
+            {
+                Dock = DockStyle.Top,
+                Height = 50,
+            };
+            this.Controls.Add(this._PickerFilterToolStrip);
+            this.Controls.SetChildIndex(this._PickerToolStrip, 0);
+            this.Controls.SetChildIndex(this._PickerFilterToolStrip, 1);
+
+            // 8.25.0：卡片视图使用更宽松的封面卡片画布；封面原始比例不变。
+            this._GameListView.TileSize = new Size(
+                SAM.UI.Theme.Scale(this._GameListView, 258),
+                SAM.UI.Theme.Scale(this._GameListView, 166));
 
             Bitmap blank = new(this._LogoImageList.ImageSize.Width, this._LogoImageList.ImageSize.Height);
             using (var g = Graphics.FromImage(blank))
@@ -190,6 +210,23 @@ namespace SAM.Picker
             // 滚动 / 改尺寸时补排队看得见的封面，不再一次性下载全部
             this._GameListView.Scroll += (sender, e) => this.PumpVisibleCovers();
             this._GameListView.Resize += (sender, e) => this.PumpVisibleCovers();
+            this._GameListView.MouseMove += (sender, e) =>
+            {
+                int index = this._GameListView.GetItemAt(e.X, e.Y)?.Index ?? -1;
+                if (index != this._HoveredIndex)
+                {
+                    this._HoveredIndex = index;
+                    if (this._CardView) this._GameListView.Invalidate();
+                }
+            };
+            this._GameListView.MouseLeave += (sender, e) =>
+            {
+                if (this._HoveredIndex != -1)
+                {
+                    this._HoveredIndex = -1;
+                    if (this._CardView) this._GameListView.Invalidate();
+                }
+            };
 
             SAM.UI.Perf.Mark("picker:start");
             this.AddGames();
@@ -332,8 +369,7 @@ namespace SAM.Picker
             chip.Click += (sender, e) => this.SetProgressFilter(value);
 
             this._ProgressChips.Add(chip);
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, chip);
+            this._PickerFilterToolStrip.Items.Add(chip);
         }
 
         /// <summary>8.23.0：收藏 Chip（只看收藏）+ 磁贴右键收藏菜单。</summary>
@@ -348,8 +384,7 @@ namespace SAM.Picker
             };
             this._FavoriteChip.Click += (sender, e) => this.ToggleFavoritesOnly();
 
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, this._FavoriteChip);
+            this._PickerFilterToolStrip.Items.Add(this._FavoriteChip);
 
             this._FavoriteMenuItem = new ToolStripMenuItem();
             this._FavoriteMenuItem.Click += (sender, e) => this.ToggleSelectedFavorite();
@@ -385,9 +420,12 @@ namespace SAM.Picker
             };
             this._ListViewChip.Click += (sender, e) => this.SetCardView(false);
 
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, this._ListViewChip);
-            this._PickerToolStrip.Items.Insert(insertAt, this._CardsViewChip);
+            this._PickerFilterToolStrip.Items.Add(new ToolStripSeparator
+            {
+                Margin = new Padding(8, 12, 8, 12),
+            });
+            this._PickerFilterToolStrip.Items.Add(this._CardsViewChip);
+            this._PickerFilterToolStrip.Items.Add(this._ListViewChip);
 
             this.EnsureDetailsColumns();
             this.ApplyViewMode();
@@ -1586,10 +1624,9 @@ namespace SAM.Picker
 
         private void OnGameListViewDrawItem(object sender, DrawListViewItemEventArgs e)
         {
-            e.DrawDefault = true;
-
             if (e.Item.Bounds.IntersectsWith(this._GameListView.ClientRectangle) == false)
             {
+                e.DrawDefault = true;
                 return;
             }
 
@@ -1598,6 +1635,110 @@ namespace SAM.Picker
             {
                 this.EnsureCover(info);
             }
+
+            // 紧凑列表继续使用系统列绘制；卡片视图改为真正的封面卡片，
+            // 避免原生 Tile 把窄胶囊图和文字挤成一块。
+            if (!this._CardView)
+            {
+                e.DrawDefault = true;
+                return;
+            }
+
+            e.DrawDefault = false;
+            var graphics = e.Graphics;
+            var bounds = e.Bounds;
+            int pad = SAM.UI.Theme.Scale(this._GameListView, 7);
+            int radius = SAM.UI.Theme.Scale(this._GameListView, 9);
+            var card = Rectangle.Inflate(bounds, -pad, -pad);
+            if (card.Width <= 0 || card.Height <= 0)
+            {
+                return;
+            }
+
+            bool selected = e.Item.Selected;
+            bool hovered = e.ItemIndex == this._HoveredIndex;
+            Color fill = selected ? SAM.UI.Theme.RowSelected
+                : hovered ? SAM.UI.Theme.RowHover
+                : SAM.UI.Theme.SurfaceAlt;
+            Color stroke = selected ? SAM.UI.Theme.Accent
+                : hovered ? SAM.UI.Theme.BorderStrong
+                : SAM.UI.Theme.Border;
+
+            SAM.UI.Theme.FillRounded(graphics, card, radius, fill);
+
+            int inner = SAM.UI.Theme.Scale(this._GameListView, 8);
+            int coverHeight = SAM.UI.Theme.Scale(this._GameListView, 88);
+            var cover = new Rectangle(
+                card.Left + inner,
+                card.Top + inner,
+                card.Width - inner * 2,
+                Math.Min(coverHeight, Math.Max(1, card.Height - inner * 2)));
+
+            if (info.ImageIndex >= 0 && info.ImageIndex < this._LogoImageList.Images.Count)
+            {
+                graphics.DrawImage(this._LogoImageList.Images[info.ImageIndex], cover);
+            }
+            else
+            {
+                using (var brush = new SolidBrush(SAM.UI.Theme.Surface))
+                {
+                    graphics.FillRectangle(brush, cover);
+                }
+            }
+
+            int textTop = cover.Bottom + SAM.UI.Theme.Scale(this._GameListView, 5);
+            int nameHeight = SAM.UI.Theme.Scale(this._GameListView, 18);
+            string name = this.ListTitleText(info);
+            TextRenderer.DrawText(
+                graphics,
+                name,
+                SAM.UI.Theme.FontStrong,
+                new Rectangle(card.Left + inner, textTop, card.Width - inner * 2, nameHeight),
+                SAM.UI.Theme.Text,
+                TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+
+            if (info.Total > 0)
+            {
+                int percent = (int)Math.Round(100.0 * info.Unlocked / info.Total);
+                string progressText = $"{info.Unlocked}/{info.Total}  ·  {percent}%";
+                int progressTop = textTop + nameHeight;
+                int progressHeight = SAM.UI.Theme.Scale(this._GameListView, 13);
+                TextRenderer.DrawText(
+                    graphics,
+                    progressText,
+                    SAM.UI.Theme.FontSmall,
+                    new Rectangle(card.Left + inner, progressTop, card.Width - inner * 2, progressHeight),
+                    SAM.UI.Theme.TextDim,
+                    TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+
+                int barHeight = SAM.UI.Theme.Scale(this._GameListView, 3);
+                int barTop = card.Bottom - inner - barHeight;
+                var bar = new Rectangle(card.Left + inner, barTop, card.Width - inner * 2, barHeight);
+                using (var track = new SolidBrush(SAM.UI.Theme.Field))
+                using (var value = new SolidBrush(SAM.UI.Theme.Accent))
+                {
+                    graphics.FillRectangle(track, bar);
+                    double fillRatio = Math.Clamp(percent, 0, 100) / 100.0;
+                    int fillWidth = (int)Math.Round(bar.Width * fillRatio);
+                    if (fillWidth > 0)
+                    {
+                        graphics.FillRectangle(value, new Rectangle(bar.Left, bar.Top, fillWidth, bar.Height));
+                    }
+                }
+            }
+            else
+            {
+                int progressTop = textTop + nameHeight;
+                TextRenderer.DrawText(
+                    graphics,
+                    SAM.UI.Lang.T("picker.selectedUnknown"),
+                    SAM.UI.Theme.FontSmall,
+                    new Rectangle(card.Left + inner, progressTop, card.Width - inner * 2, SAM.UI.Theme.Scale(this._GameListView, 13)),
+                    SAM.UI.Theme.TextMuted,
+                    TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            }
+
+            SAM.UI.Theme.DrawRounded(graphics, card, radius, stroke, selected ? 1.6f : 1f);
         }
     }
 }
