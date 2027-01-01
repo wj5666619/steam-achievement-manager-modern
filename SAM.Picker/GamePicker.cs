@@ -155,7 +155,7 @@ namespace SAM.Picker
             // 8.25.0：卡片视图使用更宽松的封面卡片画布；封面原始比例不变。
             this._GameListView.TileSize = new Size(
                 SAM.UI.Theme.Scale(this._GameListView, 258),
-                SAM.UI.Theme.Scale(this._GameListView, 150));
+                SAM.UI.Theme.Scale(this._GameListView, 166));
 
             Bitmap blank = new(this._LogoImageList.ImageSize.Width, this._LogoImageList.ImageSize.Height);
             using (var g = Graphics.FromImage(blank))
@@ -197,11 +197,7 @@ namespace SAM.Picker
 
             // 滚动 / 改尺寸时补排队看得见的封面，不再一次性下载全部
             this._GameListView.Scroll += (sender, e) => this.PumpVisibleCovers();
-            this._GameListView.Resize += (sender, e) =>
-            {
-                this.FillLastColumn();
-                this.PumpVisibleCovers();
-            };
+            this._GameListView.Resize += (sender, e) => this.PumpVisibleCovers();
             this._GameListView.MouseMove += (sender, e) =>
             {
                 int index = this._GameListView.GetItemAt(e.X, e.Y)?.Index ?? -1;
