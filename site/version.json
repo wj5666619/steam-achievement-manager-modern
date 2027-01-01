@@ -3,8 +3,8 @@
   "tag": "v8.24.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
   "notes": "8.24.0：管理器成就列表右键菜单（复制 API key/名称/描述/AppID、打开商店页、复制列表为文本）；永久黑名单，批量与挂机跳过拉黑游戏并可右键加回；解锁节奏可调（基础间隔 + 随机抖动，默认 0 不等待）；五语言键量一致。",
-  "sha256": "537d9f330b86dfd4d799730958b09defc8dc425862cf7e7a4472c142baab285c",
-  "bytes": 25610920,
+  "sha256": "2ef561d0fc6fa65ab517bb46d7fe78744c9b4d6585588bb036147b24142b7d12",
+  "bytes": 25617662,
   "downloads": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86.zip",
@@ -12,8 +12,8 @@
     "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86.zip",
     "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86.zip"
   ],
-  "sha256Lite": "afcc7b5785110814c443e88ea4da60fd68b56e9038c1a56bd3beb60b1b37ecad",
-  "bytesLite": 814099,
+  "sha256Lite": "ed8f557266840fb0d92dcb510e074798dcf93f7c6550ba49afb01f040e8520c9",
+  "bytesLite": 821217,
   "downloadsLite": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86-fd.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.24.0/SAM-Modern-8.24.0-win-x86-fd.zip",
