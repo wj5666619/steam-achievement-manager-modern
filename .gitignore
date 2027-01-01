@@ -392,7 +392,9 @@ FodyWeavers.xsd
 
 # 发布产物（zip 由 CI / upload_github.ps1 上传到 Release，不进仓库）
 发布/
+/dist/
 /dist-fd/
+/dist-test/
 /packaging/**/bin/
 
 # 覆盖率产物（dotnet test --collect），不入库
