@@ -272,14 +272,14 @@ namespace SAM.Picker
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = SAM.UI.Theme.Window;
-            this.ClientSize = new System.Drawing.Size(1200, 760);
+            this.ClientSize = new System.Drawing.Size(1080, 610);
             this.Controls.Add(this._GameListView);
             this.Controls.Add(this._PickerStatusStrip);
             this.Controls.Add(this._PickerToolStrip);
             this.Font = SAM.UI.Theme.FontBase;
             this.ForeColor = SAM.UI.Theme.Text;
             this.Icon = SAM.UI.Theme.PickerIcon;
-            this.MinimumSize = new System.Drawing.Size(900, 560);
+            this.MinimumSize = new System.Drawing.Size(820, 420);
             this.Name = "GamePicker";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Steam Achievement Manager " + SAM.UI.Theme.TitleVersion + " | Pick a game... Any game...";
