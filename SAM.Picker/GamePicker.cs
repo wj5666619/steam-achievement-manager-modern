@@ -139,6 +139,8 @@ namespace SAM.Picker
             Playtime,
         }
 
+        private SAM.UI.ThemedToolStrip _PickerFilterToolStrip;
+
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
         public GamePicker(API.Client client)
@@ -151,6 +153,16 @@ namespace SAM.Picker
             this._CoverCancellation = new();
 
             this.InitializeComponent();
+
+            // 将快速筛选与视图切换独立成第二行，避免搜索 / AppID / Chip 在窄窗口里互相挤压。
+            this._PickerFilterToolStrip = new SAM.UI.ThemedToolStrip
+            {
+                Dock = DockStyle.Top,
+                Height = 50,
+            };
+            this.Controls.Add(this._PickerFilterToolStrip);
+            this.Controls.SetChildIndex(this._PickerToolStrip, 0);
+            this.Controls.SetChildIndex(this._PickerFilterToolStrip, 1);
 
             // 8.25.0：卡片视图使用更宽松的封面卡片画布；封面原始比例不变。
             this._GameListView.TileSize = new Size(
@@ -357,8 +369,7 @@ namespace SAM.Picker
             chip.Click += (sender, e) => this.SetProgressFilter(value);
 
             this._ProgressChips.Add(chip);
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, chip);
+            this._PickerFilterToolStrip.Items.Add(chip);
         }
 
         /// <summary>8.23.0：收藏 Chip（只看收藏）+ 磁贴右键收藏菜单。</summary>
@@ -373,8 +384,7 @@ namespace SAM.Picker
             };
             this._FavoriteChip.Click += (sender, e) => this.ToggleFavoritesOnly();
 
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, this._FavoriteChip);
+            this._PickerFilterToolStrip.Items.Add(this._FavoriteChip);
 
             this._FavoriteMenuItem = new ToolStripMenuItem();
             this._FavoriteMenuItem.Click += (sender, e) => this.ToggleSelectedFavorite();
@@ -410,9 +420,12 @@ namespace SAM.Picker
             };
             this._ListViewChip.Click += (sender, e) => this.SetCardView(false);
 
-            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
-            this._PickerToolStrip.Items.Insert(insertAt, this._ListViewChip);
-            this._PickerToolStrip.Items.Insert(insertAt, this._CardsViewChip);
+            this._PickerFilterToolStrip.Items.Add(new ToolStripSeparator
+            {
+                Margin = new Padding(8, 12, 8, 12),
+            });
+            this._PickerFilterToolStrip.Items.Add(this._CardsViewChip);
+            this._PickerFilterToolStrip.Items.Add(this._ListViewChip);
 
             this.EnsureDetailsColumns();
             this.ApplyViewMode();
