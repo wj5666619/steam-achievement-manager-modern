@@ -47,6 +47,14 @@
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。项目已进入维护期：之后只修 bug、补功能缺口，不再做非功能改版。</p>
   <section class="rel">
+    <h2>8.24.1</h2>
+    <div class="date">2027-01-01 · 修复选择器卡片视图打不开</div>
+    <ul>
+      <li><b>选择器（库视图）</b>：修复卡片视图在虚拟模式（<code>VirtualMode = true</code>）下误设平铺视图（<code>View.Tile</code>）触发 <code>NotSupportedException</code> 的问题——虚拟模式禁止平铺视图，窗体构造阶段即崩溃、窗口起不来；卡片视图改用大图标网格（<code>View.LargeIcon</code>），仍是封面 + 标题磁贴网格，虚拟模式下可用。列表视图不受影响。</li>
+      <li><b>质量</b>：Release 构建 0 警告 0 错误，147 个测试全绿；本地干净启动选择器窗口正常、无新增异常。</li>
+    </ul>
+  </section>
+  <section class="rel">
     <h2>8.24.0</h2>
     <div class="date">2027-01-01 · 管理器右键菜单、永久黑名单、解锁节奏</div>
     <ul>

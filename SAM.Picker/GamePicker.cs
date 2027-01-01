@@ -410,7 +410,9 @@ namespace SAM.Picker
         /// <summary>按当前视图模式应用 ListView 外观，同步两个 Chip 的勾选态。</summary>
         private void ApplyViewMode()
         {
-            this._GameListView.View = this._CardView ? View.Tile : View.Details;
+            // VirtualMode 下 WinForms 禁止 Tile 平铺（set_View 直接抛 NotSupportedException），
+            // 卡片网格改用 LargeIcon 大图标模式；两者都是封面 + 标题的磁贴布局。
+            this._GameListView.View = this._CardView ? View.LargeIcon : View.Details;
             // 列表是纯文字表格：横胶囊封面不适合做小图标，摘 SmallImageList 压成行高；卡片再挂回。
             this._GameListView.SmallImageList = this._CardView ? this._LogoImageList : null;
             this._GameListView.FullRowSelect = !this._CardView;
