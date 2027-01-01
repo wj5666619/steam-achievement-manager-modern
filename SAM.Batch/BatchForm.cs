@@ -110,7 +110,7 @@ namespace SAM.Batch
             Font = Theme.FontBase;
             BackColor = Theme.Window;
             ForeColor = Theme.Text;
-            ClientSize = new Size(720, 566);
+            ClientSize = new Size(840, 680);
             // 8.12.0：可以拉大看长名字，也可以缩小；位置和大小下次沿用。
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
