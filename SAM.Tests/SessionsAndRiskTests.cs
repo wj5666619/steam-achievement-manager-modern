@@ -10,6 +10,7 @@ using Xunit;
 
 namespace SAM.Tests
 {
+    [Collection("AppPathsSerial")]
     public sealed class SessionsAndRiskTests
     {
         private static SnapshotInfo Snapshot(uint appId, string session, int minute, int unlocked = 0, int total = 10)

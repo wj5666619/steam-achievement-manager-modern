@@ -13,6 +13,7 @@ using Xunit;
 
 namespace SAM.Tests
 {
+    [Collection("AppPathsSerial")]
     public class ManifestTests
     {
         private const string FullAndLite = @"
@@ -121,20 +122,40 @@ namespace SAM.Tests
         [Fact]
         public void DiagnosticsGoToLocalAppData()
         {
-            Log.Write("test", "日志落盘检查");
+            // 隔离到独立临时目录，避免写全局 LocalAppData 或与并行用例争 AppPaths 静态缓存
+            string previousData = Environment.GetEnvironmentVariable("SAM_DATA");
+            string tempRoot = Path.Combine(Path.GetTempPath(), "sam-log-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempRoot);
+            Environment.SetEnvironmentVariable("SAM_DATA", tempRoot);
+            AppPaths.Reset();
+            try
+            {
+                Log.Write("test", "日志落盘检查");
 
-            string file = Log.CurrentFile;
-            Assert.StartsWith(Path.Combine(SAM.UI.AppPaths.DataDirectory, "logs"), file);
-            Assert.True(File.Exists(file));
-            Assert.Contains("日志落盘检查", File.ReadAllText(file));
+                string file = Log.CurrentFile;
+                Assert.StartsWith(Path.Combine(AppPaths.DataDirectory, "logs"), file);
+                Assert.True(File.Exists(file));
+                Assert.Contains("日志落盘检查", File.ReadAllText(file));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("SAM_DATA", previousData);
+                AppPaths.Reset();
+                try { if (Directory.Exists(tempRoot)) { Directory.Delete(tempRoot, true); } } catch (Exception) { }
+            }
         }
 
         [Fact]
         public void ManifestCacheRoundTripsAndExpires()
         {
-            string path = UpdateService.ManifestCachePath;
-            string backup = File.Exists(path) ? File.ReadAllText(path) : null;
+            // 隔离到独立临时目录：不碰全局 LocalAppData，也避免和并行用例争 AppPaths 静态缓存
+            string previousData = Environment.GetEnvironmentVariable("SAM_DATA");
+            string tempRoot = Path.Combine(Path.GetTempPath(), "sam-manifest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempRoot);
+            Environment.SetEnvironmentVariable("SAM_DATA", tempRoot);
+            AppPaths.Reset();
 
+            string path = UpdateService.ManifestCachePath;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -165,14 +186,9 @@ namespace SAM.Tests
             }
             finally
             {
-                if (backup == null)
-                {
-                    if (File.Exists(path)) { File.Delete(path); }
-                }
-                else
-                {
-                    File.WriteAllText(path, backup);
-                }
+                Environment.SetEnvironmentVariable("SAM_DATA", previousData);
+                AppPaths.Reset();
+                try { if (Directory.Exists(tempRoot)) { Directory.Delete(tempRoot, true); } } catch (Exception) { }
             }
         }
 

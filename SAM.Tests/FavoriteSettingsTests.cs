@@ -9,7 +9,7 @@ using Xunit;
 
 namespace SAM.Tests
 {
-    [Collection("AppSettings")]
+    [Collection("AppPathsSerial")]
     public class FavoriteSettingsTests
     {
         [Fact]
