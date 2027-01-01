@@ -20,7 +20,7 @@ namespace SAM.UI
                 true);
 
             this.FlatStyle = FlatStyle.Flat;
-            this.BackColor = Theme.Surface;
+            this.BackColor = Color.Transparent;
             this.ForeColor = Theme.TextDim;
             this.Font = Theme.FontBase;
             this.Cursor = Cursors.Hand;
@@ -66,13 +66,14 @@ namespace SAM.UI
             }
 
             var textRect = new Rectangle(box.Right + 9, 0, this.ClientSize.Width - box.Right - 9, this.ClientSize.Height);
+            bool alignRight = this.TextAlign == ContentAlignment.MiddleRight;
             TextRenderer.DrawText(
                 graphics,
                 this.Text,
                 this.Font,
                 textRect,
                 this.Enabled == true ? this.ForeColor : Theme.TextMuted,
-                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextFormatFlags.VerticalCenter | (alignRight ? TextFormatFlags.Right : TextFormatFlags.Left) | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 }

@@ -99,12 +99,12 @@ namespace SAM.UI
             Controls.Add(ToolKit.Label(Lang.T("tools.stats.heatmapTitle"), 20, 126, 300, 18, true));
             _heatmap = new HeatmapPanel
             {
-                Bounds = new Rectangle(20, 148, 780, 92),
+                Bounds = new Rectangle(20, 148, 780, 124),
             };
             Controls.Add(_heatmap);
 
             // —— 明细表 ——
-            _grid = ToolKit.Grid(20, 252, 780, 250);
+            _grid = ToolKit.Grid(20, 286, 780, 228);
             ToolKit.Columns(
                 _grid,
                 ("name", Lang.T("tools.stats.colName"), 34),
@@ -116,22 +116,22 @@ namespace SAM.UI
                 ("recent", Lang.T("tools.stats.colRecent"), 15));
             Controls.Add(_grid);
 
-            _status = ToolKit.Label("", 20, 512, 780, 18, true);
+            _status = ToolKit.Label("", 20, 522, 780, 18, true);
             Controls.Add(_status);
 
-            var exportCsv = ToolKit.Button(Lang.T("tools.stats.exportCsv"), 20, 540, 150, 36);
+            var exportCsv = ToolKit.Button(Lang.T("tools.stats.exportCsv"), 20, 548, 150, 36);
             exportCsv.Click += (sender, e) => Export("csv");
             Controls.Add(exportCsv);
 
-            var exportMd = ToolKit.Button(Lang.T("tools.stats.exportMd"), 180, 540, 160, 36);
+            var exportMd = ToolKit.Button(Lang.T("tools.stats.exportMd"), 180, 548, 160, 36);
             exportMd.Click += (sender, e) => Export("md");
             Controls.Add(exportMd);
 
-            var refresh = ToolKit.Button(Lang.T("common.refresh"), 350, 540, 100, 36);
+            var refresh = ToolKit.Button(Lang.T("common.refresh"), 350, 548, 100, 36);
             refresh.Click += (sender, e) => Reload();
             Controls.Add(refresh);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 700, 540, 100, 36);
+            var close = ToolKit.Button(Lang.T("idle.close"), 700, 548, 100, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
 

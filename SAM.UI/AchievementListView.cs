@@ -139,8 +139,8 @@ namespace SAM.UI
 
         private static bool IsProtectedRow(ListViewItem item)
         {
-            // Manager.cs 会用 BackColor 标记受保护的成就（黑色=普通，暗红=受保护）
-            return item.BackColor != Color.Empty && item.BackColor != Color.Black;
+            // Manager.cs 用 ListViewItem.Name 标记受保护成就（"protected"=受保护），不再借用 BackColor。
+            return item.Name == "protected";
         }
 
         private void OnDrawColumnHeader(object sender, DrawListViewColumnHeaderEventArgs e)
@@ -361,7 +361,7 @@ namespace SAM.UI
 
                     if (item.Checked == false)
                     {
-                        using (var shade = new SolidBrush(Color.FromArgb(80, 5, 9, 13)))
+                        using (var shade = new SolidBrush(Color.FromArgb(80, Theme.ListBackground)))
                         {
                             graphics.FillRectangle(shade, rect);
                         }

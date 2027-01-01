@@ -184,6 +184,13 @@ namespace SAM.UI
                 border = _hover == true && Enabled == true ? Theme.BorderStrong : Theme.Border;
             }
 
+            if (Enabled == false)
+            {
+                // 禁用态：整体压到低饱和灰，避免看起来还能点；文字已在上面置为 TextMuted。
+                fill = Theme.Mix(fill, Theme.Window, 0.45f);
+                border = Theme.Mix(border, Theme.Window, 0.35f);
+            }
+
             using (GraphicsPath path = Theme.RoundedPath(rect, CornerRadius))
             using (var fillBrush = new SolidBrush(fill))
             using (var borderPen = new Pen(border))

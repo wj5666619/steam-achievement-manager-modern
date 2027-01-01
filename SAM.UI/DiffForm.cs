@@ -17,8 +17,8 @@ namespace SAM.UI
     {
         private readonly ThemedDataGridView _grid;
         private readonly Label _summary;
-        private readonly ComboBox _left;
-        private readonly ComboBox _right;
+        private readonly ThemedComboBox _left;
+        private readonly ThemedComboBox _right;
         private readonly RoundedButton _only;
         private readonly List<SnapshotInfo> _snapshots;
         private bool _changesOnly = true;
@@ -101,16 +101,11 @@ namespace SAM.UI
             Load += (sender, e) => Compare();
         }
 
-        private ComboBox Combo(int x, int y, int width)
+        private ThemedComboBox Combo(int x, int y, int width)
         {
-            return new ComboBox
+            return new ThemedComboBox
             {
                 Bounds = new Rectangle(x, y, width, 28),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Theme.ListBackground,
-                ForeColor = Theme.Text,
-                Font = Theme.FontSmall,
             };
         }
 

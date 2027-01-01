@@ -146,6 +146,55 @@
 - **通用比较器**：名称按忽略大小写文化序；解锁时间未解锁（无时间戳）排最后；缺稀有度的排最后。重填列表 / 联网回填稀有度后保留当前排序与方向。
 - 预览 mock 未涉及列头点击交互；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 144 通过，五语言 556 键一致。
 
+## 十四、第九轮清查记录（2027-01-01，全量扫描 + 观感/健壮性打磨，未发版）
+
+基线：`dotnet build` 0 警告 0 错误，`dotnet test` 144 全绿；五语言 556 键一致；代码引用的 491 个语言键全部存在，无缺失。
+
+**落地项**
+- **深色下拉框统一**：新增 `SAM.UI/ThemedComboBox.cs`（OwnerDrawFixed，条目深底浅字、选中行 RowSelected 底色），替换 Batch 预设、Diff 左右两份快照、Settings 通道共 4 处原生 ComboBox；消除原生下拉在深色下的配色不一致。
+- **按钮禁用态压暗**：`RoundedButton` 禁用时 fill/border 按主题压到低饱和灰（原先只有文字变 TextMuted，背景仍像可点），普通与强调色按钮一并覆盖。
+- **统计页热力图裁切修复**：热力图面板高度 92→124（7 行格子需约 121px，原先末两行被裁）；明细表、状态栏、按钮随 y 坐标顺延，窗体 820×600 内不重叠。
+- **遮罩色走令牌**：成就列表未解锁图标遮罩由硬编码 `Argb(80,5,9,13)` 改为 `Argb(80, Theme.ListBackground)`，跟随主题派生。
+- **设置页占位提示**：挂时长目标小时框补 `PlaceholderText = "0"`，与其余输入框一致。
+- **复选框统一主题**：`ThemedCheckBox` 背景改为透明回退父容器（不再压一块 Surface 色），支持文字右对齐与换行；Batch 5 处、Idle 2 处、Search 1 处、Settings 热键 + 通知 3 处共 11 个原生 CheckBox 全部换成 `ThemedCheckBox`（连同既有管理器统计免责框），深色下勾选框/文字配色一致。`DataGridViewCheckBoxColumn` 表格列与成就列表自绘勾选框不在此列，保持原样。
+
+**已核查、暂不动的项**
+- 受保护成就行靠 `BackColor == Color.Black` 隐式标记（Manager.cs 构造 + AchievementListView 判读），属脆弱耦合；改造需在 UI 层用独立 bool 标记、绕开 SAM.Game 类型反向依赖，风险中等，列入后续候选，本轮不动。
+- 复选框已全部主题化：Batch 5 处、Idle 2 处、Search 1 处、Settings 热键 + 通知 3 处均为 `ThemedCheckBox`（连同既有管理器统计免责框）；表格 `DataGridViewCheckBoxColumn` 列与成就列表自绘勾选框保持原样。
+- 筛选无结果时列表区暂无「无匹配」占位文案（状态条已有 0/N 计数）；项目既定模式是用底部状态条传达空状态，表格内不另画占位，属可选 UA 增强，后续可叠加。
+
+## 十五、第十轮全量清查记录（2027-01-01，逐窗体观感复核，未发版）
+
+基线：`dotnet build` 0 警告 0 错误，`dotnet test` 144 全绿；五语言键一致；全局扫描无残留原生 ComboBox / CheckBox / ListBox / RadioButton 实例化。
+
+**本轮逐窗体复核、确认干净的部分**
+- **Launcher 门面**：状态卡 / 状态圆点自绘全部走 Theme 令牌；AppID 输入框用 Frame + 自定义占位 Label（深色可见）；按钮纵向排布 166→418，窗体 440 内不重叠、不裁切。
+- **History 曲线**：网格 / 折线 / 填充 / 坐标轴文字均走令牌；图表 38–274、明细表 284–436、状态条与按钮顺延，520 高内不重叠；单点只画圆点不连线。
+- **Schedule 定时**：两行任务（每日 / 每周）标签、时间框、启用 / 停用按钮与状态条纵向排布 58–336，380 高内不重叠；文案全走语言包。
+- **SteamKey 小窗**：标题 / 提示 / 输入框 Frame / 链接 / 三按钮 16–248，268 高内不重叠；链接色跟随 Accent。
+- **Diagnostics**：多行只读输出框等宽字体、ListBackground 底；收集 / 复制 / 保存 / 关闭按钮 496–534，560 高内不重叠。
+- **Backup / Undo / Reconcile / Accounts**：表格与按钮均经 ToolKit 工厂，无原生控件；空状态由底部状态条文案承担（与项目既定模式一致）。
+- **Search / Settings / Idle / Diff**：前两轮已统一下拉框、复选框；本轮复核纵向布局无重叠裁切，输入框配色走 Field / ListBackground 令牌。
+- **Theme / 工厂 / 表格基类**：配色、字号（Base 9 / Strong 9 / Small 8.25 / Title 11）、圆角、间距令牌统一；`ThemedDataGridView` 无边框、末列拉满；全局扫描无 `Fixed3D`、无违和硬编码颜色（`Color.White/Black` 仅用于 `Theme.Mix` 提亮 / 压暗）。
+
+**已核查、暂不动的项（按风险排序；其中受保护行耦合与占位提示已在第十六轮落地，见下）**
+- ~~受保护成就行靠 `BackColor == Color.Black` 隐式标记~~ —— 第十六轮已改为 `ListViewItem.Name` 独立标记。
+- `NumericUpDown` 上下箭头按钮为系统原生绘制（Settings 并发 / 目标、Idle 分钟数），深色下可能偏灰；自绘箭头需重写 UpDown 控件，风险中等，无头无法真机核对。
+- ~~占位提示两套并存~~ —— 第十六轮已抽到 `SAM.UI.HintInput` 公共助手并统一（数字目标框除外）。
+- 筛选无结果时表格内暂无「无匹配」居中占位；状态条已有计数，且项目既定走状态条传达空状态，暂不另起表格内空状态。
+
+## 十六、第十一轮落地记录（2027-01-01，占位提示统一 + 受保护行解耦，未发版）
+
+基线：`dotnet build` 0 警告 0 错误，`dotnet test` 144 全绿。
+
+**落地项**
+- **占位提示统一到公共助手**：新增 `SAM.UI/HintInput.cs`（`Attach / Text / Restore`），用 `ConditionalWeakTable` 绑定提示文本，空框显示 TextDim 提示、聚焦清空切正文色、失焦为空还原提示。Batch 搜索框、Settings 免打扰时段两个时间框由系统 `PlaceholderText` 迁到该助手，读取端一律经 `HintInput.Text` 去除占位；Idle 页三个输入框的私有 `AttachHint / _hintBoxes / TextOf` 删除，改为复用公共助手。数字目标框保留系统 `PlaceholderText = "0"`（占位不占用 Text，与真实输入 0 不冲突）。
+- **受保护行去掉 BackColor 脆弱耦合**：原先 Manager.cs 用 `BackColor = Black / Argb(64,0,0)` 标记受保护成就，列表靠 `BackColor != Black` 反推；现改为 `ListViewItem.Name = "protected"` 独立标记，`AchievementListView.IsProtectedRow` 改判 `Name == "protected"`。业务判断仍全部走 `info.Permission & 3`，未改口径；列表 OwnerDraw 背景由 RowEven/RowOdd/Hover 自绘覆盖，不再借用行背景色。
+
+**仍暂不动的项**
+- `NumericUpDown` 上下箭头为系统原生绘制（Settings 并发 / 目标、Idle 分钟数），深色下可能偏灰；自绘箭头需重写 UpDown 控件并核对像素，风险中等，无头环境无法真机验证，保留原生。
+- 筛选无结果时表格内暂无「无匹配」居中占位；状态条已有计数，且项目既定走状态条传达空状态。
+
 ## 五、约束
 
 - 本轮只做深色主题，不引入浅色/主题切换机制。

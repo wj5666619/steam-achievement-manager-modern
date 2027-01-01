@@ -967,7 +967,7 @@ namespace SAM.Game
                     Checked = isChecked,
                     Tag = info,
                     Text = pendingMark + info.Name,
-                    BackColor = (def.Permission & 3) == 0 ? Color.Black : Color.FromArgb(64, 0, 0),
+                    Name = (def.Permission & 3) == 0 ? string.Empty : "protected",
                 };
 
                 info.Item = item;

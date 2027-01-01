@@ -17,7 +17,7 @@ namespace SAM.UI
     public sealed class SearchForm : Form
     {
         private readonly TextBox _box;
-        private readonly CheckBox _onlyLocked;
+        private readonly ThemedCheckBox _onlyLocked;
         private readonly ThemedDataGridView _grid;
         private readonly Label _status;
         private readonly RoundedButton _open;
@@ -60,12 +60,11 @@ namespace SAM.UI
             };
             Controls.Add(_box);
 
-            _onlyLocked = new CheckBox
+            _onlyLocked = new ThemedCheckBox
             {
                 Text = Lang.T("tools.search.onlyLocked"),
                 Bounds = new Rectangle(500, 44, 150, 26),
                 ForeColor = Theme.Text,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 Checked = true,
             };

@@ -49,10 +49,10 @@ namespace SAM.Batch
         private readonly List<(uint AppId, string Backup)> _backups = new();
         private bool _retryOnly;
 
-        private CheckBox _quickOnlyBox;
-        private CheckBox _incrementalBox;
-        private CheckBox _onlyPendingBox;
-        private CheckBox _nearlyBox;               // 8.18.0：只看差 1–3 项就满的
+        private ThemedCheckBox _quickOnlyBox;
+        private ThemedCheckBox _incrementalBox;
+        private ThemedCheckBox _onlyPendingBox;
+        private ThemedCheckBox _nearlyBox;               // 8.18.0：只看差 1–3 项就满的
         private Label _countsLabel;
         private List<GameEntry> _completed = new(); // 已全解锁（列表里灰显）
         private int _candidates;                   // 该账户 Steam 库里的真实游戏数
@@ -69,7 +69,7 @@ namespace SAM.Batch
 
         // 8.11.0：搜索 / 排序 / 右键菜单 / 可选封面
         private TextBox _searchBox;
-        private CheckBox _coverBox;
+        private ThemedCheckBox _coverBox;
         private ContextMenuStrip _rowMenu;
         private ImageList _covers;
         private string _searchText = string.Empty;
@@ -77,7 +77,7 @@ namespace SAM.Batch
         private System.Windows.Forms.Timer _searchTimer;
 
         // 8.21.0：筛选预设（0 全部 1 待解锁 2 就差一点 3 仅本地有数据 4 只看勾选 5 只看失败）
-        private ComboBox _presetBox;
+        private ThemedComboBox _presetBox;
         private bool _applyingPreset;
         private int _presetIndex;
         private bool _showPickedOnly;
@@ -221,18 +221,13 @@ namespace SAM.Batch
                 BackColor = Theme.ListBackground,
                 ForeColor = Theme.Text,
                 Font = Theme.FontSmall,
-                PlaceholderText = Lang.T("batch.searchHint"),
             };
+            HintInput.Attach(_searchBox, Lang.T("batch.searchHint"));
 
             // 8.21.0：筛选预设 —— 常见几种「看哪一批」的组合一键切，选择也记住。
-            _presetBox = new ComboBox
+            _presetBox = new ThemedComboBox
             {
-                Bounds = new Rectangle(262, 124, 190, 24),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Theme.ListBackground,
-                ForeColor = Theme.Text,
-                Font = Theme.FontSmall,
+                Bounds = new Rectangle(262, 124, 190, 28),
             };
             _presetBox.SelectedIndexChanged += (sender, e) =>
             {
@@ -242,58 +237,48 @@ namespace SAM.Batch
                 }
             };
 
-            _coverBox = new CheckBox
+            _coverBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(460, 124, 124, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Checked = false,
             };
 
             // 8.18.0：「就差一点」——只留还差 1–3 项就 100% 的游戏，对付强迫症专用。
-            _nearlyBox = new CheckBox
+            _nearlyBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(592, 124, 104, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Checked = false,
             };
 
-            _quickOnlyBox = new CheckBox
+            _quickOnlyBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(240, 396, 148, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
                 Checked = false,
             };
 
-            _incrementalBox = new CheckBox
+            _incrementalBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(394, 396, 158, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
                 Checked = true,
             };
 
             // 8.10.0：列表默认就是整个库，「只看待解锁」把已全解锁/无成就的折掉。
-            _onlyPendingBox = new CheckBox
+            _onlyPendingBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(558, 396, 138, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleRight,
                 Checked = false,
@@ -430,7 +415,7 @@ namespace SAM.Batch
             _searchTimer.Tick += (sender, e) =>
             {
                 _searchTimer.Stop();
-                string next = _searchBox.Text == null ? string.Empty : _searchBox.Text.Trim();
+                string next = HintInput.Text(_searchBox);
                 if (next == _searchText)
                 {
                     return;

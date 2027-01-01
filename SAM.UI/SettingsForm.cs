@@ -19,13 +19,13 @@ namespace SAM.UI
         private readonly TextBox _goal;
         private readonly NumericUpDown _scanConnections;
         private readonly NumericUpDown _batchWorkers;
-        private readonly ComboBox _channel;
-        private readonly CheckBox _hotkeys;
+        private readonly ThemedComboBox _channel;
+        private readonly ThemedCheckBox _hotkeys;
         private readonly TextBox _silentFrom;
         private readonly TextBox _silentTo;
-        private readonly CheckBox _notifyStart;
-        private readonly CheckBox _notifyDone;
-        private readonly CheckBox _notifyFail;
+        private readonly ThemedCheckBox _notifyStart;
+        private readonly ThemedCheckBox _notifyDone;
+        private readonly ThemedCheckBox _notifyFail;
         private readonly Label _status;
 
         public SettingsForm()
@@ -72,14 +72,10 @@ namespace SAM.UI
 
             // 更新通道
             Controls.Add(ToolKit.Label(Lang.T("tools.settings.channelLabel"), 20, 204, 660, 20, false, true));
-            _channel = new ComboBox
+            _channel = new ThemedComboBox
             {
-                Bounds = new Rectangle(20, 226, 200, 26),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                FlatStyle = FlatStyle.Flat,
+                Bounds = new Rectangle(20, 226, 200, 28),
                 BackColor = Theme.Field,
-                ForeColor = Theme.Text,
-                Font = Theme.FontSmall,
             };
             _channel.Items.Add(Lang.T("tools.settings.channelStable"));
             _channel.Items.Add(Lang.T("tools.settings.channelBeta"));
@@ -87,12 +83,11 @@ namespace SAM.UI
             Controls.Add(_channel);
 
             // 热键
-            _hotkeys = new CheckBox
+            _hotkeys = new ThemedCheckBox
             {
                 Bounds = new Rectangle(240, 226, 420, 26),
                 Text = Lang.T("tools.settings.hotkeys", Hotkeys.Describe()),
                 ForeColor = Theme.Text,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 Checked = AppSettings.Hotkeys,
             };
@@ -127,6 +122,7 @@ namespace SAM.UI
                 ForeColor = Theme.Text,
                 Font = Theme.FontBase,
                 Text = (AppSettings.IdleDailyGoalMinutes / 60).ToString(CultureInfo.InvariantCulture),
+                PlaceholderText = "0",
             };
             Controls.Add(_goal);
             Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalHint"), 110, 442, 570, 18, true));
@@ -171,20 +167,18 @@ namespace SAM.UI
                 BackColor = Theme.Field,
                 ForeColor = Theme.Text,
                 Font = Theme.FontSmall,
-                Text = value ?? string.Empty,
             };
-            box.PlaceholderText = hint;
+            HintInput.Attach(box, hint, value);
             return box;
         }
 
-        private static CheckBox Check(int x, int y, string text, bool value)
+        private static ThemedCheckBox Check(int x, int y, string text, bool value)
         {
-            return new CheckBox
+            return new ThemedCheckBox
             {
                 Bounds = new Rectangle(x, y, 210, 24),
                 Text = text,
                 ForeColor = Theme.Text,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 Checked = value,
             };
@@ -208,8 +202,8 @@ namespace SAM.UI
                 return;
             }
 
-            string from = (_silentFrom.Text ?? string.Empty).Trim();
-            string to = (_silentTo.Text ?? string.Empty).Trim();
+            string from = HintInput.Text(_silentFrom);
+            string to = HintInput.Text(_silentTo);
             if ((from.Length > 0 && IsTime(from) == false) || (to.Length > 0 && IsTime(to) == false))
             {
                 _status.Text = Lang.T("tools.settings.badSilent");

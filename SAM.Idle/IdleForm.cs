@@ -39,9 +39,8 @@ namespace SAM.Idle
         private ToolStripMenuItem _removeItem;
         private ToolStripMenuItem _clearItem;
         private ToolStripMenuItem _exportItem;
-        private readonly HashSet<TextBox> _hintBoxes = new();
         private readonly NumericUpDown _minutesBox;
-        private readonly CheckBox _loopBox;
+        private readonly ThemedCheckBox _loopBox;
         private readonly RoundedButton _startButton;
         private readonly RoundedButton _stopButton;
         private readonly RoundedButton _closeButton;
@@ -64,7 +63,7 @@ namespace SAM.Idle
         private ToolStripMenuItem _trayStartItem;
         private ToolStripMenuItem _trayStopItem;
         private ToolStripMenuItem _trayExitItem;
-        private CheckBox _autoStartBox;
+        private ThemedCheckBox _autoStartBox;
         private readonly bool _startHidden;
         private bool _exiting;
         private bool _trayHintShown;
@@ -130,8 +129,7 @@ namespace SAM.Idle
                 ForeColor = Theme.Text,
                 Font = Theme.FontSmall,
             };
-            // 深色主题下 PlaceholderText 是系统灰、几乎看不见：用「空框里放提示文字」的老办法。
-            AttachHint(_searchBox, Lang.T("idle.searchHint"));
+            HintInput.Attach(_searchBox, Lang.T("idle.searchHint"));
 
             _customLabel = new Label
             {
@@ -152,7 +150,7 @@ namespace SAM.Idle
                 ForeColor = Theme.Text,
                 Font = Theme.FontSmall,
             };
-            AttachHint(_customIdBox, Lang.T("idle.customId"));
+            HintInput.Attach(_customIdBox, Lang.T("idle.customId"));
 
             _customNameBox = new TextBox
             {
@@ -162,7 +160,7 @@ namespace SAM.Idle
                 ForeColor = Theme.Text,
                 Font = Theme.FontSmall,
             };
-            AttachHint(_customNameBox, Lang.T("idle.customName"));
+            HintInput.Attach(_customNameBox, Lang.T("idle.customName"));
 
             _addButton = new RoundedButton
             {
@@ -207,24 +205,20 @@ namespace SAM.Idle
                 Font = Theme.FontSmall,
             };
 
-            _loopBox = new CheckBox
+            _loopBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(574, 108, 162, 24),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Text = Lang.T("idle.loop"),
                 Checked = _settings.Loop,
             };
 
-            _autoStartBox = new CheckBox
+            _autoStartBox = new ThemedCheckBox
             {
                 Bounds = new Rectangle(408, 528, 182, 42),
-                FlatStyle = FlatStyle.Flat,
                 ForeColor = Theme.TextDim,
-                BackColor = Color.Transparent,
                 Font = Theme.FontSmall,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Text = Lang.T("idle.autoStart"),
@@ -348,7 +342,7 @@ namespace SAM.Idle
             _searchTimer.Tick += (sender, e) =>
             {
                 _searchTimer.Stop();
-                _search = TextOf(_searchBox);
+                _search = HintInput.Text(_searchBox);
                 BuildRows();
             };
             _searchBox.TextChanged += (sender, e) =>
@@ -895,52 +889,9 @@ namespace SAM.Idle
             _settings.Save();
         }
 
-        /// <summary>深色主题里 PlaceholderText 看不见，用「空框里放提示字」：聚焦清空、失焦还原。</summary>
-        private void AttachHint(TextBox box, string hint)
-        {
-            box.Tag = hint;
-            box.Text = hint;
-            box.ForeColor = Theme.TextDim;
-            _hintBoxes.Add(box);
-            box.GotFocus += (sender, e) => ClearHint(box);
-            box.LostFocus += (sender, e) =>
-            {
-                if (box.Text.Length == 0)
-                {
-                    RestoreHint(box);
-                }
-            };
-        }
-
-        private void ClearHint(TextBox box)
-        {
-            if (_hintBoxes.Remove(box) == true)
-            {
-                box.Text = string.Empty;
-                box.ForeColor = Theme.Text;
-            }
-        }
-
-        private void RestoreHint(TextBox box)
-        {
-            if (box.Text.Length > 0)
-            {
-                return;
-            }
-
-            box.Text = box.Tag as string ?? string.Empty;
-            box.ForeColor = Theme.TextDim;
-            _hintBoxes.Add(box);
-        }
-
-        private string TextOf(TextBox box)
-        {
-            return _hintBoxes.Contains(box) == true ? string.Empty : box.Text.Trim();
-        }
-
         private void AddCustom()
         {
-            string idText = TextOf(_customIdBox);
+            string idText = HintInput.Text(_customIdBox);
             if (SAM.UI.SteamAppId.TryParse(idText, out uint appId) == false || appId == 0)
             {
                 _statusLabel.Text = Lang.T("idle.customBadId");
@@ -948,7 +899,7 @@ namespace SAM.Idle
                 return;
             }
 
-            string name = TextOf(_customNameBox);
+            string name = HintInput.Text(_customNameBox);
             if (name.Length > 60)
             {
                 name = name.Substring(0, 60);
@@ -974,12 +925,10 @@ namespace SAM.Idle
 
         private void ResetCustomInputs()
         {
-            _hintBoxes.Remove(_customIdBox);
-            _hintBoxes.Remove(_customNameBox);
             _customIdBox.Text = string.Empty;
             _customNameBox.Text = string.Empty;
-            RestoreHint(_customIdBox);
-            RestoreHint(_customNameBox);
+            HintInput.Restore(_customIdBox);
+            HintInput.Restore(_customNameBox);
         }
 
         private static string DisplayName(IdleCustom item)
