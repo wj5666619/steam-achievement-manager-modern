@@ -751,6 +751,12 @@ namespace SAM.Batch
                 List<GameEntry> work = new List<GameEntry>(_entries.Count);
                 foreach (GameEntry entry in _entries)
                 {
+                    // 黑名单：永久排除，不进执行队列
+                    if (AppSettings.IsBlacklisted(entry.AppId) == true)
+                    {
+                        continue;
+                    }
+
                     if (entry.HasAchievementData == true && entry.Completed == false)
                     {
                         work.Add(entry);
@@ -916,6 +922,8 @@ namespace SAM.Batch
 
                                 continue;
                             }
+
+                            await PaceDelayAsync(_cts.Token).ConfigureAwait(false);
 
                             BatchResult result = await GameRunner.RunAsync(entry.AppId, GameExePath, _cts.Token, _session).ConfigureAwait(false);
 
@@ -1228,6 +1236,32 @@ namespace SAM.Batch
             return BatchThrottle.Resolve(total);
         }
 
+        /// <summary>款间节奏：基础间隔 + 随机抖动；0 表示不等待。取消时直接返回。</summary>
+        private static async Task PaceDelayAsync(CancellationToken token)
+        {
+            int delay = AppSettings.UnlockDelayMs;
+            if (delay <= 0)
+            {
+                return;
+            }
+
+            int jitter = Math.Max(0, AppSettings.UnlockJitterMs);
+            int wait = delay + (jitter > 0 ? Random.Shared.Next(jitter + 1) : 0);
+            if (wait <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await Task.Delay(wait, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // 停止批次时不等了
+            }
+        }
+
         /// <summary>worker 线程动界面统一走这里。</summary>
         private void InvokeUi(Action action)
         {
@@ -1423,6 +1457,14 @@ namespace SAM.Batch
                     {
                         label = "⚠ " + label;
                     }
+
+                    bool blacklisted = AppSettings.IsBlacklisted(entry.AppId);
+                    if (blacklisted == true)
+                    {
+                        label = "🚫 " + label;
+                        text = string.IsNullOrEmpty(text) == true ? Lang.T("batch.blacklisted") : text + " · " + Lang.T("batch.blacklisted");
+                    }
+
                     bool picked = _picked.Contains(entry.AppId);
                     int index = _grid.Columns.Contains("cover") == true
                         ? _grid.Rows.Add(null, label, text, picked)
@@ -1432,6 +1474,10 @@ namespace SAM.Batch
                     if (entry.Completed == true || entry.HasAchievementData == false)
                     {
                         _grid.Rows[index].DefaultCellStyle.ForeColor = Theme.TextDim;
+                    }
+                    else if (blacklisted == true)
+                    {
+                        _grid.Rows[index].DefaultCellStyle.ForeColor = Theme.TextMuted;
                     }
                 }
             }
@@ -1614,7 +1660,13 @@ namespace SAM.Batch
 
         private ContextMenuStrip BuildRowMenu()
         {
-            var menu = new ContextMenuStrip();
+            var menu = new ContextMenuStrip
+            {
+                Renderer = new DarkToolStripRenderer(),
+                BackColor = Theme.SurfaceAlt,
+                ForeColor = Theme.Text,
+                ShowImageMargin = false,
+            };
             var open = new ToolStripMenuItem(Lang.T("batch.menuOpen"));
             open.Click += async (sender, e) => await OpenSelectedGameAsync();
             var rescan = new ToolStripMenuItem(Lang.T("batch.menuRescan"));
@@ -1637,11 +1689,28 @@ namespace SAM.Batch
                 }
             };
 
+            var blacklist = new ToolStripMenuItem();
+            blacklist.Click += (sender, e) =>
+            {
+                GameEntry entry = SelectedEntry();
+                if (entry == null)
+                {
+                    return;
+                }
+
+                bool on = !AppSettings.IsBlacklisted(entry.AppId);
+                AppSettings.SetBlacklisted(entry.AppId, on);
+                AppSettings.Save();
+                BuildRows();
+            };
+
             menu.Items.Add(open);
             menu.Items.Add(rescan);
             menu.Items.Add(restore);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(copy);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(blacklist);
 
             // 8.20.0：勾选白名单的批量操作
             var pickAll = new ToolStripMenuItem(Lang.T("batch.pickAll"));
@@ -1652,6 +1721,16 @@ namespace SAM.Batch
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(pickAll);
             menu.Items.Add(pickNone);
+
+            menu.Opening += (sender, e) =>
+            {
+                GameEntry entry = SelectedEntry();
+                bool has = entry != null;
+                bool blocked = has && AppSettings.IsBlacklisted(entry.AppId);
+                blacklist.Text = Lang.T(blocked ? "batch.menuUnblacklist" : "batch.menuBlacklist");
+                blacklist.Enabled = has;
+            };
+
             return menu;
         }
 
@@ -1802,6 +1881,11 @@ namespace SAM.Batch
             int pending = 0;
             foreach (GameEntry entry in _entries)
             {
+                if (AppSettings.IsBlacklisted(entry.AppId) == true)
+                {
+                    continue;
+                }
+
                 if (entry.Completed == true)
                 {
                     completed++;

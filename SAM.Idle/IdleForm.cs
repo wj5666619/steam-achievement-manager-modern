@@ -39,6 +39,7 @@ namespace SAM.Idle
         private ToolStripMenuItem _removeItem;
         private ToolStripMenuItem _clearItem;
         private ToolStripMenuItem _exportItem;
+        private ToolStripMenuItem _blacklistItem;
         private readonly NumericUpDown _minutesBox;
         private readonly ThemedCheckBox _loopBox;
         private readonly RoundedButton _startButton;
@@ -693,6 +694,19 @@ namespace SAM.Idle
             });
             _removeItem.Click += (sender, e) => RunOnSelected(RemoveCustom);
             _clearItem.Click += (sender, e) => ClearCustom();
+            _blacklistItem = new ToolStripMenuItem();
+            _blacklistItem.Click += (sender, e) => RunOnSelected(appId =>
+            {
+                bool on = !AppSettings.IsBlacklisted(appId);
+                AppSettings.SetBlacklisted(appId, on);
+                AppSettings.Save();
+                if (on == true)
+                {
+                    _picked.Remove(appId);
+                }
+
+                BuildRows();
+            });
 
             _menu.Items.Add(_renameItem);
             _menu.Items.Add(_restoreItem);
@@ -700,6 +714,7 @@ namespace SAM.Idle
             _menu.Items.Add(_copyItem);
             _menu.Items.Add(_removeItem);
             _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add(_blacklistItem);
             _menu.Items.Add(_clearItem);
 
             // 8.20.0：成绩单导出（按天 + 按游戏两段，Excel 直接开）
@@ -726,6 +741,9 @@ namespace SAM.Idle
             _copyItem.Enabled = hasRow;
             _removeItem.Enabled = isCustom;
             _removeItem.Visible = isCustom;
+            bool blocked = hasRow && AppSettings.IsBlacklisted(appId);
+            _blacklistItem.Text = Lang.T(blocked ? "idle.menuUnblacklist" : "idle.menuBlacklist");
+            _blacklistItem.Enabled = hasRow;
             _clearItem.Enabled = _custom.Count > 0;
             _clearItem.Text = Lang.T("idle.menu.clearCount", _custom.Count);
             _clearItem.Visible = _custom.Count > 0;
@@ -1016,9 +1034,15 @@ namespace SAM.Idle
                          .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 int played = _playtime.TryGetValue(row.AppId, out int minutes) == true ? minutes : 0;
+                bool blacklisted = AppSettings.IsBlacklisted(row.AppId);
                 string label = row.Custom == true
                     ? row.Name + "  ·  " + Lang.T("idle.customTag")
                     : row.Name;
+                if (blacklisted == true)
+                {
+                    label = "🚫 " + label;
+                }
+
                 int index = _grid.Rows.Add(
                     _picked.Contains(row.AppId),
                     label,
@@ -1028,6 +1052,11 @@ namespace SAM.Idle
                         ? _settings.MinutesFor(row.AppId, 0).ToString(CultureInfo.InvariantCulture)
                         : string.Empty);
                 _grid.Rows[index].Tag = row.AppId;
+
+                if (blacklisted == true)
+                {
+                    _grid.Rows[index].DefaultCellStyle.ForeColor = Theme.TextMuted;
+                }
 
                 // 悬停能看到 AppID，自定义行再带上库里的原名，方便对照
                 string tip = "#" + row.AppId.ToString(CultureInfo.InvariantCulture);
@@ -1121,7 +1150,7 @@ namespace SAM.Idle
                 return;
             }
 
-            var queue = new List<uint>(_picked);
+            var queue = _picked.Where(id => AppSettings.IsBlacklisted(id) == false).ToList();
             if (queue.Count == 0)
             {
                 _statusLabel.Text = Lang.T("idle.needPick");

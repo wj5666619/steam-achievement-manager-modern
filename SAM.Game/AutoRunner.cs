@@ -51,6 +51,29 @@ namespace SAM.Game
             this._dryRun = dryRun;
         }
 
+        /// <summary>条间节奏：读环境变量的基础间隔 + 随机抖动，逐条解锁前等待；0 不等待。</summary>
+        private static void PacePerAchievement()
+        {
+            int delay = ReadIntEnv("SAM_UNLOCK_DELAY_MS");
+            if (delay <= 0)
+            {
+                return;
+            }
+
+            int jitter = Math.Max(0, ReadIntEnv("SAM_UNLOCK_JITTER_MS"));
+            int wait = delay + (jitter > 0 ? Random.Shared.Next(jitter + 1) : 0);
+            if (wait > 0)
+            {
+                Thread.Sleep(wait);
+            }
+        }
+
+        private static int ReadIntEnv(string name)
+        {
+            string raw = Environment.GetEnvironmentVariable(name);
+            return int.TryParse(raw, out int value) ? value : 0;
+        }
+
         /// <summary>跑完自动退出；返回值只是给主程序一个语义化的结果。</summary>
         public void Run()
         {
@@ -287,6 +310,8 @@ namespace SAM.Game
                 }
 
                 total++;
+
+                PacePerAchievement();
 
                 // 受保护成就（Permission 低两位非 0）Steam 不接受客户端写入：记一笔，直接下一条。
                 if ((definition.Permission & 3) != 0)

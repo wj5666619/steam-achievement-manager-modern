@@ -88,6 +88,18 @@ namespace SAM.UI
             /// <summary>8.24.0：库视图是否用卡片磁贴；false 为紧凑列表。</summary>
             [JsonPropertyName("pickerCardsView")]
             public bool PickerCardsView { get; set; } = true;
+
+            /// <summary>永久排除的 AppID：批量解锁与挂机都跳过，不参与执行队列。</summary>
+            [JsonPropertyName("blacklistAppIds")]
+            public List<uint> BlacklistAppIds { get; set; } = new();
+
+            /// <summary>解锁节奏：款间 / 条间基础间隔（毫秒），0 = 不等待。</summary>
+            [JsonPropertyName("unlockDelayMs")]
+            public int UnlockDelayMs { get; set; }
+
+            /// <summary>解锁节奏：在基础间隔上叠加的随机抖动上限（毫秒）。</summary>
+            [JsonPropertyName("unlockJitterMs")]
+            public int UnlockJitterMs { get; set; }
         }
 
         private static Model _Model;
@@ -283,6 +295,47 @@ namespace SAM.UI
             }
 
             return false;
+        }
+
+        /// <summary>该 AppID 是否被永久拉黑（批量 / 挂机都跳过）。</summary>
+        public static bool IsBlacklisted(uint appId)
+        {
+            var list = Instance.BlacklistAppIds;
+            return list != null && list.Contains(appId);
+        }
+
+        /// <summary>加入 / 移出黑名单；返回集合是否实际变化。</summary>
+        public static bool SetBlacklisted(uint appId, bool on)
+        {
+            var list = Instance.BlacklistAppIds ??= new List<uint>();
+            bool exists = list.Contains(appId);
+            if (on == true && exists == false)
+            {
+                list.Add(appId);
+                return true;
+            }
+
+            if (on == false && exists == true)
+            {
+                list.Remove(appId);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>解锁基础间隔（毫秒，0=关）；夹到 0–60000。</summary>
+        public static int UnlockDelayMs
+        {
+            get => System.Math.Clamp(Instance.UnlockDelayMs, 0, 60000);
+            set => Instance.UnlockDelayMs = value;
+        }
+
+        /// <summary>解锁抖动上限（毫秒）；夹到 0–60000。</summary>
+        public static int UnlockJitterMs
+        {
+            get => System.Math.Clamp(Instance.UnlockJitterMs, 0, 60000);
+            set => Instance.UnlockJitterMs = value;
         }
 
         public static void Save()

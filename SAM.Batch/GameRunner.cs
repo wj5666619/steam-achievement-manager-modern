@@ -104,6 +104,10 @@ namespace SAM.Batch
                     string bundle = SAM.UI.AppPaths.Data("bundle");
                     Directory.CreateDirectory(bundle);
                     startInfo.Environment["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = bundle;
+
+                    // 解锁节奏（条间延迟 + 抖动），子进程 AutoRunner 逐条解锁前读取
+                    startInfo.Environment["SAM_UNLOCK_DELAY_MS"] = SAM.UI.AppSettings.UnlockDelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    startInfo.Environment["SAM_UNLOCK_JITTER_MS"] = SAM.UI.AppSettings.UnlockJitterMs.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
                 catch (Exception)
                 {

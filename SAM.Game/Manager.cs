@@ -74,6 +74,15 @@ namespace SAM.Game
         private string _GameSuffix;
         private ToolStripDropDownButton _LanguageButton;
 
+        // 成就列表右键菜单（复制标识 / 名称 / 描述 / AppID、打开商店页、复制整表）
+        private ContextMenuStrip _achievementMenu;
+        private ToolStripMenuItem _menuCopyId;
+        private ToolStripMenuItem _menuCopyName;
+        private ToolStripMenuItem _menuCopyDesc;
+        private ToolStripMenuItem _menuCopyAppId;
+        private ToolStripMenuItem _menuOpenStore;
+        private ToolStripMenuItem _menuCopyList;
+
         public Manager(long gameId, API.Client client, bool autoUnlock = false, string reportPath = null, string restorePath = null)
         {
             this.InitializeComponent();
@@ -123,6 +132,7 @@ namespace SAM.Game
             this._MainToolStrip.Items.Add(this._LanguageButton);
 
             Lang.Changed += this.OnLanguageChanged;
+            this.BuildAchievementMenu();
             this.ApplyLanguage();
 
             if (autoUnlock == true)
@@ -224,6 +234,13 @@ namespace SAM.Game
                 this._StatisticsDataGridView.Columns[1].HeaderText = Lang.T("manager.col.statValue");
                 this._StatisticsDataGridView.Columns[2].HeaderText = Lang.T("manager.col.statExtra");
             }
+
+            this._menuCopyId.Text = Lang.T("manager.menu.copyId");
+            this._menuCopyName.Text = Lang.T("manager.menu.copyName");
+            this._menuCopyDesc.Text = Lang.T("manager.menu.copyDesc");
+            this._menuCopyAppId.Text = Lang.T("manager.menu.copyAppId");
+            this._menuOpenStore.Text = Lang.T("manager.menu.openStore");
+            this._menuCopyList.Text = Lang.T("manager.menu.copyList");
 
             LanguageMenu.Refresh(this._LanguageButton);
         }
@@ -1897,6 +1914,148 @@ namespace SAM.Game
 
             // 双击整行即可切换勾选，省得对准小方框
             item.Checked = !item.Checked;
+        }
+
+        /// <summary>构建成就列表右键菜单；深色样式与其它窗口一致。</summary>
+        private void BuildAchievementMenu()
+        {
+            this._achievementMenu = new ContextMenuStrip
+            {
+                Renderer = new DarkToolStripRenderer(),
+                BackColor = Theme.SurfaceAlt,
+                ForeColor = Theme.Text,
+                ShowImageMargin = false,
+            };
+
+            this._menuCopyId = new ToolStripMenuItem();
+            this._menuCopyName = new ToolStripMenuItem();
+            this._menuCopyDesc = new ToolStripMenuItem();
+            this._menuCopyAppId = new ToolStripMenuItem();
+            this._menuOpenStore = new ToolStripMenuItem();
+            this._menuCopyList = new ToolStripMenuItem();
+
+            this._menuCopyId.Click += (s, e) => { var info = CurrentAchievementInfo(); if (info != null) { CopyToClipboard(info.Id); } };
+            this._menuCopyName.Click += (s, e) => { var info = CurrentAchievementInfo(); if (info != null) { CopyToClipboard(info.Name); } };
+            this._menuCopyDesc.Click += (s, e) => { var info = CurrentAchievementInfo(); if (info != null) { CopyToClipboard(info.Description); } };
+            this._menuCopyAppId.Click += (s, e) => CopyToClipboard(this._GameId.ToString(CultureInfo.InvariantCulture));
+            this._menuOpenStore.Click += (s, e) => OpenStorePage();
+            this._menuCopyList.Click += (s, e) => CopyAchievementList();
+
+            this._achievementMenu.Items.Add(this._menuCopyId);
+            this._achievementMenu.Items.Add(this._menuCopyName);
+            this._achievementMenu.Items.Add(this._menuCopyDesc);
+            this._achievementMenu.Items.Add(new ToolStripSeparator());
+            this._achievementMenu.Items.Add(this._menuCopyAppId);
+            this._achievementMenu.Items.Add(this._menuOpenStore);
+            this._achievementMenu.Items.Add(new ToolStripSeparator());
+            this._achievementMenu.Items.Add(this._menuCopyList);
+
+            this._achievementMenu.Opening += (s, e) =>
+            {
+                bool has = CurrentAchievementInfo() != null;
+                this._menuCopyId.Enabled = has;
+                this._menuCopyName.Enabled = has;
+                this._menuCopyDesc.Enabled = has;
+                this._menuOpenStore.Enabled = has;
+                this._menuCopyList.Enabled = this._AchievementListView.Items.Count > 0;
+            };
+
+            // 右键先把命中行选中，再弹菜单
+            this._AchievementListView.MouseUp += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Right)
+                {
+                    return;
+                }
+
+                ListViewItem hit = this._AchievementListView.HitTest(e.X, e.Y).Item;
+                if (hit != null)
+                {
+                    this._AchievementListView.SelectedItems.Clear();
+                    hit.Selected = true;
+                    this._AchievementListView.FocusedItem = hit;
+                }
+            };
+
+            this._AchievementListView.ContextMenuStrip = this._achievementMenu;
+        }
+
+        private Stats.AchievementInfo CurrentAchievementInfo()
+        {
+            ListViewItem item = this._AchievementListView.SelectedItems.Count > 0
+                ? this._AchievementListView.SelectedItems[0]
+                : this._AchievementListView.FocusedItem;
+            return item?.Tag as Stats.AchievementInfo;
+        }
+
+        private static void CopyToClipboard(string text)
+        {
+            if (string.IsNullOrEmpty(text) == true)
+            {
+                return;
+            }
+
+            try
+            {
+                Clipboard.SetText(text);
+            }
+            catch (Exception)
+            {
+                // 剪贴板被别的进程占用时不打断操作
+            }
+        }
+
+        private void OpenStorePage()
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "https://store.steampowered.com/app/" + this._GameId.ToString(CultureInfo.InvariantCulture) + "/",
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception)
+            {
+                this._BulkStatusLabel.Text = Lang.T("common.error");
+                this._BulkStatusLabel.Visible = true;
+            }
+        }
+
+        private void CopyAchievementList()
+        {
+            var lines = new System.Text.StringBuilder();
+            lines.Append(Lang.T("manager.col.name")).Append('\t')
+                 .Append(Lang.T("manager.col.description")).Append('\t')
+                 .Append(Lang.T("manager.col.state")).Append('\t')
+                 .Append(Lang.T("manager.col.rarity")).AppendLine();
+
+            foreach (ListViewItem item in this._AchievementListView.Items)
+            {
+                if (item.Tag is not Stats.AchievementInfo info)
+                {
+                    continue;
+                }
+
+                string state = info.IsAchieved ? Lang.T("manager.unlocked") : Lang.T("manager.locked");
+                string rarity = info.Rarity.HasValue ? SAM.UI.GlobalRarity.Format(info.Rarity.Value) : "";
+                lines.Append(EscapeCell(info.Name)).Append('\t')
+                     .Append(EscapeCell(info.Description)).Append('\t')
+                     .Append(state).Append('\t')
+                     .Append(rarity).AppendLine();
+            }
+
+            CopyToClipboard(lines.ToString());
+        }
+
+        private static string EscapeCell(string text)
+        {
+            if (string.IsNullOrEmpty(text) == true)
+            {
+                return "";
+            }
+
+            return text.Replace('\t', ' ').Replace("\r", " ").Replace("\n", " ");
         }
 
         private void OnFilterUpdate(object sender, KeyEventArgs e)

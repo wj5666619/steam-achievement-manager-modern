@@ -19,6 +19,8 @@ namespace SAM.UI
         private readonly TextBox _goal;
         private readonly NumericUpDown _scanConnections;
         private readonly NumericUpDown _batchWorkers;
+        private readonly NumericUpDown _paceDelay;
+        private readonly NumericUpDown _paceJitter;
         private readonly ThemedComboBox _channel;
         private readonly ThemedCheckBox _hotkeys;
         private readonly TextBox _silentFrom;
@@ -30,7 +32,7 @@ namespace SAM.UI
 
         public SettingsForm()
         {
-            var form = ToolKit.Form(Lang.T("tools.settings.title"), 700, 560);
+            var form = ToolKit.Form(Lang.T("tools.settings.title"), 700, 620);
 
             Text = form.Text;
             ClientSize = form.ClientSize;
@@ -127,18 +129,28 @@ namespace SAM.UI
             Controls.Add(_goal);
             Controls.Add(ToolKit.Label(Lang.T("tools.settings.goalHint"), 110, 442, 570, 18, true));
 
-            _status = ToolKit.Label("", 20, 486, 660, 18, true);
+            // 解锁节奏：每款 / 每条之间的基础间隔 + 随机抖动，0 表示不等待
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.paceLabel"), 20, 462, 660, 20, false, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.paceHint"), 20, 482, 660, 32, true));
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.paceDelay"), 20, 510, 104, 24, true));
+            _paceDelay = Number(128, 510, AppSettings.UnlockDelayMs, 0, 60000);
+            Controls.Add(_paceDelay);
+            Controls.Add(ToolKit.Label(Lang.T("tools.settings.paceJitter"), 214, 510, 104, 24, true));
+            _paceJitter = Number(322, 510, AppSettings.UnlockJitterMs, 0, 60000);
+            Controls.Add(_paceJitter);
+
+            _status = ToolKit.Label("", 20, 552, 660, 18, true);
             Controls.Add(_status);
 
-            var test = ToolKit.Button(Lang.T("tools.settings.test"), 20, 510, 130, 36);
+            var test = ToolKit.Button(Lang.T("tools.settings.test"), 20, 576, 130, 36);
             test.Click += async (sender, e) => await TestAsync();
             Controls.Add(test);
 
-            var save = ToolKit.Button(Lang.T("apikey.save"), 160, 510, 120, 36, true);
+            var save = ToolKit.Button(Lang.T("apikey.save"), 160, 576, 120, 36, true);
             save.Click += (sender, e) => Save();
             Controls.Add(save);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 580, 510, 100, 36);
+            var close = ToolKit.Button(Lang.T("idle.close"), 580, 576, 100, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
         }
@@ -214,6 +226,8 @@ namespace SAM.UI
             AppSettings.IdleDailyGoalMinutes = hours * 60;
             AppSettings.ScanConnections = (int)_scanConnections.Value;
             AppSettings.BatchWorkers = (int)_batchWorkers.Value;
+            AppSettings.UnlockDelayMs = (int)_paceDelay.Value;
+            AppSettings.UnlockJitterMs = (int)_paceJitter.Value;
             AppSettings.Channel = _channel.SelectedIndex == 1 ? "beta" : "stable";
             AppSettings.Hotkeys = _hotkeys.Checked;
             AppSettings.SilentFrom = from;
