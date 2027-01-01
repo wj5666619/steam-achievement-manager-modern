@@ -69,9 +69,10 @@ namespace SAM.Launcher
             Font = Theme.FontBase;
             BackColor = Theme.Window;
             ForeColor = Theme.Text;
-            ClientSize = new Size(648, 440);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
+            ClientSize = new Size(720, 480);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimumSize = new Size(664, 480);
             StartPosition = FormStartPosition.CenterScreen;
             DoubleBuffered = true;
             KeyPreview = true;
@@ -360,6 +361,33 @@ namespace SAM.Launcher
             Controls.Add(_exitButton);
             Controls.Add(_footerLabel);
             Controls.Add(_announceCard);
+
+            // 8.x UI refresh: keep the launcher's compact hierarchy while allowing
+            // the status and announcement surfaces to use extra width at larger sizes.
+            _logoBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _titleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _subtitleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _languageButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _statusCard.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _statusDot.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _statusLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _statusHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _rescanButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _startButton.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _batchButton.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _idleButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _appIdLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            appIdFrame.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _appIdButton.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _githubButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _toolsButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            _exitButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            _footerLabel.Anchor = AnchorStyles.Bottom;
+            _announceCard.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            _announceTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _starLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _groupLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _telegramLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             _startButton.Click += OnStart;
             _batchButton.Click += OnBatch;
