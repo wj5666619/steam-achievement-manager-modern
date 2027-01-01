@@ -159,7 +159,8 @@ namespace SAM.Batch
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                ColumnHeadersHeight = 32,
+                ColumnHeadersHeight = 38,
+                RowTemplate = { Height = 38 },
                 BackgroundColor = Theme.ListBackground,
             };
 
