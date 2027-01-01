@@ -226,7 +226,7 @@ namespace SAM.Picker
             this._GameListView.SmallImageList = this._LogoImageList;
             this._GameListView.Sorting = System.Windows.Forms.SortOrder.Ascending;
             this._GameListView.TabIndex = 0;
-            this._GameListView.TileSize = new System.Drawing.Size(258, 150);
+            this._GameListView.TileSize = new System.Drawing.Size(258, 166);
             this._GameListView.UseCompatibleStateImageBehavior = false;
             this._GameListView.VirtualMode = true;
             this._GameListView.DrawItem += new System.Windows.Forms.DrawListViewItemEventHandler(this.OnGameListViewDrawItem);
