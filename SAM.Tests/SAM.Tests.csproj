@@ -25,6 +25,8 @@
     <ProjectReference Include="..\SAM.Batch\SAM.Batch.csproj" />
     <!-- 8.20.0：挂时长成绩单（IdleStats）的记账/导出/180 天裁剪是纯文件逻辑，值得钉住 -->
     <ProjectReference Include="..\SAM.Idle\SAM.Idle.csproj" />
+    <!-- 统计范围 / 增量校验规则的纯逻辑，对 SAM.Tests 开放 internal -->
+    <ProjectReference Include="..\SAM.Game\SAM.Game.csproj" />
   </ItemGroup>
 
 </Project>

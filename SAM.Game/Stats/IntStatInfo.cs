@@ -26,6 +26,8 @@ namespace SAM.Game.Stats
     {
         public int OriginalValue;
         public int IntValue;
+        public int MinValue;
+        public int MaxValue;
 
         public override object Value
         {
@@ -38,6 +40,17 @@ namespace SAM.Game.Stats
                 {
                     throw new StatIsProtectedException();
                 }
+
+                if (this.IsIncrementOnly && i < this.IntValue)
+                {
+                    throw new StatRejectedException(StatRejectReason.DecreaseNotAllowed);
+                }
+
+                if (i < this.MinValue || i > this.MaxValue)
+                {
+                    throw new StatRejectedException(StatRejectReason.OutOfRange);
+                }
+
                 this.IntValue = i;
             }
         }

@@ -2,7 +2,7 @@
   "version": "8.23.0",
   "tag": "v8.23.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.22.0：新增库统计页（总量指标 + 逐款明细 + 一年活动热力图 + CSV/Markdown 导出）；成就/统计 JSON 导入导出；提交后回读核对被拒条目；管理器概览横幅、常驻筛选、窗口位置记忆、链接直达。",
+  "notes": "8.23.0：选择器收藏星标并只看收藏、所有排序置顶；管理器新增隐藏/待提交筛选与待提交计数横幅；搜索按内部 ID 匹配；切页与清空搜索快捷键；五语言键量一致。",
   "sha256": "0ee9fe76cd93d079308efbaf97ac11e94188b1e5a7128cfb1f971293296fb7d9",
   "bytes": 25607910,
   "downloads": [

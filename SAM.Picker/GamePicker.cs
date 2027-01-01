@@ -96,6 +96,13 @@ namespace SAM.Picker
         /// <summary>8.23.0：工具条上「只看收藏」的常驻 Chip。</summary>
         private SAM.UI.ChipToolStripButton _FavoriteChip;
 
+        /// <summary>8.24.0：卡片 / 列表两个互斥视图切换 Chip。</summary>
+        private SAM.UI.ChipToolStripButton _CardsViewChip;
+        private SAM.UI.ChipToolStripButton _ListViewChip;
+
+        /// <summary>8.24.0：true 为卡片磁贴，false 为紧凑列表；启动时恢复上次选择。</summary>
+        private bool _CardView = SAM.UI.AppSettings.PickerCardsView;
+
         /// <summary>8.23.0：磁贴右键菜单里的收藏切换项。</summary>
         private ContextMenuStrip _PickerContextMenu;
         private ToolStripMenuItem _FavoriteMenuItem;
@@ -159,6 +166,7 @@ namespace SAM.Picker
             this.BuildFilterMenus();
             this.BuildFilterChips();
             this.BuildFavoriteControls();
+            this.BuildViewControls();
 
             SAM.UI.Lang.Changed += this.OnLanguageChanged;
             this.ApplyLanguage();
@@ -240,6 +248,20 @@ namespace SAM.Picker
                 if (this._FavoriteChip != null)
                 {
                     this._FavoriteChip.Text = SAM.UI.Lang.T("picker.favoriteOnly");
+                }
+
+                if (this._CardsViewChip != null)
+                {
+                    this._CardsViewChip.Text = SAM.UI.Lang.T("picker.viewCards");
+                    this._ListViewChip.Text = SAM.UI.Lang.T("picker.viewList");
+                }
+
+                if (this._GameListView.Columns.Count >= 4)
+                {
+                    this._GameListView.Columns[0].Text = SAM.UI.Lang.T("picker.colGame");
+                    this._GameListView.Columns[1].Text = SAM.UI.Lang.T("picker.colProgress");
+                    this._GameListView.Columns[2].Text = SAM.UI.Lang.T("picker.colPlaytime");
+                    this._GameListView.Columns[3].Text = SAM.UI.Lang.T("picker.colRecent");
                 }
             }
 
@@ -336,6 +358,129 @@ namespace SAM.Picker
             this._PickerContextMenu.Items.Add(this._FavoriteMenuItem);
             this._PickerContextMenu.Opening += (sender, e) => this.RefreshContextMenu();
             this._GameListView.ContextMenuStrip = this._PickerContextMenu;
+        }
+
+        /// <summary>8.24.0：卡片 / 列表视图两个互斥切换 Chip。</summary>
+        private void BuildViewControls()
+        {
+            // OwnerDraw 下自绘深色列头；系统默认列头在深色主题下是白底，刺眼。
+            this._GameListView.DrawColumnHeader += this.OnDrawPickerColumnHeader;
+            this._GameListView.Resize += (sender, e) => this.FillLastColumn();
+
+            this._CardsViewChip = new SAM.UI.ChipToolStripButton
+            {
+                Text = SAM.UI.Lang.T("picker.viewCards"),
+                AutoSize = false,
+                Size = new Size(72, 32),
+                Checked = this._CardView,
+            };
+            this._CardsViewChip.Click += (sender, e) => this.SetCardView(true);
+
+            this._ListViewChip = new SAM.UI.ChipToolStripButton
+            {
+                Text = SAM.UI.Lang.T("picker.viewList"),
+                AutoSize = false,
+                Size = new Size(72, 32),
+                Checked = !this._CardView,
+            };
+            this._ListViewChip.Click += (sender, e) => this.SetCardView(false);
+
+            int insertAt = this._PickerToolStrip.Items.IndexOf(this._AddGameButton) + 1;
+            this._PickerToolStrip.Items.Insert(insertAt, this._ListViewChip);
+            this._PickerToolStrip.Items.Insert(insertAt, this._CardsViewChip);
+
+            this.EnsureDetailsColumns();
+            this.ApplyViewMode();
+        }
+
+        /// <summary>列表视图的列只建一次；标题文案在语言切换时刷新。</summary>
+        private void EnsureDetailsColumns()
+        {
+            if (this._GameListView.Columns.Count > 0)
+            {
+                return;
+            }
+
+            this._GameListView.Columns.Add("colGame", SAM.UI.Lang.T("picker.colGame"), 320);
+            this._GameListView.Columns.Add("colProgress", SAM.UI.Lang.T("picker.colProgress"), 180);
+            this._GameListView.Columns.Add("colPlaytime", SAM.UI.Lang.T("picker.colPlaytime"), 120);
+            this._GameListView.Columns.Add("colRecent", SAM.UI.Lang.T("picker.colRecent"), 120);
+        }
+
+        /// <summary>按当前视图模式应用 ListView 外观，同步两个 Chip 的勾选态。</summary>
+        private void ApplyViewMode()
+        {
+            this._GameListView.View = this._CardView ? View.Tile : View.Details;
+            // 列表是纯文字表格：横胶囊封面不适合做小图标，摘 SmallImageList 压成行高；卡片再挂回。
+            this._GameListView.SmallImageList = this._CardView ? this._LogoImageList : null;
+            this._GameListView.FullRowSelect = !this._CardView;
+            this._CardsViewChip.Checked = this._CardView;
+            this._ListViewChip.Checked = !this._CardView;
+            this.FillLastColumn();
+            this._GameListView.Invalidate();
+            this.PumpVisibleCovers();
+        }
+
+        /// <summary>列表视图把末列拉到视口右缘，避免右侧露出未覆盖的空白区。</summary>
+        private void FillLastColumn()
+        {
+            var cols = this._GameListView.Columns;
+            if (this._CardView || cols.Count == 0)
+            {
+                return;
+            }
+
+            int fixedWidth = 0;
+            for (int i = 0; i < cols.Count - 1; i++)
+            {
+                fixedWidth += cols[i].Width;
+            }
+
+            cols[cols.Count - 1].Width = Math.Max(120, this._GameListView.ClientRectangle.Width - fixedWidth);
+        }
+
+        private void SetCardView(bool cards)
+        {
+            if (this._CardView == cards)
+            {
+                return;
+            }
+
+            this._CardView = cards;
+            SAM.UI.AppSettings.PickerCardsView = cards;
+            SAM.UI.AppSettings.Save();
+            this.ApplyViewMode();
+        }
+
+        /// <summary>列表视图列头：深底 + 弱化文字 + 底部细分隔线，与整体深色主题一致。</summary>
+        private void OnDrawPickerColumnHeader(object sender, DrawListViewColumnHeaderEventArgs e)
+        {
+            if (e.Graphics == null)
+            {
+                return;
+            }
+
+            using (var bg = new SolidBrush(SAM.UI.Theme.Surface))
+            {
+                e.Graphics.FillRectangle(bg, e.Bounds);
+            }
+
+            using (var line = new Pen(SAM.UI.Theme.Border))
+            {
+                e.Graphics.DrawLine(line, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+            }
+
+            var format = new StringFormat
+            {
+                LineAlignment = StringAlignment.Center,
+                Alignment = e.Header.TextAlign == HorizontalAlignment.Right ? StringAlignment.Far : StringAlignment.Near,
+            };
+
+            var textBounds = new Rectangle(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 20, e.Bounds.Height);
+            using (var brush = new SolidBrush(SAM.UI.Theme.TextMuted))
+            {
+                e.Graphics.DrawString(e.Header.Text, SAM.UI.Theme.FontSmall, brush, textBounds, format);
+            }
         }
 
         /// <summary>Ctrl+F 聚焦搜索框；Esc 清空搜索（与管理器一致）。</summary>
@@ -903,9 +1048,66 @@ namespace SAM.Picker
             var info = this._FilteredGames[e.ItemIndex];
             e.Item = info.Item = new()
             {
-                Text = this.RowText(info),
                 ImageIndex = info.ImageIndex,
             };
+
+            if (this._CardView)
+            {
+                e.Item.Text = this.RowText(info);
+                return;
+            }
+
+            e.Item.Text = this.ListTitleText(info);
+            e.Item.SubItems.Add(this.ListProgressText(info));
+            e.Item.SubItems.Add(this.ListPlaytimeText(info));
+            e.Item.SubItems.Add(this.ListRecentText(info));
+        }
+
+        private string ListTitleText(GameInfo info)
+        {
+            string text = info.Favorite ? "★ " + info.Name : info.Name;
+
+            if (info.Shared == true)
+            {
+                text = SAM.UI.Lang.T("owned.tagFmt", text);
+            }
+
+            return text;
+        }
+
+        private string ListProgressText(GameInfo info)
+        {
+            if (info.Total > 0)
+            {
+                int percent = (int)Math.Round(100.0 * info.Unlocked / info.Total);
+                return SAM.UI.Lang.T("picker.selectedProgress", info.Unlocked, info.Total, percent);
+            }
+
+            return SAM.UI.Lang.T("picker.selectedUnknown");
+        }
+
+        private string ListPlaytimeText(GameInfo info)
+        {
+            return info.PlayMinutes > 0
+                ? SAM.UI.Lang.T("picker.selectedPlayed", (info.PlayMinutes / 60.0).ToString("0.#", CultureInfo.CurrentCulture))
+                : "—";
+        }
+
+        private string ListRecentText(GameInfo info)
+        {
+            if (info.LastPlayed > 0)
+            {
+                try
+                {
+                    return DateTimeOffset.FromUnixTimeSeconds(info.LastPlayed).ToLocalTime()
+                        .ToString("yyyy-MM-dd", CultureInfo.CurrentCulture);
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                }
+            }
+
+            return "—";
         }
 
         /// <summary>8.18.0：磁贴文字。「差 N」只在「就差一点」视图里加，平时保持名字干净。</summary>

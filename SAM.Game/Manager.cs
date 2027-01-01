@@ -51,7 +51,9 @@ namespace SAM.Game
 
         // 成就稀有度（全站解锁率）：磁盘缓存在 SAM.UI.GlobalRarity，这里只管这一屏的呈现与排序
         private static readonly Dictionary<string, double> EmptyRarity = new(StringComparer.Ordinal);
-        private int _RaritySortDirection;
+        // 成就列表排序：_SortColumn -1=默认(名称升序)，0=名称，2=解锁时间，3=稀有度；_SortDirection ±1
+        private int _SortColumn = -1;
+        private int _SortDirection = 1;
         private long _RarityGameId;
 
         private readonly List<Stats.AchievementDefinition> _AchievementDefinitions = new();
@@ -300,7 +302,7 @@ namespace SAM.Game
                 this._AchievementListView.EndUpdate();
             }
 
-            if (this._RaritySortDirection != 0)
+            if (this._SortColumn != -1)
             {
                 this._AchievementListView.Sort();
             }
@@ -308,51 +310,87 @@ namespace SAM.Game
             this._AchievementListView.Invalidate();
         }
 
-        /// <summary>点表头：稀有度列来回切「最稀有在前 / 最泛滥在前」，第 1 列回到按名字。</summary>
+        /// <summary>点表头切换排序：名称 / 解锁时间 / 稀有度三列可来回切升降序；说明列不参与排序。</summary>
         private void OnAchievementColumnClick(object sender, ColumnClickEventArgs e)
         {
-            if (e.Column == 3)
+            if (e.Column != 0 && e.Column != 2 && e.Column != 3)
             {
-                this._RaritySortDirection = this._RaritySortDirection == 1 ? -1 : 1;
-                this._AchievementListView.Sorting = SortOrder.None;
-                this._AchievementListView.ListViewItemSorter = new RarityComparer(this._RaritySortDirection);
-                this._AchievementListView.Sort();
                 return;
             }
 
-            if (e.Column == 0 && this._RaritySortDirection != 0)
+            if (this._SortColumn == e.Column)
             {
-                this._RaritySortDirection = 0;
-                this._AchievementListView.ListViewItemSorter = null;
-                this._AchievementListView.Sorting = SortOrder.Ascending;
+                this._SortDirection = -this._SortDirection;
             }
+            else
+            {
+                this._SortColumn = e.Column;
+                this._SortDirection = 1;
+            }
+
+            this._AchievementListView.ListViewItemSorter = new AchievementComparer(this._SortColumn, this._SortDirection);
+            this._AchievementListView.Sorting = SortOrder.None;
+            this._AchievementListView.Sort();
         }
 
-        /// <summary>按第 4 列的百分比排，没拿到稀有度的排最后。</summary>
-        private sealed class RarityComparer : System.Collections.IComparer
+        /// <summary>按名称 / 解锁时间 / 稀有度排；未解锁、缺稀有度的排最后。</summary>
+        private sealed class AchievementComparer : System.Collections.IComparer
         {
+            private readonly int _column;
             private readonly int _direction;
 
-            public RarityComparer(int direction)
+            public AchievementComparer(int column, int direction)
             {
+                this._column = column;
                 this._direction = direction;
             }
 
             public int Compare(object x, object y)
             {
-                double left = Percent(x);
-                double right = Percent(y);
-                return left.CompareTo(right) * this._direction;
-            }
-
-            private static double Percent(object value)
-            {
-                if (value is ListViewItem item && item.SubItems.Count > 3 && item.SubItems[3].Tag is double percent)
+                var ix = x as ListViewItem;
+                var iy = y as ListViewItem;
+                if (ix == null || iy == null)
                 {
-                    return percent;
+                    return 0;
                 }
 
-                return double.MaxValue;
+                int cmp;
+                switch (this._column)
+                {
+                    case 0:
+                        cmp = string.Compare(NameOf(ix), NameOf(iy), StringComparison.CurrentCultureIgnoreCase);
+                        break;
+                    case 2:
+                        cmp = CompareTime(ix.Tag as Stats.AchievementInfo, iy.Tag as Stats.AchievementInfo);
+                        break;
+                    case 3:
+                        cmp = RarityOf(ix).CompareTo(RarityOf(iy));
+                        break;
+                    default:
+                        cmp = 0;
+                        break;
+                }
+
+                return cmp * this._direction;
+            }
+
+            private static string NameOf(ListViewItem item)
+            {
+                return (item.Tag as Stats.AchievementInfo)?.Name ?? item.Text;
+            }
+
+            private static int CompareTime(Stats.AchievementInfo left, Stats.AchievementInfo right)
+            {
+                long leftTicks = left?.UnlockTime?.Ticks ?? long.MaxValue;
+                long rightTicks = right?.UnlockTime?.Ticks ?? long.MaxValue;
+                return leftTicks.CompareTo(rightTicks);
+            }
+
+            private static double RarityOf(ListViewItem item)
+            {
+                return item.SubItems.Count > 3 && item.SubItems[3].Tag is double percent
+                    ? percent
+                    : double.MaxValue;
             }
         }
 
@@ -996,7 +1034,7 @@ namespace SAM.Game
                 this.StartRarityLoading(rarityAppId);
             }
 
-            if (this._RaritySortDirection != 0)
+            if (this._SortColumn != -1)
             {
                 this._AchievementListView.Sort();
             }
@@ -1028,6 +1066,8 @@ namespace SAM.Game
                         OriginalValue = value,
                         IsIncrementOnly = intStat.IncrementOnly,
                         Permission = intStat.Permission,
+                        MinValue = intStat.MinValue,
+                        MaxValue = intStat.MaxValue,
                     });
                 }
                 else if (stat is Stats.FloatStatDefinition floatStat)
@@ -1044,6 +1084,8 @@ namespace SAM.Game
                         OriginalValue = value,
                         IsIncrementOnly = floatStat.IncrementOnly,
                         Permission = floatStat.Permission,
+                        MinValue = floatStat.MinValue,
+                        MaxValue = floatStat.MaxValue,
                     });
                 }
             }
@@ -1543,6 +1585,14 @@ namespace SAM.Game
                 e.ThrowException = false;
                 e.Cancel = true;
                 view.Rows[e.RowIndex].ErrorText = Lang.T("manager.protectedStat");
+            }
+            else if (e.Exception is Stats.StatRejectedException rejected)
+            {
+                e.ThrowException = false;
+                e.Cancel = true;
+                view.Rows[e.RowIndex].ErrorText = rejected.Reason == Stats.StatRejectReason.DecreaseNotAllowed
+                    ? Lang.T("manager.statDecreaseOnly")
+                    : Lang.T("manager.statOutOfRange");
             }
             else
             {

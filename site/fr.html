@@ -1,135 +1,553 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Steam Achievement Manager · version modernisée</title>
-<meta name="description" content="Version modernisée de Steam Achievement Manager : un seul exe, interface sombre, déverrouillage de toute la bibliothèque en un clic, cinq langues, mise à jour intégrée avec vérification SHA-256.">
+<meta name="description" content="Version modernisée de gibbed/SteamAchievementManager : interface sombre .NET 10, déverrouillage de toute la bibliothèque en un clic, favoris épinglés, vue cartes/liste, farming en arrière-plan, cinq langues, mises à jour intégrées vérifiées SHA-256.">
+<link rel="icon" href="assets/logo.png">
 <link rel="canonical" href="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Steam Achievement Manager · version modernisée">
 <meta property="og:title" content="Steam Achievement Manager · version modernisée">
-<meta property="og:description" content="Un seul exe, interface sombre, déverrouillage de toute la bibliothèque, cinq langues, mises à jour intégrées.">
+<meta property="og:description" content="Un exe, interface sombre, déverrouillage global en un clic, favoris épinglés, vue cartes/liste, farming en arrière-plan, cinq langues, mises à jour intégrées.">
 <meta property="og:url" content="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
 <meta property="og:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Steam Achievement Manager · version modernisée">
+<meta name="twitter:description" content="Un exe, interface sombre, déverrouillage global en un clic, cinq langues, mises à jour intégrées.">
 <meta name="twitter:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
-<link rel="alternate" hreflang="zh-Co" href="https://wj5666619.github.io/steam-achievement-manager-modern/">
+<link rel="alternate" hreflang="zh-CN" href="https://wj5666619.github.io/steam-achievement-manager-modern/">
 <link rel="alternate" hreflang="en" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
 <link rel="alternate" hreflang="fr" href="https://wj5666619.github.io/steam-achievement-manager-modern/fr.html">
 <link rel="alternate" hreflang="ru" href="https://wj5666619.github.io/steam-achievement-manager-modern/ru.html">
 <link rel="alternate" hreflang="es" href="https://wj5666619.github.io/steam-achievement-manager-modern/es.html">
+<link rel="alternate" hreflang="x-default" href="https://wj5666619.github.io/steam-achievement-manager-modern/en.html">
+
 <style>
-  :root{--bg:#0b1016;--panel:#111922;--line:rgba(255,255,255,.08);--text:#e7eef6;--dim:#9db0c2;--accent:#4fa3ff}
+  :root{
+    --bg:#0a0e13;
+    --bg-2:#0e141b;
+    --surface:#131b24;
+    --surface-2:#1a232e;
+    --field:#0c1218;
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.15);
+    --text:#dbe7f0;
+    --muted:#8296a8;
+    --faint:#5f7186;
+    --accent:#66c0f4;
+    --accent-deep:#2a7eb8;
+    --green:#4fd07e;
+    --amber:#e2b04a;
+    --red:#e05b57;
+    --radius:16px;
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-  .wrap{max-width:900px;margin:0 auto;padding:56px 22px 88px}
-  h1{font-size:30px;margin:0 0 6px;letter-spacing:.2px}
-  .lead{color:var(--dim);margin:0 0 28px}
-  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
-  .btn{border:1px solid var(--line);border-radius:10px;padding:11px 20px;font-weight:600}
-  .btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:34px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-  .card h3{margin:0 0 6px;font-size:16px}
-  .card p{margin:0;color:var(--dim);font-size:14px}
-  h2{font-size:20px;margin:34px 0 12px}
-  ul{padding-left:20px}
-  li{margin:6px 0}
-  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
-  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
-  th{color:var(--dim);font-weight:600}
-  code{background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:14px}
-  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--dim);font-size:13px}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 620px at 10% -12%, rgba(102,192,244,.12), transparent 60%),
+      radial-gradient(900px 520px at 95% 2%, rgba(42,126,184,.30), transparent 65%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    font-size:15px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  img{max-width:100%;display:block}
+  code,kbd,pre{font-family:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+
+  .wrap{width:min(1140px,92vw);margin:0 auto}
+
+  .notice{background:linear-gradient(90deg,rgba(102,192,244,.12),rgba(102,192,244,0));border-bottom:1px solid var(--line)}
+  .notice-inner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:11px 0;font-size:13.5px}
+  .notice-tag{color:#06121b;background:var(--accent);font-weight:800;border-radius:6px;padding:3px 9px;letter-spacing:.02em}
+  .notice-inner b{color:var(--text)}
+  .notice-sep{color:rgba(255,255,255,.2)}
+
+  header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(10,14,19,.78);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;gap:18px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#e8f1f8;letter-spacing:.2px}
+  .brand img{width:26px;height:26px;border-radius:7px}
+  .brand span{white-space:nowrap}
+  .nav-links{display:flex;gap:22px;margin-left:auto;font-size:14px}
+  .nav-links a{color:var(--muted)}
+  .nav-links a:hover{color:var(--text);text-decoration:none}
+  .nav-cta{font-size:13px;padding:7px 14px;border-radius:999px;background:var(--accent);color:#06121b;font-weight:700;white-space:nowrap}
+  .nav-cta:hover{text-decoration:none;filter:brightness(1.08)}
+  @media (max-width:760px){ .nav-links{display:none} .nav-inner{height:56px} }
+
+  .hero{padding:72px 0 50px;position:relative}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:46px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.3px;color:#b9d9ef;border:1px solid rgba(102,192,244,.28);background:rgba(102,192,244,.08);padding:5px 12px;border-radius:999px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(79,208,126,.16)}
+  h1{font-size:clamp(30px,4.4vw,46px);line-height:1.18;margin:20px 0 14px;color:#f2f7fb;font-weight:900;letter-spacing:-.5px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{color:#9fb1c0;font-size:16px;max-width:54ch;margin:0 0 26px}
+  .btn-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:11px;font-weight:700;font-size:14.5px;border:1px solid transparent;transition:transform .16s ease,filter .16s ease,background .16s ease}
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(180deg,#7fcdf8,#4fb4ea);color:#06121b;box-shadow:0 10px 26px -12px rgba(102,192,244,.85)}
+  .btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line-strong);color:#dbe7f0}
+  .btn svg{width:16px;height:16px}
+  .hero-note{color:var(--muted);font-size:12.5px;margin-top:14px}
+
+  .hero-art{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(19,27,36,.9),rgba(12,18,24,.9));box-shadow:0 40px 80px -50px rgba(0,0,0,.95),0 0 0 1px rgba(102,192,244,.06) inset}
+  .hero-art .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .hero-art .bar i{width:9px;height:9px;border-radius:50%;background:#2a3a49;display:block}
+  .hero-art .bar i:nth-child(1){background:var(--red)}
+  .hero-art .bar i:nth-child(2){background:var(--amber)}
+  .hero-art .bar i:nth-child(3){background:var(--green)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
+  .stat{border:1px solid var(--line);border-radius:13px;padding:14px 16px;background:rgba(19,27,36,.55)}
+  .stat b{display:block;color:#eaf4fb;font-size:20px;font-weight:800;line-height:1.3}
+  .stat span{font-size:12.5px;color:var(--muted)}
+  @media (max-width:900px){ .hero-grid{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)} }
+
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  .eyebrow{font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h2{font-size:clamp(22px,2.6vw,30px);margin:10px 0 8px;color:#eef6fc;font-weight:800;letter-spacing:-.2px}
+  .sub{color:var(--muted);margin:0 0 28px;max-width:62ch}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{border:1px solid var(--line);border-radius:var(--radius);padding:22px;background:linear-gradient(180deg,rgba(26,35,46,.85),rgba(14,20,27,.85));position:relative;overflow:hidden}
+  .card::after{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,rgba(102,192,244,.5),transparent)}
+  .card h3{margin:14px 0 8px;font-size:16.5px;color:#e9f4fb}
+  .card p{margin:0;font-size:13.8px;color:#93a6b5}
+  .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(102,192,244,.1);border:1px solid rgba(102,192,244,.22);color:var(--accent)}
+  .ico svg{width:19px;height:19px}
+  @media (max-width:900px){ .cards{grid-template-columns:1fr 1fr} }
+  @media (max-width:620px){ .cards{grid-template-columns:1fr} }
+
+  .shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--field)}
+  .shot img{width:100%}
+  .shot figcaption{padding:10px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+  .gallery{display:grid;gap:18px;grid-template-columns:1fr 1fr}
+  .gallery .wide{grid-column:1/-1}
+  @media (max-width:760px){ .gallery{grid-template-columns:1fr} }
+
+  .tablewrap{border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:13.8px}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:rgba(255,255,255,.03);color:#a9bccb;font-weight:600;font-size:12.5px;letter-spacing:.4px}
+  tr:last-child td{border-bottom:none}
+  td code{background:rgba(102,192,244,.1);color:#9fd8f7;padding:2px 6px;border-radius:5px;font-size:12.5px}
+
+  .langs{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .lang{border:1px solid var(--line-strong);border-radius:999px;padding:7px 15px;font-size:13.5px;background:rgba(255,255,255,.03);color:#d3e2ee}
+  .lang b{color:var(--accent);font-weight:700;margin-right:6px;font-size:12px}
+
+  .steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step{border:1px solid var(--line);border-radius:13px;padding:20px;background:rgba(19,27,36,.5)}
+  .step::before{counter-increment:s;content:"0" counter(s);font-family:"Cascadia Mono",Consolas,monospace;color:var(--accent);font-size:12.5px;letter-spacing:1px}
+  .step h4{margin:8px 0 6px;font-size:15px;color:#e9f4fb}
+  .step p{margin:0;color:#93a6b5;font-size:13.5px}
+  @media (max-width:900px){ .steps{grid-template-columns:1fr 1fr} }
+  @media (max-width:620px){ .steps{grid-template-columns:1fr} }
+
+  pre.cmd{margin:0;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#080d12;color:#b8d9ee;font-size:12.8px;line-height:1.85;overflow-x:auto}
+  pre.cmd .c{color:#5d7385}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:13px}
+  .foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .foot-links{display:flex;gap:18px;flex-wrap:wrap}
+  .tag{font-size:12px;border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px;color:#9fb1c0}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){ .reveal{opacity:1;transform:none;transition:none} html{scroll-behavior:auto} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Steam Achievement Manager · version modernisée</h1>
-  <p class="lead">Un seul <code>SAM.exe</code>. Interface sombre. Déverrouillage de toute la bibliothèque. Cinq langues. Mises à jour intégrées avec vérification SHA-256.
-    oécessite un client Steam lancé et connecté.</p>
 
-  <div class="cta">
-    <a class="btn primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.23.0</a>
-    <a class="btn" href="https://github.com/wj5666619/steam-achievement-manager-modern">Code source</a>
-    <a class="btn" href="index.html">中文</a>
-    <a class="btn" href="en.html">English</a>
-    <a class="btn" href="ru.html">Русский</a>
-    <a class="btn" href="es.html">Español</a>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand">
+      <img src="assets/logo.png" alt="Icône SAM">
+      <span>SAM · version modernisée</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#features">Fonctions</a>
+      <a href="#shots">Aperçus</a>
+      <a href="#cli">CLI</a>
+      <a href="#start">Démarrage</a>
+      <a href="changelog.html">Journal</a>
+      <a href="index.html">中文</a>
+    </nav>
+    <a class="nav-cta" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger v8.23.0</a>
   </div>
+</header>
 
-  <div class="grid">
-    <div class="card"><h3>Toute la bibliothèque en un clic</h3><p>Analyse la vraie bibliothèque Steam, puis lance chaque jeu dans son propre processus enfant — de 2 à 12 en parallèle selon la mémoire libre et le CPU. Les succès protégés et les jeux sans statistiques sont ignorés, avec la raison.</p></div>
-    <div class="card"><h3>Temps de jeu, résident dans la zone de notification</h3><p>Cochez des jeux, réglez « Minutes par jeu » : le programme se fait passer pour eux auprès de Steam, qui comptabilise la durée — sans rien installer. Fermer la fenêtre, la réduire ou appuyer sur <code>Esc</code> la range simplement dans la zone de notification et le farming continue ; le menu de l'icône propose Afficher la fenêtre / Démarrer / Arrêter / Quitter, et l'option <b>Lancer avec Windows (rester dans la zone de notification)</b> démarre en silence et reprend la dernière liste.</p></div>
-    <div class="card"><h3>Sûr par défaut</h3><p>Un instantané est écrit avant toute modification : une exécution entière peut être annulée. Rapports en txt, csv et json.</p></div>
-    <div class="card"><h3>Reprenable</h3><p>La progression vit dans <code>batch-state.json</code>. Arrêtez quand vous voulez, relancez plus tard : il reprend là où il s'est arrêté et peut ne réessayer que les échecs.</p></div>
-    <div class="card"><h3>Mises à jour rapides</h3><p>Dix sources de manifeste en course (API GitHub, jsDelivr sur deux CDo, raw.githubusercontent, la copie Pages et cinq miroirs type gh-proxy). Téléchargements en morceaux multi-sources, chaque paquet vérifié par SHA-256.</p></div>
+<div class="notice">
+  <div class="wrap notice-inner">
+    <span class="notice-tag">Note</span>
+    <span>Si ce projet vous est utile, laissez une <a href="https://github.com/wj5666619/steam-achievement-manager-modern">étoile sur GitHub</a></span>
+    <span class="notice-sep">·</span>
+    <span>Retours : 🐧 QQ <b>1090095824</b> ・ ✈️ Telegram <a href="https://t.me/wj5666619" style="color:#4cc2ff;text-decoration:none">t.me/wj5666619</a></span>
   </div>
-
-  <h2>Téléchargement</h2>
-  <table>
-    <tr><th>Paquet</th><th>Taille</th><th>Quand l'utiliser</th></tr>
-    <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.23.0-win-x86.zip">SAM-Modern-8.23.0-win-x86.zip</a></td>
-      <td>≈26 Mo</td>
-      <td>Exe unique autonome. Rien d'autre à installer — recommandé.</td>
-    </tr>
-    <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.23.0-win-x86-fd.zip">SAM-Modern-8.23.0-win-x86-fd.zip</a></td>
-      <td>≈0,7 Mo</td>
-      <td>Version légère. oécessite le .oET 10 Desktop Runtime (x86). Le programme de mise à jour continue de livrer cette variante.</td>
-    </tr>
-    <tr>
-      <td><a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest/download/SAM-Modern-8.23.0-source.zip">SAM-Modern-8.23.0-source.zip</a></td>
-      <td>≈1,1 Mo</td>
-      <td>Sources complètes. Compilation : <code>dotnet build SAM.sln -c Release</code>.</td>
-    </tr>
-  </table>
-  <p class="lead" style="font-size:14px">Chaque version publie aussi <code>SHA256SUMS.txt</code>. Vérifiez avant d'exécuter :
-    <code>certutil -hashfile SAM-Modern-8.23.0-win-x86.zip SHA256</code>, ou <code>sha256sum -c SHA256SUMS.txt</code> sous Linux/WSL.</p>
-
-<h2>Nouveautés de la 8.21.2</h2>
-  <ul>
-    <li><b>Bundle plus léger</b> : l'exe unique fait <b>30,35 Mo</b> (au lieu de 32,1 Mo) et le nettoyage du working set au repos ramène le lanceur à <b>~11 Mo</b> après démarrage (au lieu de ~125 Mo jamais rendus) ; 23 assemblys inutilisés retirés.</li>
-    <li><b>Rien d'autre ne bouge</b> : la 8.21.2 ne touche qu'au bundle — annulation, comparaison d'instantanés, recherche dans la bibliothèque, file de farming, notifications par événement, historique de complétion, <code>--dry-run</code>, mode portable, filtres mémorisés et raccourcis se comportent comme avant. Versions précédentes : <a href="changelog.html">journal</a>.</li>
-      <li><b>Mode maintenance</b> : à partir de la 8.21.2, seuls les correctifs et les fonctions manquantes sortent — plus de compression taille/mémoire, plus de réécriture de doc. Version, journal, site et releases ne bougent qu'en cas de correctif ou de fonction.</li>
-  </ul>
-
-  <p class="lead" style="font-size:14px">Détail des versions précédentes : <a href="changelog.html">journal des versions</a>.</p>
-
-  <h2>Configuration requise</h2>
-  <ul>
-    <li>Windows 10 1809 ou plus récent, 64 bits. L'application est en x86 pour charger l'API 32 bits de Steam.</li>
-    <li>Client Steam installé, <b>lancé et connecté</b> — SAM dialogue avec le Steam local, il ne demande jamais de mot de passe.</li>
-    <li>Version légère uniquement : .oET 10 Desktop Runtime (x86).</li>
-    <li>Déverrouiller des succès dans des jeux protégés par VAC ou un anti-triche compétitif peut être risqué. Ce risque vous revient ; l'application n'écrit que dans vos données locales.</li>
-  </ul>
-
-  <h2>Ligne de commande</h2>
-  <ul>
-    <li><code>SAM.exe</code> — lanceur (sélecteur, tout déverrouiller, langue, recherche de mise à jour)</li>
-    <li><code>SAM.exe game &lt;appId&gt;</code> — gestionnaire de succès d'un jeu</li>
-    <li><code>SAM.exe game &lt;appId&gt; --auto-unlock --report out.json</code> — déverrouillage sans intervention</li>
-    <li><code>SAM.exe restore &lt;appId&gt; [--from snapshot.json] --report out.json</code> — retour arrière</li>
-    <li><code>SAM.exe batch</code> — fenêtre bibliothèque entière ; <code>SAM.exe batch --yes --report out.json</code> pour les scripts</li>
-    <li><code>SAM.exe idle</code> — fenêtre « Temps de jeu » ; <code>SAM.exe idle --tray</code> démarre en silence dans la zone de notification et reprend la dernière liste (c'est la commande du démarrage automatique)</li>
-    <li><code>SAM.exe update</code> — vérifier/télécharger/installer ; code 0 à jour ou mis à jour, 1 échec de vérification, 2 échec de téléchargement, 3 échec d'installation (annulée)</li>
-  </ul>
-
-  <h2>Fonctionnement des mises à jour</h2>
-  <ul>
-    <li>Dix sources interrogées simultanément — API GitHub, jsDelivr (deux CDo), raw.githubusercontent, quatre miroirs type gh-proxy et la copie Pages. La version la plus haute gagne ; si deux sources donnent des empreintes différentes, la majorité l'emporte.</li>
-    <li>La dernière source ayant réellement répondu est mémorisée et essayée en premier au lancement suivant.</li>
-    <li>Le téléchargement se fait par morceaux sur plusieurs miroirs ; un miroir bloqué est abandonné et le morceau repris ailleurs.</li>
-    <li>Le nouvel exe est remplacé sur place puis testé. S'il ne démarre pas, l'ancien <code>SAM.exe.old</code> est restauré automatiquement.</li>
-  </ul>
-
-  <footer>
-    Les paquets ne sont pas signés ; SmartScreen peut afficher « Éditeur inconnu » au premier lancement.
-    Licence zlib, comme le projet d'origine de Rick (gibbed) — voir <a href="https://github.com/wj5666619/steam-achievement-manager-modern/blob/main/LICEoSE.txt">LICEoSE.txt</a>.
-    Retours : <a href="https://t.me/wj5666619">Telegram</a> · groupe QQ 1090095824.
-    Journal des versions : <a href="changelog.html">中文更新日志</a>.
-  </footer>
 </div>
+
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="chip"><span class="dot"></span>v8.23.0 · déverrouillage bibliothèque · favoris épinglés · vue cartes/liste · farming en arrière-plan</span>
+      <h1>Déverrouillez toute votre bibliothèque Steam<br><em>en un seul passage</em></h1>
+      <p class="lede">
+        Une reconstruction de gibbed/SteamAchievementManager (licence zlib) : .NET 10, interface sombre Steam complète.
+        Lanceur / Sélecteur / Gestionnaire / Déverrouillage global / Farming sont réunis dans un seul <code>SAM.exe</code>, avec le déverrouillage global en un clic — les jeux protégés sont ignorés et le parcours continue.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+          Télécharger l'archive win-x86
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/wj5666619/steam-achievement-manager-modern">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          Code sur GitHub
+        </a>
+      </div>
+      <div id="mirror" style="margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button id="mirrorTest" type="button" class="btn btn-ghost" style="padding:8px 14px;font-size:13px">⚡ Tester les miroirs, choisir le plus rapide</button>
+        <span id="mirrorList" style="font-size:12px;color:#9aa4b2"></span>
+      </div>
+      <p class="hero-note">Décompressez et lancez — un seul <code>SAM.exe</code> ; un client Steam connecté est requis. Si vous avez déjà le .NET 10 Desktop Runtime, la Release propose aussi une <a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest" style="color:var(--accent)">version légère d'environ 0,8 Mo</a>.</p>
+    </div>
+    <figure class="hero-art">
+      <div class="bar"><i></i><i></i><i></i><span style="margin-left:6px">Steam Achievement Manager 8.23.0 · Lanceur</span></div>
+      <img src="assets/launcher.png" alt="Capture du lanceur SAM">
+    </figure>
+  </div>
+  <div class="wrap stats">
+    <div class="stat"><b>1</b><span>exe : lanceur / sélecteur / gestionnaire / déverrouillage global / farming</span></div>
+    <div class="stat"><b>5</b><span>langues opérationnelles, changement en direct</span></div>
+    <div class="stat"><b>144</b><span>tests automatisés au vert</span></div>
+    <div class="stat"><b>≈26 Mo</b><span>archive autonome, runtime inclus, zéro dépendance</span></div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Points forts</div>
+    <h2>Du déverrouillage global au farming résident en barre des tâches</h2>
+    <p class="sub">La logique d'origine (lecture/écriture des succès, détection des protégés, validation des stats) reste intacte ; nous fluidifions seulement le parcours.</p>
+
+    <div class="cards">
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg></div>
+        <h3>Déverrouillage global en un clic</h3>
+        <p>Analyse les jeux possédés avec définitions de succès dans l'appcache, lance chacun dans son propre processus enfant pour déverrouiller et valider, affiche les résultats par titre et écrit un rapport de lot.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h9"/><path d="M9 7l5 5-5 5"/><path d="M18 5v14"/></svg></div>
+        <h3>Ignorer les protégés, continuer</h3>
+        <p>Les jeux et succès protégés ne sont jamais écrits, aucune popup, aucune interruption ; non possédé, échec de lecture et timeout sont notés en une ligne, le lot continue.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></div>
+        <h3>Jeux favoris</h3>
+        <p>Clic droit pour épingler vos titres courants ; la liste persiste dans les paramètres ; un filtre « favoris uniquement » ; les favoris restent en tête sous tout tri, préfixe ★.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+        <h3>Vue cartes / liste</h3>
+        <p>Bascule entre tuiles de couverture et tableau texte compact ; la liste montre progression, temps de jeu et dernière partie ; le choix persiste entre les lancements.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.4 3 14.6 0 18M12 3c-3 3.4-3 14.6 0 18"/></svg></div>
+        <h3>Cinq langues opérationnelles</h3>
+        <p>Chinois simplifié, English, Français, Русский, Español ; changement dans l'application et mémorisé ; clés manquantes reprises en anglais.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg></div>
+        <h3>Farming qui continue en arrière-plan</h3>
+        <p>Choisissez des jeux, réglez les minutes par jeu, SAM les garde « en cours d'exécution » pour que Steam compte les heures — sans installation, succès et stats intacts. Fermer ou réduire range seulement dans la zone de notification ; le menu de l'icône propose démarrer / arrêter / quitter, plus l'autostart.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/><path d="M12 15v6"/></svg></div>
+        <h3>Import/export JSON succès &amp; stats</h3>
+        <p>Exportez succès et stats en JSON ; restaurez les cases depuis le JSON, non protégés uniquement ; vous validez ensuite.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div>
+        <h3>Stats bibliothèque &amp; heatmap d'activité</h3>
+        <p>Six cartes : jeux, titres avec succès, succès déverrouillés, complétion moyenne, jeux parfaits, temps total ; le tableau détail exporte CSV / Markdown ; heatmap de l'année écoulée.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10"/><path d="M7 12h10"/><path d="M7 20h10"/><path d="M4 4l1.5 1.5L4 7"/><path d="M16.5 12 18 12l-1.5 1.5"/><path d="M4 19l1.5 1.5L4 22"/></svg></div>
+        <h3>Tri par en-tête de colonne</h3>
+        <p>Triez par nom, date de déverrouillage ou rareté depuis les en-têtes ; éléments non déverrouillés et rareté manquante en bas ; le tri survit au rechargement.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l4-4 4 4 3-3 4 4"/><circle cx="8.5" cy="9" r="1.2"/></svg></div>
+        <h3>Énumération réelle · couvertures instantanées</h3>
+        <p>Depuis les dossiers de matériel des titres possédés, plus localconfig et la liste installée, filtrés par type pour retirer DLC, bandes-son et outils. Couvertures lues depuis le cache local, sans réseau au premier affichage.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
+        <h3>Mises à jour intégrées, vérifiées SHA-256</h3>
+        <p>Dix sources de manifeste en parallèle, la version la plus haute gagne, pas de cache CDN périmé ; téléchargement dans l'app, contrôle SHA-256, remplacement sur place et redémarrage, retour en arrière sur échec. CLI : <code>SAM.exe update</code>.</p>
+      </article>
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Cases conservées · reprenable</h3>
+        <p>Les cases non validées survivent au filtre/rafraîchissement ; la progression du lot persiste localement, reprise après arrêt ou crash, réessai des échecs uniquement ; un instantané est gardé avant chaque déverrouillage, annulable par exécution.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <div class="eyebrow">Aperçus</div>
+    <h2>De vraies fenêtres, pas des maquettes</h2>
+    <p class="sub">Le thème sombre est entièrement auto-dessiné : cases cocher arrondies, bandes zébrées, marque rouge protégé, temps de déverrouillage aligné à droite, en-têtes de colonne sombres.</p>
+
+    <div class="gallery">
+      <figure class="shot wide reveal">
+        <img src="assets/manager.png" alt="Fenêtre gestionnaire de succès">
+        <figcaption>Gestionnaire — la barre de titre montre version et jeu ; la barre d'outils change la langue ; la barre d'état compte succès et stats</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/picker.png" alt="Sélecteur vue cartes">
+        <figcaption>Sélecteur — tuiles avec favoris et filtres ; collez un lien de boutique pour reconnaître l'AppID</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/picker-list.png" alt="Sélecteur vue liste">
+        <figcaption>Vue liste — colonnes progression / temps de jeu / dernière partie, disposition compacte</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/statistics.png" alt="Page statistiques">
+        <figcaption>Page stats — valeurs par titre modifiées ; entrées protégées et hors plage bloquées avec message</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/stats.png" alt="Vue d'ensemble stats bibliothèque">
+        <figcaption>Stats bibliothèque — cartes indicateurs, détail par titre, heatmap annuelle</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/batch-run.png" alt="Résultats déverrouillage global">
+        <figcaption>Déverrouillage global — résultats par titre : échec / protégé ignoré / N déverrouillés</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="assets/launcher-fr.png" alt="Interface en français">
+        <figcaption>Le même build en français — interface et messages localisés instantanément</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrap">
+    <div class="eyebrow">Ligne de commande</div>
+    <h2>Scriptable, adapté au lancement sans surveillance</h2>
+    <p class="sub">L'AppID Steam est propre au processus : un processus gère un jeu, la fenêtre de lot lance donc un processus enfant par titre. Voici les indicateurs qu'elle utilise en interne.</p>
+
+    <div class="tablewrap reveal">
+      <table>
+        <thead><tr><th style="width:44%">Indicateur</th><th>Ce qu'il fait</th></tr></thead>
+        <tbody>
+          <tr><td><code>SAM.exe batch --dry-run</code></td><td>Analyse et liste les jeux traitables uniquement ; aucun processus enfant, aucune écriture</td></tr>
+          <tr><td><code>SAM.exe batch --auto-start</code></td><td>Démarre dès que la fenêtre apparaît ; pour scripts et captures</td></tr>
+          <tr><td><code>SAM.exe game &lt;appId&gt; --auto-unlock --report &lt;path&gt;</code></td><td>Déverrouillage silencieux d'un titre ; écrit JSON (utilisé par la fenêtre de lot)</td></tr>
+          <tr><td><code>SAM.exe restore &lt;appId&gt;</code></td><td>Retourne ce titre à l'instantané avant déverrouillage (utilisez <code>--from &lt;snapshot&gt;</code> pour choisir un fichier)</td></tr>
+          <tr><td><code>SAM.exe idle</code></td><td>Ouvre la fenêtre de farming : choisir les jeux, régler les minutes</td></tr>
+          <tr><td><code>SAM.exe idle --tray</code></td><td>Lance le farming silencieusement dans la zone de notification et reprend la dernière liste (c'est la commande de l'autostart)</td></tr>
+          <tr><td><code>SAM.exe update</code></td><td>Vérifie / télécharge / installe ; code 0 à jour ou mis à jour, 1 échec vérification, 2 échec téléchargement, 3 échec installation (annulée)</td></tr>
+          <tr><td><code>SAM.exe picker</code></td><td>Ouvre directement le sélecteur (tuiles / liste, AppID ou lien)</td></tr>
+          <tr><td><code>SAM.exe &lt;appId&gt;</code></td><td>Ouvre la fenêtre de gestion pour révision manuelle</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre class="cmd reveal" style="margin-top:22px"><span class="c"># 1. Lister d'abord le manifeste (lecture seule)</span>
+SAM.exe batch --dry-run
+
+<span class="c"># 2. Une fois confirmé, lancer pour de vrai ; voir batch-report-*.txt dans le même dossier</span>
+SAM.exe batch --auto-start</pre>
+
+    <p class="sub" style="margin:18px 0 0">Contrat JSON de résultat : <code>{appId, name, result, unlocked, protectedSkipped, total, message}</code>, où <code>result</code> vaut <code>ok / protected / empty / not-owned / failed</code>.</p>
+  </div>
+</section>
+
+<section id="langs">
+  <div class="wrap">
+    <div class="eyebrow">Localisation</div>
+    <h2>Cinq langues opérationnelles</h2>
+    <p class="sub">Le choix est enregistré dans <code>%APPDATA%\SAM-Modern\settings.json</code> et repris au lancement suivant ; la première exécution le déduit de la langue système.</p>
+    <div class="langs reveal">
+      <span class="lang"><b>zh-Hans</b>简体中文</span>
+      <span class="lang"><b>en</b>English</span>
+      <span class="lang"><b>fr</b>Français</span>
+      <span class="lang"><b>ru</b>Русский</span>
+      <span class="lang"><b>es</b>Español</span>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="eyebrow">Démarrage</div>
+    <h2>Par où commencer</h2>
+    <p class="sub">Aucune installation .NET ni placement manuel de DLL : l'archive contient le runtime complet.</p>
+
+    <div class="steps">
+      <div class="step reveal">
+        <h4>Décompresser SAM.exe</h4>
+        <p>Fichier unique autonome, où vous voulez ; pas d'install .NET, pas de DLL à placer.</p>
+      </div>
+      <div class="step reveal">
+        <h4>Se connecter à Steam d'abord</h4>
+        <p>Le lanceur vérifie en direct : non installé / non lancé / non connecté / connecté, affiché en vert / jaune / rouge.</p>
+      </div>
+      <div class="step reveal">
+        <h4>Choisir une voie</h4>
+        <p>Unique : choisir un jeu → Unlock &amp; Save. Bibliothèque : tout déverrouiller → lister en dry-run d'abord → lancer.</p>
+      </div>
+      <div class="step reveal">
+        <h4>Ou juste farmer</h4>
+        <p>Lanceur → Farming → choisir les jeux, régler les minutes → démarrer. Fermer/réduire range dans la zone de notification ; utiliser le menu de l'icône pour quitter.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap reveal" style="margin-top:22px">
+      <table>
+        <thead><tr><th>Élément</th><th>Détail</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>.NET 10 (<code>net10.0-windows</code>), fichier unique x86 autonome ; la machine cible n'a pas besoin de .NET</td></tr>
+          <tr><td>Taille</td><td>SAM.exe ≈31 Mo avec runtime ; archive ≈26 Mo, version légère ≈0,8 Mo</td></tr>
+          <tr><td>Dépendances</td><td>Zéro paquet NuGet ; doit charger le <code>steamclient.dll</code> 32 bits de Steam</td></tr>
+          <tr><td>Build</td><td>GitHub Actions sur <code>windows-latest</code> : compilation, validation des cinq packs de langue, publication des quatre rôles, tests outils</td></tr>
+          <tr><td>Licence</td><td>Licence zlib d'origine</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div style="color:#a9bccb;font-weight:700;margin-bottom:4px">Steam Achievement Manager · version modernisée 8.23.0</div>
+      <span class="tag">licence zlib</span>
+      <span class="tag">build au vert</span>
+      <span class="tag">reconstruit sur gibbed</span>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/wj5666619/steam-achievement-manager-modern">Dépôt</a>
+      <a href="https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest">Télécharger</a>
+      <a href="https://github.com/wj5666619/steam-achievement-manager-modern/blob/main/README.md">Doc</a>
+      <a href="https://github.com/gibbed/SteamAchievementManager">Amont</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -40px 0px', threshold: 0.08 });
+    items.forEach(function (el, i) {
+      el.style.transitionDelay = (i % 3) * 60 + 'ms';
+      io.observe(el);
+    });
+  })();
+
+  (function () {
+    var btn = document.getElementById('mirrorTest');
+    var list = document.getElementById('mirrorList');
+    var primary = document.querySelector('.btn-row .btn-primary');
+    if (!btn || !list) return;
+
+    var repo = 'https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/';
+    var prefixes = [
+      ['GitHub direct', 'https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh-proxy.org', 'https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh-proxy.com', 'https://gh-proxy.com/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['gh.nxnow.top', 'https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['ghfast.top', 'https://ghfast.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/'],
+      ['ghproxy.net', 'https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/']
+    ];
+
+    var assetPath = null;
+
+    fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.tag) assetPath = 'v' + j.version.replace(/^v/, '') + '/SAM-Modern-' + j.version.replace(/^v/, '') + '-win-x86.zip';
+        if (!assetPath && j && j.downloads && j.downloads[0]) {
+          assetPath = j.downloads[0].split('/download/')[1] || null;
+        }
+      })
+      .catch(function () {});
+
+    function probe(name, prefix) {
+      if (!assetPath) return Promise.resolve({ name: name, ms: -1 });
+      var url = prefix + assetPath;
+      var start = performance.now();
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 6000);
+
+      return fetch(url, { method: 'GET', headers: { Range: 'bytes=0-65535' }, signal: controller.signal, cache: 'no-store' })
+        .then(function (response) {
+          clearTimeout(timer);
+          if (!response.ok && response.status !== 206) return { name: name, ms: -1 };
+          var ms = Math.round(performance.now() - start);
+          if (response.body && response.body.cancel) response.body.cancel().catch(function () {});
+          return { name: name, ms: ms, url: url };
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          return { name: name, ms: -1 };
+        });
+    }
+
+    btn.addEventListener('click', function () {
+      if (!assetPath) {
+        list.textContent = 'Manifeste pas encore chargé, réessayez plus tard';
+        return;
+      }
+
+      list.textContent = 'Test en cours…';
+      var started = prefixes.map(function (p) { return probe(p[0], p[1]); });
+
+      Promise.all(started).then(function (results) {
+        var ok = results.filter(function (r) { return r.ms >= 0; }).sort(function (a, b) { return a.ms - b.ms; });
+        if (ok.length === 0) {
+          list.textContent = 'Aucun miroir joignable';
+          return;
+        }
+
+        list.innerHTML = ok.map(function (r, index) {
+          var color = index === 0 ? '#4cc2ff' : '#9aa4b2';
+          var weight = index === 0 ? '600' : '400';
+          return '<span style="color:' + color + ';font-weight:' + weight + '">' + r.name + ' ' + r.ms + ' ms</span>';
+        }).join(' · ');
+
+        var best = ok[0];
+        if (primary) {
+          primary.href = best.url;
+          primary.title = 'Route la plus rapide : ' + best.name + ' (' + best.ms + ' ms)';
+        }
+      });
+    });
+  })();
+</script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 /* 仅用于生成界面预览截图（不参与发布）。 */
 
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using SAM.UI;
@@ -9,9 +10,11 @@ namespace SAM.Preview
     internal class PickerPreview : Form
     {
         private readonly ImageList _Logos = new ImageList();
+        private readonly bool _ListMode;
 
-        public PickerPreview()
+        public PickerPreview(bool listMode = false)
         {
+            this._ListMode = listMode;
             this.Text = "Steam Achievement Manager " + Theme.TitleVersion + " | Pick a game... Any game...";
             this.ClientSize = new Size(1080, 610);
             this.BackColor = Theme.Window;
@@ -129,16 +132,60 @@ namespace SAM.Preview
             var list = new ListView
             {
                 Dock = DockStyle.Fill,
-                View = View.Tile,
+                View = this._ListMode ? View.Details : View.Tile,
                 TileSize = new Size(184, 69),
-                LargeImageList = this._Logos,
-                SmallImageList = this._Logos,
+                LargeImageList = this._ListMode ? null : this._Logos,
+                SmallImageList = null,
                 BackColor = Theme.ListBackground,
                 ForeColor = Theme.Text,
                 BorderStyle = BorderStyle.None,
                 HideSelection = false,
+                FullRowSelect = this._ListMode,
                 Font = Theme.FontBase,
                 OwnerDraw = true,
+            };
+
+            if (this._ListMode)
+            {
+                list.Columns.Add("Game", 320);
+                list.Columns.Add("Progress", 180);
+                list.Columns.Add("Playtime", 120);
+                list.Columns.Add("Last played", 120);
+                list.Resize += (sender, e) =>
+                {
+                    int fixedWidth = 0;
+                    for (int i = 0; i < list.Columns.Count - 1; i++)
+                    {
+                        fixedWidth += list.Columns[i].Width;
+                    }
+
+                    list.Columns[^1].Width = Math.Max(120, list.ClientRectangle.Width - fixedWidth);
+                };
+            }
+
+            list.DrawColumnHeader += (sender, e) =>
+            {
+                if (e.Graphics == null)
+                {
+                    return;
+                }
+
+                using (var bg = new SolidBrush(Theme.Surface))
+                {
+                    e.Graphics.FillRectangle(bg, e.Bounds);
+                }
+
+                using (var line = new Pen(Theme.Border))
+                {
+                    e.Graphics.DrawLine(line, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+                }
+
+                var format = new StringFormat { LineAlignment = StringAlignment.Center };
+                using (var brush = new SolidBrush(Theme.TextMuted))
+                {
+                    e.Graphics.DrawString(e.Header.Text, Theme.FontSmall, brush,
+                        new Rectangle(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 20, e.Bounds.Height), format);
+                }
             };
             list.DrawItem += (sender, e) => e.DrawDefault = true;
 
@@ -163,6 +210,7 @@ namespace SAM.Preview
                 ("Hades", "#4A1B3F", "#A82E8E"),
             };
 
+            int row = 0;
             foreach (var game in games)
             {
                 this._Logos.Images.Add(Program.CreateCapsule(
@@ -175,7 +223,18 @@ namespace SAM.Preview
                     ImageIndex = this._Logos.Images.Count - 1,
                 };
 
+                if (this._ListMode)
+                {
+                    string progress = row % 3 == 1 ? "成就进度未知" : "成就 23/29（79%）";
+                    string playtime = row % 2 == 0 ? "游玩 2.0 小时" : "游玩 14.7 小时";
+                    string recent = row % 2 == 0 ? "2026-12-28" : "2026-12-30";
+                    item.SubItems.Add(progress);
+                    item.SubItems.Add(playtime);
+                    item.SubItems.Add(recent);
+                }
+
                 list.Items.Add(item);
+                row++;
             }
         }
     }

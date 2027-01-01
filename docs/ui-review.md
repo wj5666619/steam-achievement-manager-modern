@@ -124,6 +124,28 @@
 - **标签页快捷键**：Manager `Ctrl+1` 切成就页、`Ctrl+2` 切统计页（与既有 Ctrl+F 聚焦搜索一致）。
 - 预览 mock 横幅补 pending 片段；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 135 通过，五语言键集一致。
 
+## 十一、第六轮落地记录（2027-01-01，统计值范围 / 增量规则校验）
+
+- **统计范围校验**：Int/Float 统计 Info 携带 schema 解析出的 min/max；编辑写入越界（低于 min / 高于 max）时在编辑层拦下，行内错误提示「数值超出允许范围」，不进入待提交集合。schema 缺省 min=MinValue / max=MaxValue，缺省即不限。
+- **增量型统计只能增**：`increment-only` 统计被要求调小（新值 < 当前值）时拒绝并提示；上调放行。
+- 新增 `StatRejectedException`（带 `OutOfRange` / `DecreaseNotAllowed` 原因）；`OnStatDataError` 按原因映射对应文案，与既有受保护项（`StatIsProtectedException`）、非数字解析失败三条分支并列。
+- 纯逻辑单测：Int/Float 范围内接受、越界拒绝、增量下调拒绝、受保护拒绝、非数字非法；SAM.Game 对 SAM.Tests 开放 internal。
+- 验证：`dotnet build` 0 警告 0 错误，`dotnet test` 144 通过，五语言键集一致。
+
+## 十二、第七轮落地记录（2027-01-01，Picker 卡片 / 列表双视图）
+
+- **双视图切换**：Picker 工具条新增「卡片 / 列表」互斥 Chip；卡片沿用 Tile 磁贴（横胶囊封面 + 标题进度），列表切 Details 纯文字表格。视图偏好持久化到 `AppSettings.PickerCardsView`（默认卡片），切换即回写保存，下次启动恢复。
+- **列表四列**：游戏 / 进度 / 时长 / 最近游玩；进度列口径与选中信息条一致（`已解锁/总数（百分比）`，未知则标进度未知），时长按小时，最近游玩取本地日期；末列拉满视口右缘，Resize 时重算，避免右侧露出空白。
+- **深色列头自绘**：列表列头自绘深底（Surface）+ 弱化文字（TextMuted）+ 底部细分隔线，规避系统默认列头在深色主题下的白底；列表模式摘掉横胶囊 SmallImageList、开 FullRowSelect 压成紧凑行高，切回卡片再挂回。
+- 语言切换同步刷新两个 Chip 文案与四列列头标题；五语言补齐 `picker.viewCards / viewList / colGame / colProgress / colPlaytime / colRecent`。
+- 预览 mock 同步卡片 / 列表两态，产出 `picker.png`、`picker-list.png` 核对；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 144 通过，五语言 556 键一致。
+
+## 十三、第八轮落地记录（2027-01-01，成就列点击通用排序）
+
+- **名称 / 解锁时间 / 稀有度三列可排序**：原先仅稀有度列可点切换，名称列点击只是取消稀有度排序、解锁时间列无反应。现三列点表头即在升 / 降序间来回切换，同一列再点翻转方向，点不同列切到该列并回到升序；说明列不参与排序。
+- **通用比较器**：名称按忽略大小写文化序；解锁时间未解锁（无时间戳）排最后；缺稀有度的排最后。重填列表 / 联网回填稀有度后保留当前排序与方向。
+- 预览 mock 未涉及列头点击交互；验证：`dotnet build` 0 警告 0 错误，`dotnet test` 144 通过，五语言 556 键一致。
+
 ## 五、约束
 
 - 本轮只做深色主题，不引入浅色/主题切换机制。

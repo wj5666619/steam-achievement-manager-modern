@@ -70,9 +70,13 @@ namespace SAM.Preview
 
             if (only == "all" || only == "picker")
             {
-                using (var form = new PickerPreview())
+                using (var form = new PickerPreview(false))
                 {
                     written.Add(Capture(form, Path.Combine(output, "picker.png")));
+                }
+                using (var form = new PickerPreview(true))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "picker-list.png")));
                 }
             }
 

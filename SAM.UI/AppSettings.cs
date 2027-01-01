@@ -84,6 +84,10 @@ namespace SAM.UI
             /// <summary>8.23.0：用户在库视图里星标收藏的 AppID，排序时置顶。</summary>
             [JsonPropertyName("favoriteAppIds")]
             public List<uint> FavoriteAppIds { get; set; } = new();
+
+            /// <summary>8.24.0：库视图是否用卡片磁贴；false 为紧凑列表。</summary>
+            [JsonPropertyName("pickerCardsView")]
+            public bool PickerCardsView { get; set; } = true;
         }
 
         private static Model _Model;
@@ -245,6 +249,13 @@ namespace SAM.UI
         {
             get => Instance.ManagerBounds ?? "";
             set => Instance.ManagerBounds = value;
+        }
+
+        /// <summary>库视图是否卡片磁贴；false 为紧凑列表。</summary>
+        public static bool PickerCardsView
+        {
+            get => Instance.PickerCardsView;
+            set => Instance.PickerCardsView = value;
         }
 
         /// <summary>8.23.0：该 AppID 是否被收藏。</summary>
