@@ -370,8 +370,8 @@ namespace SAM.Launcher
             _languageButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _statusCard.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _statusDot.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            _statusLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _statusHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _statusLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _statusHint.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             _rescanButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _startButton.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             _batchButton.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -388,6 +388,11 @@ namespace SAM.Launcher
             _starLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _groupLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _telegramLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            Resize += (sender, e) =>
+            {
+                _footerLabel.Left = Math.Max(12, (ClientSize.Width - _footerLabel.Width) / 2);
+            };
+            _footerLabel.Left = Math.Max(12, (ClientSize.Width - _footerLabel.Width) / 2);
 
             _startButton.Click += OnStart;
             _batchButton.Click += OnBatch;
