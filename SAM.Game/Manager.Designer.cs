@@ -589,7 +589,7 @@ namespace SAM.Game
             this.Font = SAM.UI.Theme.FontBase;
             this.ForeColor = SAM.UI.Theme.Text;
             this.Icon = SAM.UI.Theme.AppIcon;
-            this.MinimumSize = new System.Drawing.Size(980, 620);
+            this.MinimumSize = new System.Drawing.Size(880, 560);
             this.Name = "Manager";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Steam Achievement Manager " + SAM.UI.Theme.TitleVersion;
