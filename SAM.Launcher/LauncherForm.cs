@@ -366,7 +366,7 @@ namespace SAM.Launcher
             // the status and announcement surfaces to use extra width at larger sizes.
             _logoBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             _titleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _subtitleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _subtitleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             _languageButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _statusCard.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _statusDot.Anchor = AnchorStyles.Top | AnchorStyles.Left;
@@ -390,9 +390,15 @@ namespace SAM.Launcher
             _telegramLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             Resize += (sender, e) =>
             {
-                _footerLabel.Left = Math.Max(12, (ClientSize.Width - _footerLabel.Width) / 2);
+                int centered = (ClientSize.Width - _footerLabel.Width) / 2;
+                int minLeft = _toolsButton.Right + 8;
+                int maxLeft = _exitButton.Left - _footerLabel.Width - 8;
+                _footerLabel.Left = Math.Max(minLeft, Math.Min(centered, maxLeft));
             };
-            _footerLabel.Left = Math.Max(12, (ClientSize.Width - _footerLabel.Width) / 2);
+            int footerCentered = (ClientSize.Width - _footerLabel.Width) / 2;
+            int footerMinLeft = _toolsButton.Right + 8;
+            int footerMaxLeft = _exitButton.Left - _footerLabel.Width - 8;
+            _footerLabel.Left = Math.Max(footerMinLeft, Math.Min(footerCentered, footerMaxLeft));
 
             _startButton.Click += OnStart;
             _batchButton.Click += OnBatch;
