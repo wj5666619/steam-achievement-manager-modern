@@ -96,7 +96,7 @@ namespace SAM.Launcher
 
             _titleLabel = new Label
             {
-                Bounds = new Rectangle(84, 22, 440, 26),
+                Bounds = new Rectangle(84, 22, 512, 26),
                 Font = Theme.FontTitle,
                 ForeColor = Theme.Text,
                 AutoSize = false,
@@ -114,7 +114,7 @@ namespace SAM.Launcher
 
             _languageButton = new RoundedButton
             {
-                Bounds = new Rectangle(536, 22, 88, 28),
+                Bounds = new Rectangle(608, 22, 88, 28),
                 CornerRadius = 6,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -124,7 +124,7 @@ namespace SAM.Launcher
 
             _statusCard = new StatusCard
             {
-                Bounds = new Rectangle(24, 84, 600, 62),
+                Bounds = new Rectangle(24, 84, 672, 62),
             };
 
             _statusDot = new StatusDot
@@ -154,7 +154,7 @@ namespace SAM.Launcher
 
             _rescanButton = new RoundedButton
             {
-                Bounds = new Rectangle(496, 17, 88, 28),
+                Bounds = new Rectangle(568, 17, 88, 28),
                 CornerRadius = 6,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -173,7 +173,7 @@ namespace SAM.Launcher
             _idleButton = new RoundedButton
             {
                 // 8.13.0：挂时长入口。放在 AppID 那一行的右侧，和「用 AppID 打开」并列。
-                Bounds = new Rectangle(368, 242, 256, 42),
+                Bounds = new Rectangle(440, 242, 256, 42),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontStrong,
@@ -182,7 +182,7 @@ namespace SAM.Launcher
             };
 
             _batchButton = new RoundedButton            {
-                Bounds = new Rectangle(288, 166, 336, 46),
+                Bounds = new Rectangle(288, 166, 408, 46),
                 CornerRadius = 9,
                 Ghost = true,
                 Font = Theme.FontStrong,
@@ -244,7 +244,7 @@ namespace SAM.Launcher
 
             _githubButton = new RoundedButton
             {
-                Bounds = new Rectangle(24, 382, 150, 36),
+                Bounds = new Rectangle(24, 422, 150, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -255,7 +255,7 @@ namespace SAM.Launcher
             // 8.20.0：备份中心 / 库对账 / 诊断 / 账号 / 定时计划 / 推送设置 收进这个菜单
             _toolsButton = new RoundedButton
             {
-                Bounds = new Rectangle(182, 382, 110, 36),
+                Bounds = new Rectangle(182, 422, 110, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -263,7 +263,7 @@ namespace SAM.Launcher
 
             _exitButton = new RoundedButton
             {
-                Bounds = new Rectangle(504, 382, 120, 36),
+                Bounds = new Rectangle(576, 422, 120, 36),
                 CornerRadius = 8,
                 Ghost = true,
                 Font = Theme.FontSmall,
@@ -271,7 +271,7 @@ namespace SAM.Launcher
 
             _footerLabel = new Label
             {
-                Bounds = new Rectangle(300, 390, 196, 20),
+                Bounds = new Rectangle(300, 430, 196, 20),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextMuted,
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -281,7 +281,7 @@ namespace SAM.Launcher
 
             _announceCard = new StatusCard
             {
-                Bounds = new Rectangle(24, 288, 600, 92),
+                Bounds = new Rectangle(24, 328, 672, 92),
             };
 
             _announceTitle = new Label
@@ -295,7 +295,7 @@ namespace SAM.Launcher
 
             _starLink = new LinkLabel
             {
-                Bounds = new Rectangle(16, 25, 560, 18),
+                Bounds = new Rectangle(16, 25, 632, 18),
                 Font = Theme.FontSmall,
                 LinkColor = Theme.Text,
                 ActiveLinkColor = Theme.Accent,
@@ -308,7 +308,7 @@ namespace SAM.Launcher
 
             _groupLink = new LinkLabel
             {
-                Bounds = new Rectangle(16, 43, 560, 18),
+                Bounds = new Rectangle(16, 43, 632, 18),
                 Font = Theme.FontSmall,
                 LinkColor = Theme.Text,
                 ActiveLinkColor = Theme.Accent,
@@ -321,7 +321,7 @@ namespace SAM.Launcher
 
             _telegramLink = new LinkLabel
             {
-                Bounds = new Rectangle(16, 61, 560, 18),
+                Bounds = new Rectangle(16, 61, 632, 18),
                 Font = Theme.FontSmall,
                 LinkColor = Theme.Text,
                 ActiveLinkColor = Theme.Accent,
