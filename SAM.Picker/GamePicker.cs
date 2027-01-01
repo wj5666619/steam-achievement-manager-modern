@@ -1718,7 +1718,8 @@ namespace SAM.Picker
                 using (var value = new SolidBrush(SAM.UI.Theme.Accent))
                 {
                     graphics.FillRectangle(track, bar);
-                    int fillWidth = (int)Math.Round(bar.Width * (double)Math.Max(0, Math.Min(100, percent)) / 100.0);
+                    double fillRatio = Math.Clamp(percent, 0, 100) / 100.0;
+                    int fillWidth = (int)Math.Round(bar.Width * fillRatio);
                     if (fillWidth > 0)
                     {
                         graphics.FillRectangle(value, new Rectangle(bar.Left, bar.Top, fillWidth, bar.Height));
