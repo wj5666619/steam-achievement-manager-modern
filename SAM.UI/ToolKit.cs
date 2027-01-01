@@ -28,6 +28,9 @@ namespace SAM.UI
                 Icon = Theme.LauncherIcon,
             };
 
+            // 次要窗口统一套深色标题栏，与主窗口 / 管理器 / 选择器保持一致。
+            Theme.EnableDarkFrame(form);
+
             return form;
         }
 

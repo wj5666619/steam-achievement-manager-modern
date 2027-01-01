@@ -415,7 +415,12 @@ namespace SAM.Launcher
                 Lang.Changed -= OnLanguageChanged;
                 _statusTimer?.Stop();
                 _statusTimer?.Dispose();
-                SAM.UI.Hotkeys.Unregister(Handle);
+                _groupTimer?.Stop();
+                _groupTimer?.Dispose();
+                if (IsHandleCreated)
+                {
+                    SAM.UI.Hotkeys.Unregister(Handle);
+                }
             }
 
             base.Dispose(disposing);

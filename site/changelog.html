@@ -13,13 +13,13 @@
 <meta name="twitter:image" content="https://wj5666619.github.io/steam-achievement-manager-modern/assets/og.png">
 <style>
   :root{
-    --bg:#0a0e13; --panel:#131b24; --line:rgba(255,255,255,.08);
-    --text:#dbe7f0; --dim:#8296a8; --accent:#66c0f4;
+    --bg:#0B0D10; --panel:#13161A; --line:rgba(255,255,255,.07);
+    --text:#E7ECF0; --dim:#9BA8B2; --accent:#58B6EF;
   }
   *{box-sizing:border-box}
   body{margin:0;background:
-    radial-gradient(1200px 620px at 10% -12%, rgba(102,192,244,.12), transparent 60%),
-    radial-gradient(900px 520px at 95% 2%, rgba(42,126,184,.30), transparent 65%),
+    radial-gradient(1200px 620px at 10% -12%, rgba(88,182,239,.09), transparent 60%),
+    radial-gradient(900px 520px at 95% 2%, rgba(46,134,194,.16), transparent 65%),
     var(--bg);color:var(--text);
     font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
   a{color:var(--accent);text-decoration:none}
@@ -28,7 +28,7 @@
   header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
   h1{font-size:26px;margin:0;letter-spacing:.2px}
   .sub{color:var(--dim);font-size:14px;margin:6px 0 34px}
-  .rel{background:linear-gradient(180deg,rgba(26,35,46,.85),rgba(14,20,27,.85));border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+  .rel{background:linear-gradient(180deg,rgba(19,22,26,.85),rgba(14,17,20,.85));border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:18px}
   .rel h2{font-size:18px;margin:0 0 4px}
   .rel .date{color:var(--dim);font-size:13px;margin-bottom:14px}
   .rel ul{margin:0;padding-left:20px}
@@ -46,6 +46,17 @@
     <div><a href="index.html">← 返回首页</a> · <a href="en.html">English</a></div>
   </header>
   <p class="sub">只列用户能感觉到的变化；每一条都对应一次真机验证。项目已进入维护期：之后只修 bug、补功能缺口，不再做非功能改版。</p>
+  <section class="rel">
+    <h2>8.24.2</h2>
+    <div class="date">2027-01-01 · 退出残留、统计窗满核与界面一致性修复</div>
+    <ul>
+      <li><b>退出后进程残留</b>：修复启动器「退出」按钮首击被自绘按钮的按下 / 弹起防抖时序竞态误吞的问题——按钮点了没反应、窗口没关，进程壳留在后台；移除该有竞态的判定，点击恢复标准行为，退出即干净结束进程。</li>
+      <li><b>库统计窗空闲占满一核</b>：热力图原先每次重绘都重算全部格子，改为增量缓存，历史数据变化时才重算一次，空闲不再吃满一个 CPU 核。</li>
+      <li><b>界面一致性</b>：对比 / 历史 / 搜索窗的「关闭」按钮去掉误用的强调蓝填充，统一为描边次要按钮；设置窗解锁节奏说明与输入框、抖动框重叠的问题下移修正；各次要窗深色标题栏、深色工具条、输入框底色对齐主题令牌；诊断只读日志框不再整段蓝底全选高亮。</li>
+      <li><b>健壮性</b>：关闭启动器时先判断句柄已创建再注销全局热键，避免访问已释放对象抛 <code>ObjectDisposedException</code>。</li>
+      <li><b>质量</b>：Release 构建 0 错误，147 个测试全绿；工具菜单内各次要窗真机逐一打开复核正常。</li>
+    </ul>
+  </section>
   <section class="rel">
     <h2>8.24.1</h2>
     <div class="date">2027-01-01 · 修复选择器卡片视图打不开</div>
@@ -136,7 +147,8 @@
       <li><b>验收时又抓出四处小毛病，一并修掉</b>：<code>batch</code> 命令行错误行仍用系统代码页写（重定向即乱码）、<code>idle</code> 一款都没挂成也返回 0、账号概览的「成就文件」永远显示 0（新版 Steam 把成就缓存挪到 <code>querycache\achievements</code>）、备份中心查不到名字时把 AppID 拼两遍。</li>
       <li><b>质量</b>：单元测试 66 → <b>90</b>；<code>dotnet build</code> 0 警告 0 错误；五份语言包 303 → <b>412</b> 键，键集逐字一致。</li>
     </ul>
-  </section>  <section class="rel">
+  </section>
+  <section class="rel">
     <h2>8.19.0</h2>
     <div class="date">2026-12-23 · 挂时长可以常驻托盘，日志不会再长成几十 MB</div>
     <ul>
@@ -148,7 +160,8 @@
       <li>五份语言包同步补齐托盘与自启文案（9 条）。</li>
       <li><b>验证</b>：0 警告 0 错误，单测 63 → 66 全绿（新增 3 个轮转用例）；真机跑通自启勾选/取消、关窗后进程存活、<code>--tray</code> 静默启动、托盘双击唤回、托盘四项状态与「退出」。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.18.0</h2>
     <div class="date">2026-12-23 · 选择器能筛能排，还能只盯「就差一点」</div>
     <ul>
@@ -160,7 +173,8 @@
       <li><b>批量窗口</b>新增 <b>「就差一点」</b> 勾选项，只列还差 1–3 项的游戏，结果列写「还差 N 项」。</li>
       <li>五份语言包同步补齐菜单、状态栏与勾选框的文案。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.17.0</h2>
     <div class="date">2026-12-21 · 分得清「我的」和「家人共享的」</div>
     <ul>
@@ -169,7 +183,8 @@
       <li><b>Key 可选</b>：启动器语言菜单 → <code>设置 Steam API Key…</code>，免费申请、只存本机、可一键清除；不填也能照常用，只是不标注。</li>
       <li><b>开销</b>：自有集合缓存 12 小时，热缓存下扫描只多 <b>12 ms</b>；冷缓存多一次 8 秒上限的请求。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.16.0</h2>
     <div class="date">2026-12-21 · 再瘦 6 MB、常驻内存再降一档</div>
     <ul>
@@ -178,7 +193,8 @@
       <li>踩坑记录：<code>System.Diagnostics.DiagnosticSource</code> 不能摘，否则启动器一开就崩（<code>PictureBox</code> 静态构造会建 <code>HttpClientHandler</code>）。</li>
       <li>七个角色全部真机回归：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.15.0</h2>
     <div class="date">2026-12-21 · 自定义游戏名更好用</div>
     <ul>
@@ -187,7 +203,8 @@
       <li>AppID 支持纯数字、Steam 商店链接或任意含 AppID 的文本；悬停显示 <code>#AppID</code>（自定义行带库内原名）。</li>
       <li>修：同 AppID 重复出现会占两行；改名初始值改为「列表里看到的那个名字」。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.14.0</h2>
     <div class="date">2026-12-21 · 挂时长可自定义游戏名</div>
     <ul>
@@ -195,7 +212,8 @@
       <li>自定义条目排在列表最前并标「· 自定义」，勾上即可挂；同一 AppID 再加一次＝改名，<code>Delete</code> 删除。</li>
       <li>条目存进 <code>idle.json</code>（缩进 + 中文不转义，记事本可直接改）；输入框聚焦时 <code>Ctrl+Enter</code> 不再误启动。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.13.0</h2>
     <div class="date">2026-12-21 · 挂时长 + 体积再砍 7.6 MB</div>
     <ul>
@@ -205,7 +223,8 @@
       <li><b>体积</b>：单文件包 44.0 → <b>36.4 MB</b>。WinForms 不能 trim，改为从单文件清单里摘掉设计器 / PDB 读取器 / DataContract / <code>System.Data.Common</code> / <code>System.Private.Xml</code> / <code>System.Linq.Expressions</code>。</li>
       <li>五个角色全量回归：启动器 / 选择器 / 管理器 / 批量 / 挂时长 / 更新 / 还原。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.12.0</h2>
     <div class="date">2026-12-19 · 第二轮 A/B/C：少等、好点、能验收</div>
     <ul>
@@ -217,7 +236,8 @@
       <li><b>镜像探针 10 s → 6 s</b>，整批最多等 8 s 就开下。</li>
       <li><b>工程</b>：CI 行覆盖率闸门 9%，<code>UpdateService</code> 拆成 partial（1576 → 812 行），源码包去掉设计原图。</li>
     </ul>
-
+  </section>
+  <section class="rel">
     <h2>8.11.0</h2>
     <div class="date">2026-12-19 · 扫描更快、列表能找、报告能读</div>
     <ul>

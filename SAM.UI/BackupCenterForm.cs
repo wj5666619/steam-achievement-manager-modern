@@ -47,6 +47,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.backup.subtitle"), 20, 16, 740, 18, true));
 

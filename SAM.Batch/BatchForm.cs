@@ -2431,6 +2431,7 @@ namespace SAM.Batch
 
             var menu = new ContextMenuStrip
             {
+                Renderer = new DarkToolStripRenderer(),
                 BackColor = Theme.ListBackground,
                 ForeColor = Theme.Text,
                 ShowImageMargin = false,

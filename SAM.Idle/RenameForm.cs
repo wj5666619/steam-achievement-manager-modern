@@ -54,7 +54,7 @@ namespace SAM.Idle
                 Bounds = new Rectangle(20, 70, 380, 26),
                 MaxLength = 60,
                 Font = Theme.FontBase,
-                BackColor = Theme.ListBackground,
+                BackColor = Theme.Field,
                 ForeColor = Theme.Text,
                 BorderStyle = BorderStyle.FixedSingle,
                 Text = initial ?? string.Empty,

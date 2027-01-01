@@ -11,9 +11,6 @@ namespace SAM.UI
     {
         private bool _hover;
         private bool _pressed;
-        /// <summary>这一次上弹是否来自「在本按钮上真实按下过」，不是就不触发 Click。</summary>
-        private bool _armed;
-        private bool _allowClick;
 
         public RoundedButton()
         {
@@ -74,7 +71,6 @@ namespace SAM.UI
             if (e.Button == MouseButtons.Left)
             {
                 _pressed = true;
-                _armed = true;
                 Focus();
                 Invalidate();
             }
@@ -84,12 +80,6 @@ namespace SAM.UI
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            // 只有「先在本按钮按下、再在本按钮上弹起」才算点击。
-            // 远程桌面、自动化脚本、某些 HID 设备会发来孤立的 WM_LBUTTONUP，
-            // 那也会走到这里，如果不拦就会被当成一次点击（曾经因此自动开始下载更新）。
-            _allowClick = _armed == true && ClientRectangle.Contains(e.Location) == true;
-            _armed = false;
-
             if (_pressed == true)
             {
                 _pressed = false;
@@ -99,21 +89,9 @@ namespace SAM.UI
             base.OnMouseUp(e);
         }
 
-        protected override void OnClick(EventArgs e)
-        {
-            if (_allowClick == false)
-            {
-                return;
-            }
-
-            _allowClick = false;
-            base.OnClick(e);
-        }
-
-        /// <summary>键盘回车 / 空格触发的点击（这条路不经过鼠标，单独放行）。</summary>
+        /// <summary>键盘回车 / 空格触发的点击（这条路不经过鼠标）。</summary>
         private void ClickFromKeyboard()
         {
-            _allowClick = true;
             OnClick(EventArgs.Empty);
         }
 

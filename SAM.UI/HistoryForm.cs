@@ -38,6 +38,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             _points = CompletionHistory.Load();
 
@@ -60,15 +61,15 @@ namespace SAM.UI
             _summary = ToolKit.Label("", 20, 446, 680, 18, true);
             Controls.Add(_summary);
 
-            var export = ToolKit.Button(Lang.T("tools.history.export"), 20, 470, 150, 34);
+            var export = ToolKit.Button(Lang.T("tools.history.export"), 20, 470, 150, 36);
             export.Click += (sender, e) => Export();
             Controls.Add(export);
 
-            var refresh = ToolKit.Button(Lang.T("common.refresh"), 180, 470, 100, 34);
+            var refresh = ToolKit.Button(Lang.T("common.refresh"), 180, 470, 100, 36);
             refresh.Click += (sender, e) => Reload();
             Controls.Add(refresh);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 620, 470, 80, 34, true);
+            var close = ToolKit.Button(Lang.T("idle.close"), 620, 470, 80, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
 

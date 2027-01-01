@@ -40,6 +40,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.undo.subtitle"), 20, 14, 740, 18, true));
 

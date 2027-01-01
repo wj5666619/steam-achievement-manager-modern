@@ -39,13 +39,14 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.search.subtitle"), 20, 14, 740, 18, true));
 
             _box = new TextBox
             {
                 Bounds = new Rectangle(20, 42, 470, 30),
-                BackColor = Theme.ListBackground,
+                BackColor = Theme.Field,
                 ForeColor = Theme.Text,
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = Theme.FontBase,
@@ -88,11 +89,11 @@ namespace SAM.UI
             _status = ToolKit.Label("", 20, 474, 740, 18, true);
             Controls.Add(_status);
 
-            _open = ToolKit.Button(Lang.T("tools.search.openGame"), 20, 500, 150, 30);
+            _open = ToolKit.Button(Lang.T("tools.search.openGame"), 20, 496, 150, 36);
             _open.Click += async (sender, e) => await OpenAsync();
             Controls.Add(_open);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 660, 500, 100, 30, true);
+            var close = ToolKit.Button(Lang.T("idle.close"), 660, 496, 100, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
 

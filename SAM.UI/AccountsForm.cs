@@ -41,6 +41,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.accounts.subtitle"), 20, 14, 720, 32, true));
 

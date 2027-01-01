@@ -226,7 +226,7 @@ namespace SAM.UI
                     var box = this.GetCheckBoxBounds(row);
                     this.DrawCheckBox(graphics, box, item.Checked);
 
-                    int iconSize = Theme.Scale(this, 52);
+                    int iconSize = Theme.Scale(this, 44);
                     var iconRect = new Rectangle(
                         box.Right + Theme.Scale(this, 14),
                         row.Top + ((row.Height - iconSize) / 2),
@@ -352,7 +352,7 @@ namespace SAM.UI
 
             if (image != null)
             {
-                using (var path = Theme.RoundedPath(rect, 7))
+                using (var path = Theme.RoundedPath(rect, 8))
                 {
                     var previous = graphics.Clip;
                     graphics.SetClip(path, CombineMode.Intersect);
@@ -372,10 +372,10 @@ namespace SAM.UI
             }
             else
             {
-                Theme.FillRounded(graphics, rect, 7, Theme.Mix(Theme.ListBackground, Color.White, 0.05f));
+                Theme.FillRounded(graphics, rect, 8, Theme.Mix(Theme.ListBackground, Color.White, 0.05f));
             }
 
-            Theme.DrawRounded(graphics, rect, 7, Theme.Mix(Theme.ListBackground, Color.White, 0.12f));
+            Theme.DrawRounded(graphics, rect, 8, Theme.Mix(Theme.ListBackground, Color.White, 0.12f));
         }
     }
 }

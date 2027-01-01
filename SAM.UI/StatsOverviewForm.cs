@@ -45,6 +45,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.stats.subtitle"), 20, 14, 780, 18, true));
 
@@ -61,7 +62,7 @@ namespace SAM.UI
             _cardValues = new Label[cardKeys.Length];
             for (int i = 0; i < cardKeys.Length; i++)
             {
-                int x = 20 + i * 126;
+                int x = 20 + i * 132;
                 var card = new Panel
                 {
                     Bounds = new Rectangle(x, 40, 118, 76),
@@ -296,7 +297,19 @@ namespace SAM.UI
         /// <summary>近一年解锁活动热力图：格子颜色深浅按当天相对上次记录的解锁增量。</summary>
         private sealed class HeatmapPanel : Panel
         {
-            public List<HistoryPoint> History { get; set; } = new();
+            private List<HistoryPoint> _history = new();
+            private Dictionary<string, int> _increments;
+            private bool _dirty = true;
+
+            public List<HistoryPoint> History
+            {
+                get => _history;
+                set
+                {
+                    _history = value ?? new();
+                    _dirty = true;
+                }
+            }
 
             public HeatmapPanel()
             {
@@ -309,7 +322,13 @@ namespace SAM.UI
                 base.OnPaint(e);
                 Graphics g = e.Graphics;
 
-                var days = BuildDayIncrements();
+                if (_dirty)
+                {
+                    _increments = BuildDayIncrements();
+                    _dirty = false;
+                }
+
+                var days = _increments;
                 if (days.Count == 0)
                 {
                     using var font = new Font("Segoe UI", 8.25f);

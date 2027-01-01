@@ -43,7 +43,10 @@ namespace SAM.UI
         /// <summary>普通按钮/标签点开后弹出的语言菜单。</summary>
         public static ContextMenuStrip CreateContextMenu()
         {
-            var menu = new ContextMenuStrip();
+            var menu = new ContextMenuStrip
+            {
+                Renderer = new DarkToolStripRenderer(),
+            };
             Fill(menu);
             menu.Opening += (sender, e) => Fill(menu);
             return menu;

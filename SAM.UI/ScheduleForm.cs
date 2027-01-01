@@ -28,7 +28,7 @@ namespace SAM.UI
 
         public ScheduleForm()
         {
-            var form = ToolKit.Form(Lang.T("tools.schedule.title"), 700, 380);
+            var form = ToolKit.Form(Lang.T("tools.schedule.title"), 700, 360);
 
             Text = form.Text;
             ClientSize = form.ClientSize;
@@ -41,6 +41,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.schedule.subtitle"), 20, 14, 660, 32, true));
 

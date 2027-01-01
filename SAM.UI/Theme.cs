@@ -18,26 +18,26 @@ namespace SAM.UI
     /// <summary>全局配色与字体。整体走 Steam 深色风格，蓝青色作为强调色。</summary>
     public static class Theme
     {
-        public static readonly Color Window = Hex("#0E131A");
-        public static readonly Color Surface = Hex("#151C25");
-        public static readonly Color SurfaceAlt = Hex("#1A222C");
-        public static readonly Color Field = Hex("#0D141B");
-        public static readonly Color ListBackground = Hex("#101720");
-        public static readonly Color RowEven = Hex("#111821");
-        public static readonly Color RowOdd = Hex("#0E151C");
-        public static readonly Color RowHover = Hex("#1A2735");
-        public static readonly Color RowSelected = Hex("#1E3A52");
-        public static readonly Color Border = Hex("#222C38");
-        public static readonly Color BorderStrong = Hex("#31404F");
+        public static readonly Color Window = Hex("#0B0D10");
+        public static readonly Color Surface = Hex("#13161A");
+        public static readonly Color SurfaceAlt = Hex("#191D22");
+        public static readonly Color Field = Hex("#0E1114");
+        public static readonly Color ListBackground = Hex("#101316");
+        public static readonly Color RowEven = Hex("#14181C");
+        public static readonly Color RowOdd = Hex("#0F1215");
+        public static readonly Color RowHover = Hex("#1B2026");
+        public static readonly Color RowSelected = Hex("#153149");
+        public static readonly Color Border = Hex("#22282F");
+        public static readonly Color BorderStrong = Hex("#323A43");
 
-        public static readonly Color Text = Hex("#DCE6EF");
-        public static readonly Color TextDim = Hex("#8EA2B4");
-        public static readonly Color TextMuted = Hex("#5F7186");
-        public static readonly Color Accent = Hex("#66C0F4");
-        public static readonly Color AccentDeep = Hex("#2A7EB8");
-        public static readonly Color AccentText = Hex("#061019");
-        public static readonly Color Success = Hex("#4FD07E");
-        public static readonly Color Warning = Hex("#E2B04A");
+        public static readonly Color Text = Hex("#E7ECF0");
+        public static readonly Color TextDim = Hex("#9BA8B2");
+        public static readonly Color TextMuted = Hex("#65717C");
+        public static readonly Color Accent = Hex("#58B6EF");
+        public static readonly Color AccentDeep = Hex("#2E86C2");
+        public static readonly Color AccentText = Hex("#06121B");
+        public static readonly Color Success = Hex("#46C77A");
+        public static readonly Color Warning = Hex("#E0A93E");
         public static readonly Color Danger = Hex("#E05B57");
 
         // —— 间距令牌（逻辑像素，按 DPI 在控件内用 Theme.Scale 换算）——
@@ -49,7 +49,7 @@ namespace SAM.UI
         // —— 圆角令牌 ——
         public const int RadiusSm = 6;
         public const int RadiusMd = 8;
-        public const int RadiusLg = 10;
+        public const int RadiusLg = 12;
 
         // —— 标准控件高度 ——
         public const int BarHeight = 34;
@@ -67,7 +67,7 @@ namespace SAM.UI
         public static Font FontStrong => _fontStrong ??= CreateFont(9f, FontStyle.Bold);
         public static Font FontSmall => _fontSmall ??= CreateFont(8.25f, FontStyle.Regular);
         public static Font FontSmallStrong => _fontSmallStrong ??= CreateFont(8.25f, FontStyle.Bold);
-        public static Font FontTitle => _fontTitle ??= CreateFont(11f, FontStyle.Bold);
+        public static Font FontTitle => _fontTitle ??= CreateFont(12f, FontStyle.Bold);
 
         private static Font CreateFont(float size, FontStyle style)
         {

@@ -18,7 +18,7 @@ namespace SAM.Preview
         [STAThread]
         private static int Main(string[] args)
         {
-            // 用法: Preview [输出目录] [--only all|manager|statistics|picker|icons]
+            // 用法: Preview [输出目录] [--only all|manager|statistics|picker|stats|launcher|batch|icons]
             string output = Directory.GetCurrentDirectory();
             string only = "all";
 
@@ -39,9 +39,9 @@ namespace SAM.Preview
                 }
             }
 
-            if (only != "all" && only != "manager" && only != "statistics" && only != "picker" && only != "icons" && only != "stats")
+            if (only != "all" && only != "manager" && only != "statistics" && only != "picker" && only != "icons" && only != "stats" && only != "launcher" && only != "batch")
             {
-                Console.Error.WriteLine("--only 只能是 all / manager / statistics / picker / icons / stats");
+                Console.Error.WriteLine("--only 只能是 all / manager / statistics / picker / icons / stats / launcher / batch");
                 return 1;
             }
 
@@ -85,6 +85,26 @@ namespace SAM.Preview
                 using (var form = new StatsOverviewForm(SampleSummary()))
                 {
                     written.Add(Capture(form, Path.Combine(output, "stats.png")));
+                }
+            }
+
+            if (only == "all" || only == "launcher")
+            {
+                using (var form = new LauncherPreview("zh"))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "launcher.png")));
+                }
+                using (var form = new LauncherPreview("fr"))
+                {
+                    written.Add(Capture(form, Path.Combine(output, "launcher-fr.png")));
+                }
+            }
+
+            if (only == "all" || only == "batch")
+            {
+                using (var form = new BatchPreview())
+                {
+                    written.Add(Capture(form, Path.Combine(output, "batch-run.png")));
                 }
             }
 

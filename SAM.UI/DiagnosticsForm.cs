@@ -41,6 +41,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             Controls.Add(ToolKit.Label(Lang.T("tools.diag.subtitle"), 20, 14, 720, 18, true));
 
@@ -53,6 +54,7 @@ namespace SAM.UI
                 WordWrap = false,
                 BackColor = Theme.ListBackground,
                 ForeColor = Theme.Text,
+                HideSelection = true,
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Consolas", 8.5f),
             };
@@ -158,6 +160,8 @@ namespace SAM.UI
             }
 
             _output.Text = builder.ToString().Replace("\n", "\r\n");
+            _output.SelectionStart = 0;
+            _output.SelectionLength = 0;
             _status.Text = Lang.T("tools.diag.done");
         }
 

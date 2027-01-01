@@ -26,7 +26,7 @@ namespace SAM.UI
 
         public DiffForm(uint appId)
         {
-            var form = ToolKit.Form(Lang.T("tools.diff.title"), 720, 520);
+            var form = ToolKit.Form(Lang.T("tools.diff.title"), 720, 524);
 
             Text = form.Text;
             ClientSize = form.ClientSize;
@@ -39,6 +39,7 @@ namespace SAM.UI
             StartPosition = form.StartPosition;
             ShowInTaskbar = form.ShowInTaskbar;
             Icon = form.Icon;
+            Theme.EnableDarkFrame(this);
 
             _snapshots = Sessions.LoadAll()
                 .Where(item => item.AppId == appId)
@@ -83,10 +84,10 @@ namespace SAM.UI
                 ("kind", Lang.T("tools.diff.colKind"), 16));
             Controls.Add(_grid);
 
-            _summary = ToolKit.Label("", 20, 462, 680, 18, true);
+            _summary = ToolKit.Label("", 20, 458, 680, 18, true);
             Controls.Add(_summary);
 
-            _only = ToolKit.Button(Lang.T("tools.diff.onlyChanges"), 20, 486, 150, 30);
+            _only = ToolKit.Button(Lang.T("tools.diff.onlyChanges"), 20, 478, 150, 36);
             _only.Click += (sender, e) =>
             {
                 _changesOnly = _changesOnly == false;
@@ -94,7 +95,7 @@ namespace SAM.UI
             };
             Controls.Add(_only);
 
-            var close = ToolKit.Button(Lang.T("idle.close"), 620, 486, 80, 30, true);
+            var close = ToolKit.Button(Lang.T("idle.close"), 620, 478, 80, 36);
             close.Click += (sender, e) => Close();
             Controls.Add(close);
 

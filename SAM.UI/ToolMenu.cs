@@ -17,6 +17,7 @@ namespace SAM.UI
         {
             var menu = new ContextMenuStrip
             {
+                Renderer = new DarkToolStripRenderer(),
                 Font = Theme.FontBase,
                 BackColor = Theme.Surface,
                 ForeColor = Theme.Text,

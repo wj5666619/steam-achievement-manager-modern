@@ -152,7 +152,7 @@ namespace SAM.Picker
             Bitmap blank = new(this._LogoImageList.ImageSize.Width, this._LogoImageList.ImageSize.Height);
             using (var g = Graphics.FromImage(blank))
             {
-                g.Clear(Color.DimGray);
+                g.Clear(SAM.UI.Theme.SurfaceAlt);
             }
 
             this._LogoImageList.Images.Add("Blank", blank);
@@ -354,7 +354,10 @@ namespace SAM.Picker
             this._FavoriteMenuItem = new ToolStripMenuItem();
             this._FavoriteMenuItem.Click += (sender, e) => this.ToggleSelectedFavorite();
 
-            this._PickerContextMenu = new ContextMenuStrip();
+            this._PickerContextMenu = new ContextMenuStrip
+            {
+                Renderer = new SAM.UI.DarkToolStripRenderer(),
+            };
             this._PickerContextMenu.Items.Add(this._FavoriteMenuItem);
             this._PickerContextMenu.Opening += (sender, e) => this.RefreshContextMenu();
             this._GameListView.ContextMenuStrip = this._PickerContextMenu;

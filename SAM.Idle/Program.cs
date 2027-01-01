@@ -66,25 +66,24 @@ namespace SAM.Idle
                 return;
             }
 
-            var client = new SAM.API.Client();
-            try
+            using (var client = new SAM.API.Client())
             {
-                client.Initialize(0);
-            }
-            catch (SAM.API.ClientInitializeException e)
-            {
-                MessageBox.Show(
-                    Lang.T("idle.noSteam", e.Message),
-                    Lang.T("common.error"),
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                return;
-            }
+                try
+                {
+                    client.Initialize(0);
+                }
+                catch (SAM.API.ClientInitializeException e)
+                {
+                    MessageBox.Show(
+                        Lang.T("idle.noSteam", e.Message),
+                        Lang.T("common.error"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            using (client)
-            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new IdleForm(client, startHidden));
             }
         }
