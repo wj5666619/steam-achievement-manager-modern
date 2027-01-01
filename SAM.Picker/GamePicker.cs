@@ -1688,7 +1688,7 @@ namespace SAM.Picker
 
             int textTop = cover.Bottom + SAM.UI.Theme.Scale(this._GameListView, 5);
             int nameHeight = SAM.UI.Theme.Scale(this._GameListView, 18);
-            string name = info.Favorite ? "★ " + info.Name : info.Name;
+            string name = this.ListTitleText(info);
             TextRenderer.DrawText(
                 graphics,
                 name,
@@ -1735,15 +1735,6 @@ namespace SAM.Picker
                     new Rectangle(card.Left + inner, progressTop, card.Width - inner * 2, SAM.UI.Theme.Scale(this._GameListView, 13)),
                     SAM.UI.Theme.TextMuted,
                     TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
-            }
-
-            if (info.Shared)
-            {
-                int badgeSize = SAM.UI.Theme.Scale(this._GameListView, 5);
-                using (var marker = new SolidBrush(SAM.UI.Theme.Warning))
-                {
-                    graphics.FillEllipse(marker, card.Right - inner - badgeSize, textTop + SAM.UI.Theme.Scale(this._GameListView, 5), badgeSize, badgeSize);
-                }
             }
 
             SAM.UI.Theme.DrawRounded(graphics, card, radius, stroke, selected ? 1.6f : 1f);
