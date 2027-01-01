@@ -139,7 +139,7 @@ namespace SAM.Picker
             Playtime,
         }
 
-        private SAM.UI.ThemedToolStrip _PickerFilterToolStrip;
+        private readonly SAM.UI.ThemedToolStrip _PickerFilterToolStrip;
 
         private readonly API.Callbacks.AppDataChanged _AppDataChangedCallback;
 
@@ -1638,7 +1638,7 @@ namespace SAM.Picker
 
             // 紧凑列表继续使用系统列绘制；卡片视图改为真正的封面卡片，
             // 避免原生 Tile 把窄胶囊图和文字挤成一块。
-            if (this._CardView == false)
+            if (!this._CardView)
             {
                 e.DrawDefault = true;
                 return;
@@ -1718,7 +1718,7 @@ namespace SAM.Picker
                 using (var value = new SolidBrush(SAM.UI.Theme.Accent))
                 {
                     graphics.FillRectangle(track, bar);
-                    int fillWidth = (int)Math.Round(bar.Width * Math.Max(0, Math.Min(100, percent)) / 100.0);
+                    int fillWidth = (int)Math.Round(bar.Width * (double)Math.Max(0, Math.Min(100, percent)) / 100.0);
                     if (fillWidth > 0)
                     {
                         graphics.FillRectangle(value, new Rectangle(bar.Left, bar.Top, fillWidth, bar.Height));
