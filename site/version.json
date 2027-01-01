@@ -2,9 +2,9 @@
   "version": "8.23.0",
   "tag": "v8.23.0",
   "page": "https://github.com/wj5666619/steam-achievement-manager-modern/releases/latest",
-  "notes": "8.23.0：选择器收藏星标并只看收藏、所有排序置顶；管理器新增隐藏/待提交筛选与待提交计数横幅；搜索按内部 ID 匹配；切页与清空搜索快捷键；五语言键量一致。",
-  "sha256": "0ee9fe76cd93d079308efbaf97ac11e94188b1e5a7128cfb1f971293296fb7d9",
-  "bytes": 25607910,
+  "notes": "8.23.0：选择器卡片/列表双视图（封面磁贴 ↔ 紧凑表格，偏好下次沿用）、收藏星标并只看收藏；管理器隐藏/待提交筛选、待提交计数横幅，名称/解锁时间/稀有度三列排序；搜索按 AppID 与成就 API 名匹配，切页与清空快捷键；五语言键量一致。",
+  "sha256": "e04ba0387ec684e96efdaa13f49bcc8c40163380a4020ff31f4de10aaf039883",
+  "bytes": 25610920,
   "downloads": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86.zip",
@@ -12,8 +12,8 @@
     "https://gh.nxnow.top/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86.zip",
     "https://ghproxy.net/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86.zip"
   ],
-  "sha256Lite": "fa6c92545911aeac4bfe08026b0672396cbc68560435e91885fc914e9e12b588",
-  "bytesLite": 811138,
+  "sha256Lite": "16a712173dc927bda7b60a7f7187b5f6d7d3b9f5ad162c82fd25412afb5b92de",
+  "bytesLite": 814099,
   "downloadsLite": [
     "https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86-fd.zip",
     "https://gh-proxy.org/https://github.com/wj5666619/steam-achievement-manager-modern/releases/download/v8.23.0/SAM-Modern-8.23.0-win-x86-fd.zip",
